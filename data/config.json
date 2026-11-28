@@ -98,6 +98,8 @@
       "lendemain-plaisir": ["Lendemain de repas plaisir", "Sortie courte", "Sortie moyenne", "Jour de récupération"]
     },
     "fixedDayTypes": ["cheat"],
+    "optional": { "Collation": "all", "Récupération": ["courte"], "Pendant l'effort": ["courte"] },
+    "optionalLast": { "tol": 0.15, "priority": ["Collation", "Récupération", "Pendant l'effort"] },
     "rules": {
       "legumeType": "Légumineuses",
       "minLegumeMeals": 4,

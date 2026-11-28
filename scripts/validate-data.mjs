@@ -217,6 +217,27 @@ export function validateData({ foods, internal, meals, days, config }) {
       if (!isNum(va.reuseWeight) || va.reuseWeight <= 0) err('config.planner.variety.reuseWeight : nombre strictement positif attendu');
       if (!isNum(va.ingredientAffinity) || va.ingredientAffinity < 0) err('config.planner.variety.ingredientAffinity : nombre positif ou nul attendu');
     }
+    const op = pl.optional;
+    if (!isObj(op)) err('config.planner.optional : bloc { créneau: "all" ou liste de sorties } manquant');
+    else {
+      const planned = new Set(Object.values(pl.slots ?? {}).flat());
+      for (const [slot, rule] of Object.entries(op)) {
+        if (!planned.has(slot)) err(`config.planner.optional : créneau « ${slot} » absent de config.planner.slots`);
+        if (rule === 'all') continue;
+        if (!Array.isArray(rule) || !rule.length) err(`config.planner.optional.${slot} : « all » ou liste non vide de sorties attendue`);
+        else for (const o of rule) if (!outingIds.includes(o)) err(`config.planner.optional.${slot} : sortie « ${o} » inconnue`);
+      }
+    }
+    const ol = pl.optionalLast;
+    if (!isObj(ol)) err('config.planner.optionalLast : bloc { tol, priority } manquant');
+    else {
+      if (!isNum(ol.tol) || ol.tol < 0 || ol.tol > 1) err('config.planner.optionalLast.tol : nombre entre 0 et 1 attendu');
+      const names = Object.keys(isObj(op) ? op : {});
+      const order = Array.isArray(ol.priority) ? ol.priority : null;
+      if (!order || order.length !== new Set(order).size || order.length !== names.length || !names.every((n) => order.includes(n))) {
+        err('config.planner.optionalLast.priority : liste des créneaux de config.planner.optional, une fois chacun, attendue');
+      }
+    }
     if (!Number.isInteger(pl.attempts) || pl.attempts < 1) err('config.planner.attempts : entier ≥ 1 attendu');
     if (!isNum(pl.floor) || pl.floor <= 0 || pl.floor > 1) err('config.planner.floor : entre 0 (exclu) et 1 attendu');
     if (!isNum(pl.step) || pl.step <= 0 || pl.step > 0.5) err('config.planner.step : entre 0 (exclu) et 0,5 attendu');
