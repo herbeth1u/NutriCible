@@ -27,6 +27,14 @@
 // comparés et le meilleur est gardé ; le facteur de portion (calc.fitFactor) ramène ensuite le jour à son budget. Toutes les
 // règles et tous les seuils sont dans config.json (bloc `planner`), jamais en dur ici.
 //
+// Créneaux optionnels (`config.planner.optional`, `optionalLast`) : la collation (tous les types de journée non fixes) et, les jours de
+// sortie courte (sortie courte, veille et lendemain de repas plaisir), la récupération et le « pendant l'effort » peuvent être absents.
+// Les créneaux obligatoires sont tirés d'abord (saumon et légumineuses compris), puis les créneaux optionnels, un par un, dans l'ordre de
+// `optionalLast.priority` : seuls sont candidats les repas dont les kcal tiennent dans la marge `goal × (1 + tol) − kcal déjà tirées`
+// (`goal` : budget du jour, sinon référence du type de journée, sinon aucune borne) ; aucun candidat = créneau omis. La marge se réduit à
+// chaque repas posé : le dernier créneau de la priorité est le premier omis (les combinaisons sont imbriquées, pas indépendantes).
+// Un créneau omis est simplement absent de `meals` (ni `removed`, ni avertissement `empty-slot`).
+//
 // Règles dures : au moins `minLegumeMeals` repas avec une légumineuse dans la semaine (placés sur autant de jours différents),
 // saumon au moins une fois, abats au plus une fois par semaine, lait + cacao sucré seulement les jours de sortie moyenne ou
 // longue, variété minimale (un repas revient au plus `variety.maxPerMeal` fois, jamais deux fois le même jour, et au moins
@@ -103,6 +111,16 @@ export const slotsFor = (config, dt) => config.planner.slots[dt.id] ?? config.pl
 /** Contextes acceptés pour un type de journée, du plus adapté au moins adapté (repli en cascade). */
 export const contextsFor = (config, dt) => config.planner.contexts[dt.id] ?? [dt.context];
 
+/**
+ * Créneaux optionnels d'un type de journée (`config.planner.optional`), dans l'ordre des créneaux : un créneau l'est quand sa valeur
+ * est « all » ou liste la sortie du type de journée (`dt.outing`). Aucun sur un jour fixe (cheat meal). Bloc absent : aucun.
+ */
+export function optionalSlots(config, dt) {
+  const o = config.planner.optional;
+  if (!o || isFixedType(config, dt.id)) return [];
+  return slotsFor(config, dt).filter((s) => o[s] === 'all' || (Array.isArray(o[s]) && o[s].includes(dt.outing)));
+}
+
 // ------------------------------------------------------------------ règles dures
 const FLAGS = new WeakMap(); // config → (repas → drapeaux) : évite de reparcourir les lignes à chaque tirage
 export function flagsOf(meal, config) {
@@ -144,17 +162,28 @@ export function foodIdsOf(meal) {
 }
 
 /**
- * Budget de répétitions de la semaine : `floor((1 − minDistinctShare) × créneaux de la semaine hors jour fixe)`. Une répétition
- * est un créneau dont le repas est déjà dans la semaine ; une fois le budget consommé, aucune nouvelle répétition n'est tirée.
+ * Budget de répétitions de la semaine : `floor((1 − minDistinctShare) × créneaux obligatoires de la semaine hors jour fixe)`. Une
+ * répétition est un créneau dont le repas est déjà dans la semaine ; une fois le budget consommé, aucune nouvelle répétition n'est tirée.
+ * Seuls les créneaux obligatoires comptent : un créneau optionnel peut être omis, et la part de repas distincts doit rester tenue même
+ * quand tous le sont (sinon le plancher ne vaudrait que pour une semaine complète).
  * `dayTypeIds` : le type de journée de chaque jour du planning.
  */
 export function varietyBudget(config, dayTypeIds) {
-  const slots = dayTypeIds.reduce((n, id) => {
-    const dt = dayTypeOf(config, id);
-    return dt && !isFixedType(config, id) ? n + slotsFor(config, dt).length : n;
-  }, 0);
-  return Math.floor((1 - config.planner.variety.minDistinctShare) * slots + 1e-9); // 1e-9 : (1 − 0,8) × 10 vaut 1,9999999999999996
+  return repeatsAllowed(config, mandatorySlotCount(config, dayTypeIds));
 }
+
+/** Créneaux obligatoires des jours ordinaires d'une semaine (jours fixes et créneaux optionnels exclus). */
+function mandatorySlotCount(config, dayTypeIds) {
+  return dayTypeIds.reduce((n, id) => {
+    const dt = dayTypeOf(config, id);
+    if (!dt || isFixedType(config, id)) return n;
+    const optional = optionalSlots(config, dt);
+    return n + slotsFor(config, dt).filter((s) => !optional.includes(s)).length;
+  }, 0);
+}
+
+/** Répétitions permises pour `slots` créneaux : `floor((1 − minDistinctShare) × slots)`. */
+const repeatsAllowed = (config, slots) => Math.floor((1 - config.planner.variety.minDistinctShare) * slots + 1e-9); // 1e-9 : (1 − 0,8) × 10 vaut 1,9999999999999996
 
 // ------------------------------------------------------------------ candidats
 /**
@@ -255,11 +284,15 @@ const LEVELS = [
 ];
 
 /**
- * Un tirage : exigences d'abord (saumon, légumineuses), puis les autres créneaux. null si impossible à ce niveau.
+ * Un tirage : exigences d'abord (saumon, légumineuses), puis les autres créneaux obligatoires, puis les créneaux optionnels (`opt`).
+ * null si impossible à ce niveau. Les exigences ne sont portées que par des créneaux obligatoires (un créneau optionnel peut être omis).
+ * `opt` = { names, order, goal, tol } : créneaux optionnels du jour, ordre de décision, kcal visées du jour (null = aucune borne) et marge.
+ * Chaque créneau optionnel est décidé à son tour d'après la marge `goal × (1 + tol) − kcal déjà tirées` : le dernier de `order` saute en premier.
  * Le choix dans un pool est pondéré : poids = (`reuseWeight` si le repas est déjà dans la semaine, sinon 1)
  * × exp(`ingredientAffinity` × part de ses aliments déjà dans la semaine ou déjà pris ce jour-là).
  */
-function attempt(ctx, dt, slots, rng, state, lv, needs) {
+function attempt(ctx, dt, slots, rng, state, lv, needs, opt = null) {
+  const optional = new Set(opt?.names ?? []);
   const { config } = ctx;
   const v = config.planner.variety;
   const fixed = isFixedType(config, dt.id);
@@ -287,7 +320,7 @@ function attempt(ctx, dt, slots, rng, state, lv, needs) {
     if (picks.some((p) => p && pred(p))) continue; // déjà tenue par un repas tiré pour une autre exigence
     const options = [];
     slots.forEach((s, i) => {
-      if (picks[i]) return;
+      if (picks[i] || optional.has(s)) return;
       const pool = poolFor(ctx, dt, s, filter(), pred);
       if (pool.length) options.push([i, pool]);
     });
@@ -296,10 +329,20 @@ function attempt(ctx, dt, slots, rng, state, lv, needs) {
     take(i, pickWeighted(rng, pool, weight));
   }
   for (let i = 0; i < slots.length; i += 1) {
-    if (picks[i]) continue;
+    if (picks[i] || optional.has(slots[i])) continue;
     const pool = poolFor(ctx, dt, slots[i], filter());
     if (!pool.length) { if (lv.partial) continue; return null; }
     take(i, pickWeighted(rng, pool, weight));
+  }
+  for (const name of opt?.order ?? []) {
+    const i = slots.indexOf(name);
+    if (i < 0) continue;
+    let pool = poolFor(ctx, dt, name, filter());
+    if (opt.goal > 0) {
+      const margin = opt.goal * (1 + opt.tol) - picks.reduce((s, m) => s + (m ? m.totals.kcal : 0), 0);
+      pool = pool.filter((m) => m.totals.kcal <= margin);
+    }
+    if (pool.length) take(i, pickWeighted(rng, pool, weight)); // aucun candidat : créneau omis
   }
   return picks;
 }
@@ -321,20 +364,24 @@ function scoreDay(ctx, dt, picked, budget) {
 }
 
 /**
- * Tire les repas d'un jour : `attempts` tirages comparés, le meilleur est gardé. `salmon` et `legume` : le jour doit contenir
- * un repas au saumon, un repas à légumineuses (jamais exigé un jour fixe).
- * @returns {[string, string][]} couples [créneau, identifiant de repas], dans l'ordre des créneaux
+ * Tire les repas d'un jour : `attempts` tirages comparés, le meilleur est gardé (score calculé sur les repas réellement présents, sans
+ * pénalité d'omission). `salmon` et `legume` : le jour doit contenir un repas au saumon, un repas à légumineuses (jamais exigé un jour
+ * fixe). Les créneaux optionnels (`optionalSlots`) sont décidés après les autres, dans l'ordre de `optionalLast.priority`.
+ * @returns {[string, string][]} couples [créneau, identifiant de repas], dans l'ordre des créneaux ; un créneau omis est absent
  */
 function drawDay(ctx, dt, seed, state, { budget = null, salmon = false, legume = false } = {}) {
   const { config } = ctx;
   const slots = slotsFor(config, dt);
   const fixed = isFixedType(config, dt.id);
   const rng = mulberry32(seed);
+  const names = optionalSlots(config, dt);
+  const last = config.planner.optionalLast;
+  const opt = names.length && last ? { names, order: last.priority.filter((n) => names.includes(n)), goal: budget ?? ctx.reference?.[dt.id] ?? null, tol: last.tol } : null;
   for (const lv of LEVELS) {
     const needs = lv.needs.filter((n) => (n === 'salmon' ? salmon : legume && !fixed));
     let best = null;
     for (let a = 0; a < (fixed ? 1 : config.planner.attempts); a += 1) {
-      const picks = attempt(ctx, dt, slots, rng, state, lv, needs);
+      const picks = attempt(ctx, dt, slots, rng, state, lv, needs, opt);
       if (!picks) continue;
       const score = scoreDay(ctx, dt, picks.filter(Boolean), budget);
       if (!best || score < best.score) best = { picks, score };
@@ -513,7 +560,7 @@ export function generateWeek(ctx, { seed = 1, dayTypes = null } = {}) {
   const able = open.filter((i) => canLegume(ctx, dts[i], none));
   const legumeDays = new Set(sample(legumeRng, able, legumeNeeded));
   if (legumeDays.size < legumeNeeded) for (const i of sample(legumeRng, open.filter((i) => !legumeDays.has(i)), legumeNeeded - legumeDays.size)) legumeDays.add(i);
-  const tight = (i) => Math.min(...slotsFor(config, dts[i]).map((sl) => poolFor(ctx, dts[i], sl, baseFilter(ctx, none)).length));
+  const tight = (i) => Math.min(...slotsFor(config, dts[i]).filter((sl) => !optionalSlots(config, dts[i]).includes(sl)).map((sl) => poolFor(ctx, dts[i], sl, baseFilter(ctx, none)).length));
   const order = [...open].sort((a, b) => (a === salmonDay ? -1 : b === salmonDay ? 1 : 0) || tight(a) - tight(b) || a - b);
   for (const i of order) {
     plan.days[i].meals = drawDay(ctx, dts[i], plan.days[i].seed, stateOf(ctx, plan, i), { budget: budgets?.[i] ?? null, salmon: i === salmonDay, legume: legumeDays.has(i) });
@@ -793,7 +840,8 @@ export function auditPlan(ctx, days, week = null) {
     const where = d.label;
     const accepted = contextsFor(config, d.dayType);
     const have = new Set([...d.items, ...d.removedItems].map((it) => it.slot)); // un créneau retiré volontairement n'est pas « vide »
-    for (const slot of slotsFor(config, d.dayType)) if (!have.has(slot)) warn(where, 'empty-slot', `Aucun repas disponible pour le créneau « ${slot} ».`);
+    const optional = optionalSlots(config, d.dayType); // un créneau optionnel absent n'est pas un créneau vide
+    for (const slot of slotsFor(config, d.dayType)) if (!have.has(slot) && !optional.includes(slot)) warn(where, 'empty-slot', `Aucun repas disponible pour le créneau « ${slot} ».`);
     for (const it of d.items) {
       if (!it.meal) { warn(where, 'missing-meal', `Un repas du planning n'existe plus (« ${it.id} ») : regénère ce jour.`); continue; }
       if (it.meal.incomplete) warn(where, 'incomplete', `« ${it.meal.name} » est incomplet (aliment supprimé) : regénère ce jour.`);
@@ -817,7 +865,11 @@ export function auditPlan(ctx, days, week = null) {
   }
   const regular = days.filter((d) => !d.fixed).flatMap((d) => d.items.filter((it) => it.meal).map((it) => it.id));
   const distinct = new Set(regular).size;
-  if (regular.length && regular.length - distinct > varietyBudget(config, days.map((d) => d.dayType.id))) {
+  // Budget de la semaine lue : au moins celui des créneaux obligatoires (un repas retiré ne déclenche rien), et celui de tous les
+  // créneaux occupés (repas présents et retirés) : un planning dont les créneaux optionnels sont présents a plus de repas, donc plus de répétitions permises.
+  const occupied = days.filter((d) => !d.fixed).reduce((n, d) => n + d.items.length + d.removedItems.length, 0);
+  const allowed = repeatsAllowed(config, Math.max(mandatorySlotCount(config, days.map((d) => d.dayType.id)), occupied));
+  if (regular.length && regular.length - distinct > allowed) {
     warn(null, 'variety', `Seulement ${fmtNum(Math.floor((distinct / regular.length) * 100))} % de repas distincts cette semaine (minimum ${fmtNum(Math.round(p.variety.minDistinctShare * 100))} %) : trop de repas reviennent.`);
   }
   if (week && week.budgetTotal !== null && week.budgetTotal > week.expenditure + 1) {
