@@ -77,7 +77,7 @@ Trois termes seulement, d'après les **calories actives** de la montre : **sorti
 
 Tes ajouts et modifications (profil, repas perso, aliments perso, valeurs modifiées des aliments du recueil, aliments supprimés, remplacements, « Ma journée », planning de la semaine, semaine type personnalisée) sont enregistrés dans le `localStorage` du navigateur sous des clés préfixées `nutricible:v1:` (le domaine GitHub Pages est partagé entre dépôts). Aucun total n'est stocké : tout est recalculé.
 
-La sauvegarde JSON est au **format 4** (elle contient « Ma journée », le planning avec ses retouches de quantités et la semaine type personnalisée) ; les sauvegardes des formats 1 à 3 se restaurent toujours (migration), sans toucher à « Ma journée », au planning ni à la semaine type quand le fichier n'en contient pas, et sans retouche de quantités. Un fichier d'une version plus récente est refusé.
+La sauvegarde JSON est au **format 6** (elle contient « Ma journée », le planning avec ses retouches de quantités, la semaine type personnalisée et les fenêtres de mois des aliments) ; les sauvegardes des formats 1 à 5 se restaurent toujours (migration), sans toucher à « Ma journée », au planning ni à la semaine type quand le fichier n'en contient pas, et sans retouche de quantités. Un fichier d'une version plus récente est refusé.
 
 Pour changer d'appareil ou de navigateur : **Sauvegarde → Sauvegarder mes données (JSON)**, puis **Restaurer** sur l'autre appareil (fusion avec gestion des conflits de noms, ou remplacement complet). Si le stockage du navigateur est indisponible, l'appli reste utilisable en mémoire et un bandeau l'indique.
 
@@ -95,7 +95,7 @@ Tout est dans `data/` (JSON avec `schemaVersion`, identifiants stables, aucun to
 
 | Fichier | Contenu |
 | --- | --- |
-| `foods.json` | aliments visibles (valeurs pour 100 g, état de référence, coefficient cuit ÷ cru, saison, portion usuelle) |
+| `foods.json` | aliments visibles (valeurs pour 100 g, état de référence, coefficient cuit ÷ cru, saison et fenêtre de mois `months`, portion usuelle) |
 | `internal-ingredients.json` | ingrédients internes des recettes, jamais affichés |
 | `meals.json` | repas du recueil : listes de couples `[identifiant d'aliment, quantité en g]` |
 | `days.json` | journées types (facteurs de portion, une seule par type de journée) et semaine type d'origine |
