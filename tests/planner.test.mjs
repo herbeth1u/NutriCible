@@ -548,7 +548,7 @@ test('sept jours de sortie longue : assez de repas dans la cascade de contextes,
     const plan = P.generateWeek(ctx, { seed, dayTypes: Array(7).fill('longue') });
     const view = P.viewPlan(ctx, plan);
     assert.ok(!codes(view).some((c) => ['repeat', 'repeat-cap', 'variety', 'empty-slot'].includes(c)), `graine ${seed}`);
-    assert.ok(view.days.every((d) => d.items.length === 6));
+    assert.ok(view.days.every((d) => d.items.length >= 5), `graine ${seed} : les 5 créneaux obligatoires`); // la collation est optionnelle : 6 repas, ou 5 quand sa marge de kcal est épuisée
     assertVariety(plan, w.config, `graine ${seed}`);
   }
 });
