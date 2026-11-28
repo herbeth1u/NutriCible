@@ -107,10 +107,14 @@ test('règles dures : tenues pour 60 graines et tous les profils fictifs, sans a
 const withVariety = (w, patch) => ({ ...w, config: { ...w.config, planner: { ...w.config.planner, variety: { ...w.config.planner.variety, ...patch } } } });
 const shoppingLines = (view) => view.shopping.groups.reduce((n, g) => n + g.items.length, 0);
 
-test('variété : budget de répétitions = floor((1 − part distincte minimale) × créneaux de la semaine hors jour fixe)', async () => {
+test('variété : budget de répétitions = floor((1 − part distincte minimale) × créneaux obligatoires de la semaine hors jour fixe)', async () => {
   const w = await world();
   const types = (week) => week.map((x) => x.dayType);
-  const slots = (config, ids) => ids.reduce((n, id) => (P.isFixedType(config, id) ? n : n + P.slotsFor(config, P.dayTypeOf(config, id)).length), 0);
+  const slots = (config, ids) => ids.reduce((n, id) => {
+    if (P.isFixedType(config, id)) return n;
+    const dt = P.dayTypeOf(config, id);
+    return n + P.slotsFor(config, dt).length - P.optionalSlots(config, dt).length; // les créneaux optionnels ne comptent pas
+  }, 0);
   const ids = types(plannerCtx(w).week);
   const n = slots(w.config, ids);
   assert.equal(P.varietyBudget(w.config, ids), Math.floor(0.3 * n + 1e-9));
@@ -379,7 +383,7 @@ test('regenerateDay : le saumon de la semaine ne disparaît pas quand on regén�
     const plan = JSON.parse(JSON.stringify(P.generateWeek(ctx, { seed })));
     const first = plan.days.findIndex((d) => d.meals.some(([, id]) => sal(id)));
     if (first < 0) continue;
-    // un repas au saumon peut revenir : on le remplace partout ailleurs par un repas du même créneau, accepté par le type de jour
+    // un repas au saumon peut revenir : on le remplace partout ailleurs par un repas du même créneau, accepté par le type de journée
     plan.days.forEach((d, i) => {
       if (i === first) return;
       const accepted = P.contextsFor(w.config, P.dayTypeOf(w.config, d.dayType));
