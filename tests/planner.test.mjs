@@ -682,18 +682,23 @@ test('liste de courses : aliments dédoublonnés, quantités cumulées avec la p
 test('liste de courses : un aliment qui revient dans plusieurs repas est cumulé ; cru/cuit converti en cru ; ingrédients internes à part', async () => {
   const w = await world();
   const ctx = plannerCtx(w, null);
+  // Le recueil est en référence « cru » : on ajoute un aliment à référence « cuit » (comme un aliment perso) pour tester la conversion.
   const rice = w.foodIdx.get('riz-complet');
+  const cooked = { ...rice, id: 'riz-cuit-test', name: 'Riz test (cuit)', state: 'cuit', weigh: 'cuit', convertible: true, per100: C.per100In(rice, 'cuit') };
+  const foodOf = (fid) => (fid === cooked.id ? cooked : w.foodIdx.get(fid));
   const mk = (id, items, internal = []) => ({ ...w.meals[0], id, category: 'Dîner', cheat: null, incomplete: false, lines: [
-    ...items.map(([fid, qty]) => ({ kind: 'food', id: fid, food: w.foodIdx.get(fid), qty, missing: false })),
+    ...items.map(([fid, qty]) => ({ kind: 'food', id: fid, food: foodOf(fid), qty, missing: false })),
     ...internal.map(([iid, qty]) => ({ kind: 'internal', id: iid, food: { id: iid, name: w.internalIdx.get(iid).name, unit: 'g', per100: C.normPer100(w.internalIdx.get(iid).per100), convertible: false }, qty, missing: false })),
   ] });
   const days = [
-    { factor: 1, items: [{ slot: 'Dîner', id: 'a', meal: mk('a', [['riz-complet', 260], ['kiwi', 100]]) }] },
-    { factor: 1.5, items: [{ slot: 'Dîner', id: 'b', meal: mk('b', [['riz-complet', 130], ['kiwi', 40]], [['i-farine-t150', 100]]) }] },
+    { factor: 1, items: [{ slot: 'Dîner', id: 'a', meal: mk('a', [['riz-cuit-test', 260], ['riz-complet', 100], ['kiwi', 100]]) }] },
+    { factor: 1.5, items: [{ slot: 'Dîner', id: 'b', meal: mk('b', [['riz-cuit-test', 130], ['riz-complet', 50], ['kiwi', 40]], [['i-farine-t150', 100]]) }] },
   ];
   const s = P.shoppingList(ctx, days);
   const all = Object.fromEntries(s.groups.flatMap((g) => g.items).map((e) => [e.id, e]));
-  near(assert, all['riz-complet'].qty, (260 + 130 * 1.5) / rice.coef, 1e-9);
+  near(assert, all['riz-cuit-test'].qty, (260 + 130 * 1.5) / rice.coef, 1e-9); // référence cuit : converti en cru pour les courses
+  assert.equal(all['riz-cuit-test'].state, 'cru');
+  near(assert, all['riz-complet'].qty, 100 + 50 * 1.5, 1e-9); // référence cru : tel quel
   assert.equal(all['riz-complet'].state, 'cru');
   near(assert, all.kiwi.qty, 100 + 40 * 1.5, 1e-9);
   assert.equal(all.kiwi.state, null);
