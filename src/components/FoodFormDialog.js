@@ -4,6 +4,7 @@
 import { computed, reactive, watch } from '../vue.js';
 import * as C from '../calc.js';
 import * as S from '../store.js';
+import { MONTH_NAMES, monthsToRange, rangeToMonths } from '../season.js';
 import Modal from './Modal.js';
 
 const KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fiber'];
@@ -16,8 +17,9 @@ export default {
   emits: ['close'],
   setup(props, { emit }) {
     const ex = props.foodId ? S.foodIdx.value.get(props.foodId) : null;
+    const range = monthsToRange(ex?.months);
     const f = reactive({
-      name: ex?.name ?? '', type: ex?.type ?? 'Autres', season: ex?.season ?? '', unit: ex?.unit ?? 'g',
+      name: ex?.name ?? '', type: ex?.type ?? 'Autres', season: ex?.season ?? '', monthFrom: range.from ? String(range.from) : '', monthTo: range.to ? String(range.to) : '', unit: ex?.unit ?? 'g',
       convertible: !!(ex && ex.convertible), refState: ex && ex.convertible ? ex.state : 'cuit', label: ex && !ex.convertible ? ex.state : 'tel quel',
       coef: ex?.coef ?? 2.5, weigh: ex?.weigh ?? (ex && ex.convertible ? C.side(ex.state) : 'cuit'), entered: ex && ex.convertible ? C.side(ex.state) : 'cuit',
       v: Object.fromEntries(KEYS.map((k) => [k, ex ? Math.round(ex.per100[k] * 100) / 100 : 0])),
@@ -36,12 +38,15 @@ export default {
     });
     watch(() => f.refState, (s) => { f.entered = s; f.weigh = s; });
 
+    // Fenêtre de mois : null = toute l'année (aucun `months` stocké).
+    const monthsValue = computed(() => rangeToMonths(+f.monthFrom || null, +f.monthTo || null));
     const errors = computed(() => {
       const e = [];
       if (!f.name.trim()) e.push('Le nom est obligatoire.');
       else if (C.nameTaken(f.name, S.foodNames(props.foodId))) e.push('Un aliment porte déjà ce nom : choisis un nom unique.');
       if (KEYS.some((k) => !(Number.isFinite(+f.v[k]) && +f.v[k] >= 0 && f.v[k] !== ''))) e.push('Les valeurs nutritionnelles doivent être des nombres positifs ou nuls.');
       if (f.convertible && !(+f.coef > 0 && +f.coef <= 6)) e.push('Le coefficient cuit ÷ cru doit être compris entre 0 et 6.');
+      if (!f.monthFrom !== !f.monthTo) e.push('Choisis le mois de début et le mois de fin.');
       if ((f.portionLabel.trim() && !(+f.portionG > 0)) || (!f.portionLabel.trim() && +f.portionG > 0)) e.push('La portion usuelle demande un libellé et un poids en g.');
       return e;
     });
@@ -49,7 +54,7 @@ export default {
 
     const impact = computed(() => {
       if (!ex) return [];
-      const nf = { ...ex, name: f.name, type: f.type, per100: C.normPer100(refValues()), season: f.season || undefined, ...(f.convertible ? { coef: +f.coef, weigh: f.weigh } : {}) };
+      const nf = { ...ex, name: f.name, type: f.type, per100: C.normPer100(refValues()), season: f.season || undefined, months: monthsValue.value || undefined, ...(f.convertible ? { coef: +f.coef, weigh: f.weigh } : {}) };
       const idx = new Map(S.foodIdx.value);
       idx.set(ex.id, nf);
       return C.foodImpact(ex.id, S.foodIdx.value, idx, S.mealDefs.value, S.config.value, S.state.base.internal, S.state.user.replacements);
@@ -64,7 +69,7 @@ export default {
       const ref = C.normPer100(refValues());
       const same = ex && KEYS.every((k) => Math.abs(ref[k] - ex.per100[k]) < 0.006);
       const next = {
-        name: f.name.trim(), type: f.type, season: f.season || null, per100: same ? ex.per100 : ref, note: f.note.trim(), estimated: f.estimated,
+        name: f.name.trim(), type: f.type, season: f.season || null, months: monthsValue.value || null, per100: same ? ex.per100 : ref, note: f.note.trim(), estimated: f.estimated,
         portion: f.portionLabel.trim() && +f.portionG > 0 ? { label: f.portionLabel.trim(), g: +f.portionG } : null,
       };
       if (f.convertible) { next.coef = +f.coef; next.weigh = f.weigh; }
@@ -75,7 +80,7 @@ export default {
     };
     const revert = () => { S.resetFood(ex.id); S.toast('Valeurs d\'origine rétablies.'); emit('close'); };
     return {
-      ex, f, errors, warning, impact, moved, densityMoves, submit, revert, KEYS, FIELD, LABELS, types: S.foodTypes, seasons: computed(() => S.config.value.seasons),
+      ex, f, errors, warning, impact, moved, densityMoves, submit, revert, KEYS, FIELD, LABELS, types: S.foodTypes, MONTH_NAMES, seasons: computed(() => S.config.value.seasons),
       kcal: C.fmtKcal, p: C.fmtPer100, title: ex ? `Modifier « ${ex.name} »` : 'Ajouter un aliment perso',
     };
   },
@@ -86,6 +91,8 @@ export default {
           <label>Nom <input v-model="f.name" required maxlength="80"></label>
           <label>Type <select v-model="f.type"><option v-for="t in types" :key="t" :value="t">{{ t }}</option></select></label>
           <label>Saison <select v-model="f.season"><option value="">Aucune</option><option v-for="s in seasons" :key="s.id" :value="s.id">{{ s.label }}</option></select></label>
+          <label>Disponible de <select v-model="f.monthFrom"><option value="">Toute l'année</option><option v-for="(n, i) in MONTH_NAMES" :key="n" :value="String(i + 1)">{{ n }}</option></select></label>
+          <label>à <select v-model="f.monthTo"><option value="">Toute l'année</option><option v-for="(n, i) in MONTH_NAMES" :key="n" :value="String(i + 1)">{{ n }}</option></select></label>
           <label v-if="!ex">Unité <select v-model="f.unit"><option value="g">g</option><option value="ml">ml (liquide, 1 ml = 1 g)</option></select></label>
         </div>
         <p v-if="ex && f.name !== ex.name" class="notice">Renommer un aliment change aussi son nom dans l'export Notion (colonnes « Aliments principaux » et « Ingrédients »).</p>
