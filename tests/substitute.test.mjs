@@ -11,10 +11,13 @@ test('équivalence : même quantité de kcal, de protéines ou de glucides', asy
   const w = await world();
   const riz = w.foodIdx.get('riz-complet');
   const pates = w.foodIdx.get('pates-completes');
-  // kcal : 150 g × 130 / 145
-  assert.ok(Math.abs(equivalentQty(riz, 150, pates, 'kcal') - (150 * 130) / 145) < 1e-9);
-  assert.ok(Math.abs(equivalentQty(riz, 150, pates, 'protein') - (150 * 2.8) / 5.6) < 1e-9);
-  assert.ok(Math.abs(equivalentQty(riz, 150, pates, 'carbs') - 150) < 1e-9); // 27 g de glucides pour 100 g des deux
+  // Quantités et valeurs dans l'état de référence (cru pour le riz et les pâtes) : quantité équivalente = 150 g × valeur du riz ÷ valeur des pâtes.
+  const r = riz.per100; const p = pates.per100;
+  assert.equal(riz.state, 'cru'); assert.equal(pates.state, 'cru');
+  assert.ok(Math.abs(equivalentQty(riz, 150, pates, 'kcal') - (150 * r.kcal) / p.kcal) < 1e-9);
+  assert.ok(Math.abs(equivalentQty(riz, 150, pates, 'protein') - (150 * r.protein) / p.protein) < 1e-9);
+  assert.ok(Math.abs(equivalentQty(riz, 150, pates, 'carbs') - (150 * r.carbs) / p.carbs) < 1e-9);
+
   assert.deepEqual(BASES.map((b) => b.id), ['kcal', 'protein', 'carbs']);
 });
 

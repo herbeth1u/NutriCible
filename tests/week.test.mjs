@@ -77,7 +77,7 @@ test('bilan hebdomadaire : en maintien avec les facteurs conseillés, pour des p
       if (r.fixed) { assert.equal(r.fit, 1); assert.equal(r.day.dayType, 'cheat'); continue; }
       assert.ok(r.fit >= 0.5 && r.fit <= 2, `${r.label} : facteur ${r.fit}`);
       assert.ok(r.adjusted.kcal >= 0.86 * r.target.expenditure, `${r.label} : jamais de restriction excessive`);
-      assert.ok(Math.abs(r.adjusted.kcal - r.budget) <= 0.03 * r.budget + 1, `${r.label} : proche du budget (pas de 5 %)`);
+      assert.ok(Math.abs(r.adjusted.kcal - r.budget) <= 0.025 * (r.adjusted.kcal / r.fit) + 1, `${r.label} : proche du budget (au plus un demi-pas de 5 % du facteur)`);
     }
   }
 });

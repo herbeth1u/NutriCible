@@ -6,7 +6,7 @@
 
 import { reactive, computed, watch } from './vue.js';
 import * as C from './calc.js';
-import { EDIT_KEYS, backupFileName, emptyUser, mergeBackup, sanitizeUser, serialize, uid } from './backup.js';
+import { EDIT_KEYS, backupFileName, emptyUser, mergeBackup, migrateLocal, sanitizeUser, serialize, uid } from './backup.js';
 import { clampFactor, effectiveFactor, emptyDay, itemsFromPlanDay, sanitizeDay, withGlobal, withMeal, withOwn, withoutOwn } from './day.js';
 import { carryAdjust, clampAdjust, generateWeek, realignedDayAdjust, referenceKcal, regenerateDay, removeMealAt, replacePlanMeal, replacePlanMealAt, restoreMealAt, sanitizePlan, setDayType, shoppingToText, viewPlan, weekTypes } from './planner.js';
 import { findIdenticalMeal, substituteItems, variantBase } from './substitute.js';
@@ -449,6 +449,7 @@ const readDay = () => sanitizeDay(readKey('day', null), (state.base.config?.dayT
 export async function init(load = fetchJson) {
   try {
     const [foodsJson, internal, mealsJson, days, cfg] = await Promise.all(['foods', 'internal-ingredients', 'meals', 'days', 'config'].map(load));
+    migrateLocal({ get: (k) => readKey(k, undefined), set: writeKey }); // données d'un ancien format (référence « cuit » du recueil) converties avant toute relecture
     state.base = { foods: foodsJson.foods, internal: internal.ingredients, meals: mealsJson.meals, days: days.days, week: days.week, config: cfg };
     const { day: _day, plan: _plan, ...stored } = sanitizeUser(Object.fromEntries(USER_KEYS.map((k) => [k, readKey(k, undefined)])));
     state.user = stored;
