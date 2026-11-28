@@ -7,6 +7,7 @@
 import { emptyProfile, normalize, RAW_STATES, side } from './calc.js';
 import { sanitizeDay } from './day.js';
 import { sanitizePlan } from './planner.js';
+import { isValidMonths } from './season.js';
 import { WEEK_LENGTH } from './week.js';
 
 export const APP = 'NutriCible';
@@ -17,7 +18,9 @@ export const APP = 'NutriCible';
 // Un fichier de format 4 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu en perdant les retouches.
 // Format 5 : l'état de référence des aliments ⇄ du recueil (légumes frais, féculents, légumineuses sèches) passe de « cuit » à « cru » : valeurs pour 100 g
 // de cru et quantités en cru dans les repas perso, les modifications de valeurs d'un aliment du recueil et les retouches (voir RAW_REFERENCE, migration 4 → 5).
-export const FORMAT = 5;
+// Format 6 : champ `months` (fenêtre de mois) des aliments perso et des retouches d'aliments, absent des fichiers de format 5 : aucune transformation (migration 5 → 6).
+// Un fichier de format 6 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu en perdant les fenêtres.
+export const FORMAT = 6;
 
 export const emptyUser = () => ({ profile: emptyProfile(), meals: [], foods: [], foodEdits: {}, deletedFoods: [], replacements: {}, day: null, plan: null, week: null });
 
@@ -33,7 +36,7 @@ const PER100_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fiber'];
 const cleanPer100 = (p) => Object.fromEntries(PER100_KEYS.map((k) => [k, isObj(p) && num(p[k]) !== null && p[k] >= 0 ? p[k] : 0]));
 const cleanPortion = (p) => (isObj(p) && str(p.label) && num(p.g) > 0 ? { label: p.label, g: p.g } : null);
 /** Clés autorisées dans la modification d'un aliment du recueil. */
-export const EDIT_KEYS = ['name', 'type', 'season', 'per100', 'coef', 'weigh', 'portion', 'note', 'estimated'];
+export const EDIT_KEYS = ['name', 'type', 'season', 'months', 'per100', 'coef', 'weigh', 'portion', 'note', 'estimated'];
 
 export function sanitizeProfile(p) {
   if (!isObj(p)) return emptyProfile();
@@ -57,6 +60,7 @@ export function sanitizeFood(f) {
   const out = { id: f.id, name: f.name, type: str(f.type) || 'Autres', state: str(f.state) || 'tel quel', unit: f.unit === 'ml' ? 'ml' : 'g', per100: cleanPer100(f.per100), estimated: !!f.estimated };
   if (str(f.note)) out.note = f.note;
   if (str(f.season)) out.season = f.season;
+  if (isValidMonths(f.months)) out.months = [...f.months]; // un `months` invalide est ignoré sans rejeter l'aliment
   const portion = cleanPortion(f.portion);
   if (portion) out.portion = portion;
   if (num(f.coef) > 0 && (out.state === 'cuit' || RAW_STATES.includes(out.state))) { out.coef = f.coef; out.weigh = f.weigh === 'cru' || f.weigh === 'cuit' ? f.weigh : side(out.state); }
@@ -69,7 +73,11 @@ function sanitizeEdits(e) {
   for (const [id, patch] of Object.entries(e)) {
     if (!isObj(patch)) continue;
     const p = {};
-    for (const k of EDIT_KEYS) if (k in patch) p[k] = k === 'per100' ? cleanPer100(patch[k]) : k === 'portion' ? cleanPortion(patch[k]) : patch[k];
+    for (const k of EDIT_KEYS) {
+      if (!(k in patch)) continue;
+      if (k === 'months') { if (patch.months === null || isValidMonths(patch.months)) p.months = patch.months === null ? null : [...patch.months]; } // null = « toute l'année » : écrase la fenêtre du recueil
+      else p[k] = k === 'per100' ? cleanPer100(patch[k]) : k === 'portion' ? cleanPortion(patch[k]) : patch[k];
+    }
     if (Object.keys(p).length) out[id] = p;
   }
   return out;
@@ -104,6 +112,7 @@ export const MIGRATIONS = {
   2: (d) => ({ ...d, week: d?.week ?? null }), // semaine type personnalisée : absente des sauvegardes de format 2 (semaine d'origine)
   3: (d) => d, // format 4 : retouches de quantités, plan.days[].tweaks et day.items[].tweaks, absentes des fichiers de format 3 : aucune retouche
   4: (d) => toRawReference(d), // format 5 : référence « cru » pour les aliments du recueil qui étaient en « cuit » (quantités et valeurs à convertir)
+  5: (d) => d, // format 6 : champ months des aliments et des retouches, absent des fichiers de format 5 : aucune transformation
 };
 
 // ------------------------------------------------------------------ format 5 : référence « cru »
