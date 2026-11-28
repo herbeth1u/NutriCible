@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { kcalWarning, RAW_STATES } from '../src/calc.js';
+import { isValidMonths } from '../src/season.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MACROS = ['kcal', 'protein', 'carbs', 'fat', 'fiber'];
@@ -97,6 +98,10 @@ export function validateData({ foods, internal, meals, days, config }) {
     }
     if (!ftypes.includes(f.type)) err(`${where} : type « ${f.type} » absent de config.foodTypes`);
     if (f.season !== undefined && !seasonIds.includes(f.season)) err(`${where} : saison « ${f.season} » inconnue`);
+    if (f.months !== undefined) {
+      if (!isValidMonths(f.months)) err(`aliment « ${f.id} » : months invalide (attendu : mois 1–12 triés, plage cyclique contiguë, jamais les 12)`);
+      if (f.season === undefined) err(`aliment « ${f.id} » : months exige une saison`);
+    }
     if (f.unit !== undefined && !['g', 'ml'].includes(f.unit)) err(`${where} : unité « ${f.unit} » invalide`);
     if (f.portion !== undefined && (!f.portion.label || !isNum(f.portion.g) || f.portion.g <= 0)) err(`${where} : portion usuelle invalide`);
     for (const k of STORED_TOTAL_KEYS) if (k in f) err(`${where} : champ « ${k} » interdit (valeurs pour 100 g dans per100)`);

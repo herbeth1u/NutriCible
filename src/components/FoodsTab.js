@@ -3,6 +3,7 @@
 import { computed, ref } from '../vue.js';
 import * as C from '../calc.js';
 import * as S from '../store.js';
+import { isValidMonths, monthsLabel } from '../season.js';
 import Pills from './Pills.js';
 
 const COLS = [['name', 'Aliment'], ['type', 'Type'], ['season', 'Saison'], ['kcal', 'Kcal'], ['protein', 'Prot.'], ['carbs', 'Gluc.'], ['fat', 'Lip.'], ['fiber', 'Fibres'], ['usage', 'Repas']];
@@ -45,7 +46,7 @@ export default {
     const dup = (x) => {
       let name = `${x.name} (copie)`;
       for (let i = 2; C.nameTaken(name, S.foodNames()); i += 1) name = `${x.name} (copie ${i})`;
-      const def = { name, type: x.type, season: x.season, unit: x.unit, state: x.state, per100: x.per100, portion: x.portion, note: x.note, estimated: x.estimated };
+      const def = { name, type: x.type, season: x.season, months: x.months, unit: x.unit, state: x.state, per100: x.per100, portion: x.portion, note: x.note, estimated: x.estimated };
       if (x.convertible) { def.coef = x.coef; def.weigh = x.weigh; }
       S.openDialog('food', { foodId: S.addFood(def) });
       S.toast('Copie créée : modifie-la puis enregistre.');
@@ -54,7 +55,7 @@ export default {
     const resetAll = () => { if (window.confirm(`Réinitialiser les ${modifiedCount.value} aliment(s) du recueil que tu as modifiés ?`)) S.resetAllFoodEdits(); };
     const meals = (x) => { Object.assign(S.state.ui.filters, C.defaultFilters(), { foods: [x.id] }); S.setTab('meals'); };
     const resetFilters = () => Object.assign(ff, { q: '', types: [], seasons: [], origins: [], usage: '' });
-    return { ff, view, COLS, rows, seasonOpts, seasonLabel, shown, split, sortBy, arrow, ariaSort, types: S.foodTypes, usage: S.usage, deleted: S.deletedFoods, modifiedCount, total: computed(() => S.foods.value.length), add, edit, remove, dup, reset, resetAll, meals, resetFilters, restore: S.restoreFood, p: C.fmtPer100 };
+    return { ff, view, COLS, rows, seasonOpts, seasonLabel, monthsLabel, hasMonths: isValidMonths, shown, split, sortBy, arrow, ariaSort, types: S.foodTypes, usage: S.usage, deleted: S.deletedFoods, modifiedCount, total: computed(() => S.foods.value.length), add, edit, remove, dup, reset, resetAll, meals, resetFilters, restore: S.restoreFood, p: C.fmtPer100 };
   },
   template: `
     <section aria-labelledby="t-foods">
@@ -90,7 +91,7 @@ export default {
               <th scope="row">{{ x.name }}<abbr v-if="x.estimated" title="valeur estimée">*</abbr>
                 <span v-if="x.origin === 'perso'" class="badge perso">✏️ Perso</span><span v-if="x.composed" class="badge">Composé</span><span v-if="x.modified" class="badge warn">Modifié</span>
                 <small class="muted block">{{ x.convertible ? (view === 'ref' ? x.state : view) : x.state }}</small></th>
-              <td>{{ x.type }}</td><td>{{ seasonLabel(x.season) }}</td>
+              <td>{{ x.type }}</td><td>{{ seasonLabel(x.season) }}<div v-if="hasMonths(x.months)" class="muted small">{{ monthsLabel(x.months) }}</div></td>
               <td>{{ p(shown(x).kcal) }}</td><td>{{ p(shown(x).protein) }}</td><td>{{ p(shown(x).carbs) }}</td><td>{{ p(shown(x).fat) }}</td><td>{{ p(shown(x).fiber) }}</td>
               <td>{{ usage.get(x.id) || 0 }}</td>
               <td><span class="split" :title="'Protéines ' + Math.round(split(x).p) + ' %, glucides ' + Math.round(split(x).g) + ' %, lipides ' + Math.round(split(x).l) + ' % des kcal'"><i class="sp" :style="{ width: split(x).p + '%' }"></i><i class="sg" :style="{ width: split(x).g + '%' }"></i><i class="sl" :style="{ width: split(x).l + '%' }"></i></span></td>
@@ -109,7 +110,7 @@ export default {
       <div class="foods-cards">
         <article v-for="x in rows" :key="'c' + x.id" class="card" :class="{ perso: x.origin === 'perso' }">
           <h3 class="card-title">{{ x.name }}<abbr v-if="x.estimated" title="valeur estimée">*</abbr></h3>
-          <div class="badges"><span class="badge">{{ x.type }}</span><span class="badge soft">{{ x.convertible ? (view === 'ref' ? x.state : view) : x.state }}</span><span v-if="x.season" class="badge soft">{{ seasonLabel(x.season) }}</span>
+          <div class="badges"><span class="badge">{{ x.type }}</span><span class="badge soft">{{ x.convertible ? (view === 'ref' ? x.state : view) : x.state }}</span><span v-if="x.season" class="badge soft">{{ seasonLabel(x.season) }}</span><span v-if="hasMonths(x.months)" class="badge soft">{{ monthsLabel(x.months) }}</span>
             <span v-if="x.origin === 'perso'" class="badge perso">✏️ Perso</span><span v-if="x.composed" class="badge">Composé</span><span v-if="x.modified" class="badge warn">Modifié</span></div>
           <div class="macros"><strong class="kcal">{{ p(shown(x).kcal) }} kcal</strong><span>P <b>{{ p(shown(x).protein) }}</b></span><span>G <b>{{ p(shown(x).carbs) }}</b></span><span>L <b>{{ p(shown(x).fat) }}</b></span><span>F <b>{{ p(shown(x).fiber) }}</b></span><span class="muted">{{ usage.get(x.id) || 0 }} repas</span></div>
           <div class="actions">

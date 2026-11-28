@@ -3,6 +3,8 @@
 // Règle d'or : UNE SEULE fonction de calcul (resolveMeal) sert aux repas du recueil
 // et aux repas perso. Aucun total n'est jamais stocké : tout est recalculé à la volée.
 
+import { intersectMonths } from './season.js';
+
 /**
  * @typedef {{kcal:number, protein:number, carbs:number, fat:number, fiber:number}} Macros
  * @typedef {'cru'|'cuit'} CookState
@@ -177,6 +179,8 @@ export function resolveMeal(def, ctx) {
   const incomplete = lines.some((l) => l.missing);
   const totals = def.cheat ? normPer100(def.cheat) : sum(lines.map((l) => l.macros));
   const seasons = [...new Set(lines.filter((l) => l.kind === 'food' && l.food?.season).map((l) => l.food.season))];
+  // Mois où tous les aliments à fenêtre sont de saison : null = aucune fenêtre ; [] = aucun mois ne convient. Valeur dérivée, jamais stockée.
+  const seasonMonths = intersectMonths(lines.filter((l) => l.kind === 'food' && l.food).map((l) => l.food.months));
   const category = def.category;
   const auto = def.cheat ? [] : autoTags(totals, seasons, category, config); // un cheat meal est un bloc estimé : pas de tags automatiques
   const manual = def.tags ?? [];
@@ -185,7 +189,7 @@ export function resolveMeal(def, ctx) {
     id: def.id, name: def.name, category, origin: def.origin ?? 'recueil',
     contexts: def.contexts ?? [], manualTags: manual, time: def.time ?? null,
     prep: def.prep ?? '', variant: def.variant ?? '', notes: def.notes ?? '', cheat: def.cheat ?? null,
-    lines, totals, incomplete, seasons, mainFoods,
+    lines, totals, incomplete, seasons, seasonMonths, mainFoods,
     density: densityOf(totals.kcal, category, config),
     autoTags: auto, tags: [...auto, ...manual],
     estimated: !!def.cheat || lines.some((l) => l.food?.estimated),

@@ -11,6 +11,7 @@ import { clampFactor, effectiveFactor, emptyDay, itemsFromPlanDay, sanitizeDay, 
 import { carryAdjust, clampAdjust, generateWeek, realignedDayAdjust, referenceKcal, regenerateDay, removeMealAt, replacePlanMeal, replacePlanMealAt, restoreMealAt, sanitizePlan, setDayType, shoppingToText, viewPlan, weekTypes } from './planner.js';
 import { findIdenticalMeal, substituteItems, variantBase } from './substitute.js';
 import { sanitizeFilters, sanitizeFoodFilters, sanitizeTab } from './prefs.js';
+import { isValidMonths } from './season.js';
 import { tweakedMeal, tweakLimits } from './tweaks.js';
 import { effectiveWeek, normalizeUserWeek } from './week.js';
 
@@ -211,6 +212,7 @@ const cleanNum = (v) => (Number.isFinite(+v) && +v >= 0 ? +v : 0);
 export function addFood(def) {
   const food = { id: uid('food'), ...def, per100: C.normPer100(def.per100) };
   for (const k of Object.keys(food)) if (food[k] === null || food[k] === undefined || food[k] === '') delete food[k];
+  if (!isValidMonths(food.months)) delete food.months; // jamais null, ni tableau vide, ni fenêtre invalide
   state.user.foods.push(food);
   return food.id;
 }
@@ -223,6 +225,7 @@ export function updateFood(id, next) {
     const i = state.user.foods.findIndex((x) => x.id === id);
     const merged = { ...state.user.foods[i], ...next, per100: C.normPer100(next.per100 ?? f.per100) };
     for (const k of Object.keys(merged)) if (merged[k] === null || merged[k] === undefined || merged[k] === '') delete merged[k];
+    if (!isValidMonths(merged.months)) delete merged.months;
     state.user.foods.splice(i, 1, merged);
     return;
   }

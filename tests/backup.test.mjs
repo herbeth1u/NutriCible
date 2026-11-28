@@ -31,7 +31,7 @@ test('sauvegarde : un aliment perso ⇄ à l\'état de référence « surgelé �
   assert.deepEqual(r.data.foods[0], frozen);
   assert.equal(r.data.foods[1].coef, 0.75);
   assert.equal(r.data.foods[1].weigh, 'cru', 'pesée par défaut : le côté cru de l\'état surgelé');
-  assert.equal(FORMAT, 5, 'format courant');
+  assert.equal(FORMAT, 6, 'format courant');
 });
 
 test('sauvegarde : le fichier est identifié et nommé avec la date', () => {
@@ -166,9 +166,9 @@ const WEEK = ['j-repos', 'j-courte', 'j-moyenne', 'j-longue', 'j-dimanche', 'j-v
 const plan = (o = {}) => ({ v: 1, seed: 42, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 7, adjust: 1, meals: [['Dîner', 'perso-m1'], ['Déjeuner', 'dej-pois-casses-poulet']], removed: [] }, { label: 'Mardi', dayType: 'cheat', seed: 8, adjust: 1, meals: [['Repas plaisir', 'pla-cheat-buffet']], removed: [] }], ...o });
 
 test('format courant : le fichier contient « Ma journée », le planning et la semaine type', () => {
-  assert.equal(FORMAT, 5);
+  assert.equal(FORMAT, 6);
   const f = JSON.parse(serialize(user({ day: day(), plan: plan(), week: WEEK })));
-  assert.equal(f.format, 5);
+  assert.equal(f.format, 6);
   assert.deepEqual(f.data.day, day());
   assert.deepEqual(f.data.plan, plan());
   assert.deepEqual(f.data.week, WEEK);
