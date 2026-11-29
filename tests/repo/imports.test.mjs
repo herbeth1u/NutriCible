@@ -4,21 +4,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir, access } from 'node:fs/promises';
-import { dirname, join, relative, posix } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const exists = (p) => access(join(ROOT, p)).then(() => true, () => false);
 
-// Modules de src/ qu'on ne peut pas importer sous Node. Toute entrée est justifiée ici et signalée dans la PR.
+// Seule exception : un module de src/ qu'on ne peut pas importer sous Node. Toute entrée est justifiée ici et signalée dans la PR.
 // Leurs imports relatifs sont tout de même vérifiés (le fichier visé doit exister).
 const NOT_IMPORTABLE = new Map([
   ['src/main.js', "point d'entrée : charge les données par fetch puis monte l'application dans le DOM (`document`)"],
 ]);
-
-// Cycles d'import déjà présents et tolérés : un tableau de chemins par cycle (ordre libre). Aucun à ce jour.
-// Une entrée dont le cycle a disparu fait échouer le test : retire-la.
-const TOLERATED_CYCLES = [];
 
 async function walk(dir, exts, out = []) {
   for (const e of await readdir(join(ROOT, dir), { withFileTypes: true })) {
@@ -137,13 +133,9 @@ function loopPath(graph, group) {
   return group.join(', ');
 }
 
-test('src/ et scripts/ : aucun cycle d\'import statique, hors liste tolérée', async () => {
+test('src/ et scripts/ : aucun cycle d\'import statique', async () => {
   const graph = await importGraph();
-  const groups = cyclicGroups(graph);
-  const tolerated = new Set(TOLERATED_CYCLES.map((c) => [...c].sort().join('|')));
-  const errors = groups.filter((g) => !tolerated.has(g.join('|'))).map((g) => `cycle d'import : ${loopPath(graph, g)} (les sous-modules s'importent entre eux, jamais via une façade)`);
-  const live = new Set(groups.map((g) => g.join('|')));
-  for (const c of tolerated) if (!live.has(c)) errors.push(`cycle toléré disparu : ${c.split('|').join(', ')} : retire-le de TOLERATED_CYCLES dans ${relative(ROOT, fileURLToPath(import.meta.url))}`);
+  const errors = cyclicGroups(graph).map((g) => `cycle d'import : ${loopPath(graph, g)} (les sous-modules s'importent entre eux, jamais via une façade)`);
   assert.ok(errors.length === 0, `\n${errors.join('\n')}`);
 });
 
