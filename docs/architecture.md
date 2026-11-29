@@ -16,7 +16,7 @@ src/components/   un fichier par onglet (MealsTab, TargetsTab, SubstitutionsTab,
 src/components/planner/   onglet Planificateur en 4 composants (PlannerTab, PlannerDay, PlannerSummary, PlannerShopping ; index : src/components/planner/README.md)
 data/             manifest.json · meals/ (volumes de repas) · foods/ (volumes d'aliments) · internal-ingredients.json · days.json · config.json
 scripts/          validate-data.mjs (lanceur) · validate/ (contrôles de data/ en 9 modules ; index : scripts/validate/README.md)
-tests/            node --test ; tests/repo/ : taille, imports, chemins cités ; tests/data/ : validation, règles du recueil et manifeste
+tests/            node --test ; tests/repo/ : taille, imports, chemins cités ; tests/data/ : validation, manifeste, règles du recueil
 docs/             documentation par sujet        vendor/  Vue vendorisé
 ```
 
