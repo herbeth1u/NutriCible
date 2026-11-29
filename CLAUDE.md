@@ -48,7 +48,7 @@ python -m http.server 8000      # interface en local (les modules ES refusent fi
 | Pour… | Lire | Puis ouvrir |
 | --- | --- | --- |
 | Ajouter ou modifier un repas, un aliment | `docs/procedures.md` | le dernier volume de la catégorie dans `data/meals/`, ou `data/foods/` |
-| Changer le tirage ou une règle du planificateur | `docs/planificateur/` (le fichier du sujet) | `src/planner.js` |
+| Changer le tirage ou une règle du planificateur | `docs/planificateur/` (le fichier du sujet) | `src/planner/README.md`, puis le module |
 | Toucher à une action de l'interface | `docs/store.md` | `src/store.js` |
 | Changer le format d'une sauvegarde | `docs/sauvegarde.md` | `src/backup.js` |
 | Modifier un calcul de macros | `docs/architecture.md` | `src/calc.js` |

@@ -126,12 +126,13 @@ src/data-loader.js    assemblage des volumes de data/ d'après data/manifest.jso
 src/substitute.js     substitution d'aliments (aliments proches, quantité équivalente, variante identique)
 src/swap.js           remplacement d'un seul repas du planificateur (classement des repas proches)
 src/season.js         fenêtres de mois des aliments, mois de référence du Planificateur (repas de saison)
-src/planner.js        planificateur de semaine (tirage à graine, budgets, règles, saison, ajustements, retrait et remplacement de repas, liste de courses)
+src/planner.js        façade du planificateur de semaine (réexporte src/planner/)
+src/planner/          planificateur de semaine, 14 modules (tirage à graine, budgets, règles, saison, ajustements, retrait et remplacement de repas, liste de courses)
 src/tweaks.js         retouches de quantités : niveaux léger et important, lecture d'un repas retouché, textes de l'infobulle
 src/notion-export.js  génération du CSV
 src/backup.js         sauvegarde, restauration, migrations de format
 src/components/       un fichier par onglet et par boîte de dialogue
-src/styles/           CSS maison (thèmes clair et sombre)
+src/styles/           CSS maïson (thèmes clair et sombre)
 data/                 données : manifest.json, meals/, foods/ et fichiers de configuration (voir plus haut)
 scripts/              validation des données
 tests/                tests (profils fictifs uniquement) ; tests/repo/ : taille, imports, chemins cités
