@@ -4,14 +4,14 @@
 // préfixées « nutricible:v1: » (le domaine GitHub Pages est partagé entre dépôts) ; tout accès au
 // stockage est protégé par try/catch (l'appli reste utilisable en mémoire).
 
-import { reactive, computed, watch } from './vue.js';
+import { reactive, computed, ref, watch } from './vue.js';
 import * as C from './calc.js';
 import { EDIT_KEYS, backupFileName, emptyUser, mergeBackup, migrateLocal, sanitizeUser, serialize, uid } from './backup.js';
 import { clampFactor, effectiveFactor, emptyDay, itemsFromPlanDay, sanitizeDay, withGlobal, withMeal, withOwn, withoutOwn } from './day.js';
 import { carryAdjust, clampAdjust, generateWeek, realignedDayAdjust, referenceKcal, regenerateDay, removeMealAt, replacePlanMeal, replacePlanMealAt, restoreMealAt, sanitizePlan, setDayType, shoppingToText, viewPlan, weekTypes } from './planner.js';
 import { findIdenticalMeal, substituteItems, variantBase } from './substitute.js';
-import { sanitizeFilters, sanitizeFoodFilters, sanitizeTab } from './prefs.js';
-import { isValidMonths } from './season.js';
+import { sanitizeFilters, sanitizeFoodFilters, sanitizeMonth, sanitizeTab } from './prefs.js';
+import { effectiveMonth, isValidMonths, MONTH_NAMES, monthOfDate } from './season.js';
 import { tweakedMeal, tweakLimits } from './tweaks.js';
 import { effectiveWeek, normalizeUserWeek } from './week.js';
 
@@ -38,7 +38,7 @@ export const state = reactive({
   plan: null, // planning de la semaine : { v, seed, adjust, days: [{ label, dayType, seed, adjust, meals: [[créneau, idRepas]], removed: [[créneau, idRepas]], tweaks? }] } (voir src/planner.js)
   planUndo: null, // un niveau d'annulation, en mémoire seulement : { plan, label }
   theme: 'auto',
-  ui: { tab: 'meals', dialogs: [], dayOpen: false, filters: C.defaultFilters(), foodFilters: { q: '', types: [], seasons: [], origins: [], usage: '', sort: 'name', dir: 1 }, toast: '' },
+  ui: { tab: 'meals', month: null, dialogs: [], dayOpen: false, filters: C.defaultFilters(), foodFilters: { q: '', types: [], seasons: [], origins: [], usage: '', sort: 'name', dir: 1 }, toast: '' },
 });
 
 const readKey = (k, fallback) => {
@@ -83,13 +83,32 @@ export const foodTypes = computed(() => config.value?.foodTypes ?? []);
 export const week = computed(() => effectiveWeek(state.base.week, state.user.week, state.base.days.map((d) => d.id)));
 /** La semaine type diffère-t-elle de celle d'origine ? */
 export const weekCustom = computed(() => normalizeUserWeek(state.base.week, state.user.week, state.base.days.map((d) => d.id)) !== null);
-/** Contexte du planificateur : repas résolus, config, cibles (null sans profil), semaine type, kcal de référence des journées types. */
+// Mois de référence du Planificateur : `state.ui.month` est le forçage de l'utilisateur (null = aucun, le mois est celui de l'horloge).
+// L'horloge n'est lue qu'ici (`clockMonth`, relue par `refreshClockMonth`) : les modules purs reçoivent le mois dans le contexte.
+export const clockMonth = ref(monthOfDate(new Date()));
+/** Relit l'horloge (`date` : pour les tests). Appelée par `generatePlan` et quand la page redevient visible (page restée ouverte d'un mois à l'autre). */
+export const refreshClockMonth = (date = new Date()) => { clockMonth.value = monthOfDate(date); };
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshClockMonth(); });
+/** Mois de référence : le mois forcé s'il existe, sinon celui de l'horloge (entier 1–12). */
+export const monthSelected = computed(() => effectiveMonth(state.ui.month, clockMonth.value));
+/** Force un mois (1–12) ; `null` (ou toute valeur invalide) supprime le forçage : le Planificateur relit alors l'horloge. Ne touche jamais au planning. */
+export const setMonth = (m) => { state.ui.month = sanitizeMonth(m); };
+/** Contexte du planificateur : repas résolus, config, cibles (null sans profil), semaine type, kcal de référence des journées types, mois de référence. */
 export const plannerCtx = computed(() => ({
   meals: meals.value, mealIdx: mealIdx.value, config: config.value, targets: targets.value,
-  week: weekTypes(week.value, state.base.days), reference: referenceKcal(state.base.days, mealIdx.value),
+  week: weekTypes(week.value, state.base.days), reference: referenceKcal(state.base.days, mealIdx.value), month: monthSelected.value,
 }));
 /** Planning lu : jours, budgets, facteurs, bilan, avertissements, liste de courses (tout est recalculé, rien n'est stocké). */
 export const planView = computed(() => (state.plan && config.value ? viewPlan(plannerCtx.value, state.plan) : null));
+/** Écart entre le mois de la semaine planifiée et le mois de référence (forcé ou de l'horloge) : texte à afficher, « » s'il n'y en a pas. */
+export const planMonthNote = computed(() => {
+  const plan = state.plan;
+  const sel = monthSelected.value;
+  if (!plan || plan.month === sel) return '';
+  const wanted = MONTH_NAMES[sel - 1];
+  if (!(plan.month >= 1 && plan.month <= 12)) return `Cette semaine a été préparée sans tenir compte de la saison. Génère-la à nouveau pour appliquer ${wanted}.`;
+  return `Cette semaine a été préparée pour ${MONTH_NAMES[plan.month - 1]}. Génère-la à nouveau pour ${wanted}.`;
+});
 
 // ------------------------------------------------------------------ interface
 let toastTimer;
@@ -353,6 +372,7 @@ function commitPlan(next, label) {
  * les repas retirés ne sont pas repris. `reset` revient à la semaine type et remet tous les ajustements à ×1.
  */
 export function generatePlan({ reset = false } = {}) {
+  refreshClockMonth(); // avant toute lecture de plannerCtx : sans forçage, la semaine est générée pour le mois réel
   if (!plannerCtx.value.config) return false;
   const dayTypes = state.plan && !reset ? state.plan.days.map((d) => d.dayType) : null;
   const next = generateWeek(plannerCtx.value, { seed: newSeed(), dayTypes });
@@ -463,6 +483,7 @@ export async function init(load = fetchJson) {
     Object.assign(state.ui.filters, sanitizeFilters(readKey('filters', null), { config: cfg, foodIds: [...foodIdx.value.keys()] }));
     Object.assign(state.ui.foodFilters, sanitizeFoodFilters(readKey('foodFilters', null), cfg));
     state.ui.tab = sanitizeTab(readKey('tab', null));
+    state.ui.month = sanitizeMonth(readKey('month', null)); // forçage du mois du Planificateur (null = mois de l'horloge)
     state.theme = ['light', 'dark'].includes(readKey('theme', 'auto')) ? readKey('theme', 'auto') : 'auto';
     applyTheme();
     writeKey('format', FORMAT_VERSION);
@@ -472,6 +493,7 @@ export async function init(load = fetchJson) {
     watch(() => state.ui.filters, (v) => writeKey('filters', v), { deep: true });
     watch(() => state.ui.foodFilters, (v) => writeKey('foodFilters', v), { deep: true });
     watch(() => state.ui.tab, (v) => writeKey('tab', v));
+    watch(() => state.ui.month, (v) => writeKey('month', v));
     watch(() => state.theme, (v) => { writeKey('theme', v); applyTheme(); });
     state.ready = true;
   } catch (e) {

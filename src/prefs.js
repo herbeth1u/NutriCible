@@ -3,10 +3,14 @@
 // aliment supprimé, fichier édité à la main…), jamais prise telle quelle.
 
 import { defaultFilters } from './calc.js';
+import { isMonth } from './season.js';
 
 export const TAB_IDS = ['meals', 'planner', 'targets', 'subs', 'foods'];
 export const MEAL_SORTS = ['name', 'kcal', 'protein', 'carbs', 'fiber', 'time'];
 export const FOOD_SORTS = ['name', 'type', 'season', 'kcal', 'protein', 'carbs', 'fat', 'fiber', 'usage'];
+
+/** Mois forcé par l'utilisateur pour le Planificateur : entier 1–12, sinon null (= aucun forçage : le mois est celui de l'horloge). */
+export const sanitizeMonth = (v) => (isMonth(v) ? v : null);
 
 /** Liste de textes, sans doublon, restreinte aux valeurs autorisées (si `allowed` est fourni). */
 const strs = (v, allowed) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && (!allowed || allowed.includes(x))))] : []);

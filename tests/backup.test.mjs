@@ -163,7 +163,11 @@ test('fusion : ne modifie pas les objets passés en paramètre', () => {
 // ------------------------------------------------------------------ format 2 : « Ma journée » et planning de la semaine
 const day = (items = [{ meal: 'col-fb-noix-miel', base: 1 }, { meal: 'perso-m1', base: 0.75, own: 1.5 }], o = {}) => ({ dayType: 'courte', global: 1.15, items, ...o });
 const WEEK = ['j-repos', 'j-courte', 'j-moyenne', 'j-longue', 'j-dimanche', 'j-veille-longue', 'j-cheat'];
+/** Planning tel qu'une version antérieure l'enregistrait (sans `month`). */
 const plan = (o = {}) => ({ v: 1, seed: 42, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 7, adjust: 1, meals: [['Dîner', 'perso-m1'], ['Déjeuner', 'dej-pois-casses-poulet']], removed: [] }, { label: 'Mardi', dayType: 'cheat', seed: 8, adjust: 1, meals: [['Repas plaisir', 'pla-cheat-buffet']], removed: [] }], ...o });
+
+/** Le même planning relu par la version actuelle : `month` est ajouté (null), dans l'ordre des clés de `sanitizePlan`. */
+const current = (p) => ({ v: p.v, seed: p.seed, month: p.month ?? null, adjust: p.adjust, days: p.days });
 
 test('format courant : le fichier contient « Ma journée », le planning et la semaine type', () => {
   assert.equal(FORMAT, 6);
@@ -175,7 +179,7 @@ test('format courant : le fichier contient « Ma journée », le planning et la 
 });
 
 test('format 2 : aller-retour sans perte de « Ma journée » (facteurs propres compris) et du planning (graines comprises)', () => {
-  const u = user({ profile: { ...FICTIVE }, meals: [meal('perso-m1', 'Mon repas')], day: day(), plan: plan() });
+  const u = user({ profile: { ...FICTIVE }, meals: [meal('perso-m1', 'Mon repas')], day: day(), plan: current(plan()) });
   const r = parseBackup(serialize(u));
   assert.equal(r.ok, true);
   assert.deepEqual(r.data, u);
@@ -201,7 +205,7 @@ test('format 2 : une sauvegarde de format 1 est migrée (pas de « Ma journée �
 test('format 2 : relecture sûre de « Ma journée » et du planning (valeurs invalides écartées)', () => {
   const u = sanitizeUser({ day: { dayType: 'repos', global: 9, items: [{ meal: 'a', base: 1 }, { meal: 'b', base: -1 }, null, { meal: 3 }] }, plan: { seed: 'x', days: [{ label: 'Lundi', dayType: 'courte', meals: [['Dîner', 'a'], 3] }] } });
   assert.deepEqual(u.day, { dayType: 'repos', global: 2, items: [{ meal: 'a', base: 1 }] });
-  assert.deepEqual(u.plan, { v: 1, seed: 0, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 0, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
+  assert.deepEqual(u.plan, { v: 1, seed: 0, month: null, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 0, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
   assert.equal(sanitizeUser({ day: 'non', plan: { days: 'non' } }).day, null);
   assert.equal(sanitizeUser({ day: 'non', plan: { days: 'non' } }).plan, null);
   assert.equal(sanitizeUser({ plan: { days: [{ label: 'Lundi', dayType: '' }] } }).plan, null);
@@ -252,7 +256,7 @@ test('format 3 : une sauvegarde de format 2 est migrée (semaine type d\'origine
   assert.equal(r.ok, true);
   assert.equal(r.data.week, null);
   assert.deepEqual(r.data.day, day());
-  assert.deepEqual(r.data.plan, plan());
+  assert.deepEqual(r.data.plan, current(plan()));
   assert.deepEqual(r.data.meals.map((m) => m.id), ['m']);
   assert.deepEqual(MIGRATIONS[2]({ week: WEEK }).week, WEEK, 'une semaine déjà présente est gardée');
   assert.equal(migrate({ app: APP, format: 0, data: {} }).week, null);
@@ -308,7 +312,7 @@ const adjustedPlan = () => plan({
 
 test('lot D : un planning sans « adjust » ni « removed » (ancienne forme) se relit à ×1 et sans repas retiré', () => {
   const old = { v: 1, seed: 5, days: [{ label: 'Lundi', dayType: 'courte', seed: 7, meals: [['Dîner', 'a']] }] };
-  assert.deepEqual(sanitizeUser({ plan: old }).plan, { v: 1, seed: 5, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 7, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
+  assert.deepEqual(sanitizeUser({ plan: old }).plan, { v: 1, seed: 5, month: null, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 7, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
   const r = parseBackup(JSON.stringify({ app: APP, format: 2, data: { profile: { ...FICTIVE }, meals: [], foods: [], foodEdits: {}, deletedFoods: [], replacements: {}, day: null, plan: old } }));
   assert.equal(r.ok, true);
   assert.equal(r.data.plan.adjust, 1);
@@ -319,9 +323,9 @@ test('lot D : aller-retour sans perte d\'un planning ajusté avec des repas reti
   const u = user({ profile: { ...FICTIVE }, meals: [meal('perso-m1', 'Mon repas')], plan: adjustedPlan() });
   const r = parseBackup(serialize(u));
   assert.equal(r.ok, true);
-  assert.deepEqual(r.data.plan, adjustedPlan());
-  assert.deepEqual(mergeBackup(user(), r.data, 'replace-all').user.plan, adjustedPlan());
-  assert.deepEqual(mergeBackup(user({ meals: [meal('perso-m1', 'Mon repas')] }), r.data, 'keep').user.plan, adjustedPlan(), 'pas de planning : celui de la sauvegarde');
+  assert.deepEqual(r.data.plan, current(adjustedPlan()));
+  assert.deepEqual(mergeBackup(user(), r.data, 'replace-all').user.plan, current(adjustedPlan()));
+  assert.deepEqual(mergeBackup(user({ meals: [meal('perso-m1', 'Mon repas')] }), r.data, 'keep').user.plan, current(adjustedPlan()), 'pas de planning : celui de la sauvegarde');
 });
 
 test('lot D : la fusion remappe aussi les repas retirés (repas perso renommés ou fusionnés à l\'import)', () => {
@@ -360,11 +364,11 @@ test('format 4 : un fichier de format 3 (planning et journée) s\'importe sans r
   const v3 = { app: APP, format: 3, exportedAt: '2026-11-27T10:00:00.000Z', data: { profile: { ...FICTIVE }, meals: [meal('m', 'Ok')], foods: [], foodEdits: {}, deletedFoods: [], replacements: {}, day: day(), plan: plan(), week: WEEK } };
   const r = parseBackup(JSON.stringify(v3));
   assert.equal(r.ok, true);
-  assert.deepEqual(r.data.plan, plan());
+  assert.deepEqual(r.data.plan, current(plan()));
   assert.deepEqual(r.data.day, day());
   assert.ok(r.data.plan.days.every((d) => !('tweaks' in d)));
   assert.ok(r.data.day.items.every((it) => !('tweaks' in it)));
-  assert.equal(JSON.stringify(r.data.plan), JSON.stringify(plan()), 'octet pour octet');
+  assert.equal(JSON.stringify(r.data.plan), JSON.stringify(current(plan())), 'octet pour octet (seule la clé month: null est ajoutée)');
   assert.deepEqual(migrate(v3).plan, v3.data.plan);
 });
 
@@ -372,7 +376,7 @@ test('format 4 : aller-retour sans perte des retouches du planning et de « Ma j
   const u = user({ meals: [meal('perso-m1', 'Mon repas')], day: tweakedDay(), plan: tweakedPlan() });
   const r = parseBackup(serialize(u, new Date('2026-11-28T10:00:00Z')));
   assert.equal(r.ok, true);
-  assert.deepEqual(r.data.plan, tweakedPlan());
+  assert.deepEqual(r.data.plan, current(tweakedPlan()));
   assert.deepEqual(r.data.day, tweakedDay());
   assert.deepEqual(r.data.plan.days[0].tweaks[0], ['Dîner', 'perso-m1', 0, 'perso-f1', 120.5]);
 });
@@ -511,4 +515,28 @@ test('stockage local : un navigateur neuf n\'a rien à migrer et reçoit le form
   assert.equal(migrateLocal(kv), FORMAT);
   assert.deepEqual([...store], [['dataFormat', FORMAT]]);
   assert.ok(STORED_KEYS.includes('plan') && STORED_KEYS.includes('day') && STORED_KEYS.includes('foodEdits'));
+});
+
+// ------------------------------------------------------------------ lot 2 : mois du planning (champ facultatif, format 6 inchangé)
+test('planning : month conservé par la sauvegarde (aller-retour) ; un planning de format 6 sans month est lu avec month: null', () => {
+  assert.equal(FORMAT, 6, 'le champ month est facultatif : le format de sauvegarde ne change pas');
+  const u = user({ profile: { ...FICTIVE }, plan: plan({ month: 7 }) });
+  const r = parseBackup(serialize(u, new Date('2026-11-29T10:00:00Z')));
+  assert.equal(r.ok, true);
+  assert.equal(r.data.plan.month, 7);
+  assert.deepEqual(r.data.plan, current(plan({ month: 7 })));
+  const v6 = { app: APP, format: 6, exportedAt: '2026-11-28T10:00:00.000Z', data: { ...emptyUser(), profile: { ...FICTIVE }, plan: plan() } };
+  assert.ok(!('month' in v6.data.plan));
+  const old = parseBackup(JSON.stringify(v6));
+  assert.equal(old.ok, true);
+  assert.equal(old.data.plan.month, null);
+  const bad = parseBackup(JSON.stringify({ ...v6, data: { ...v6.data, plan: plan({ month: 13 }) } }));
+  assert.equal(bad.data.plan.month, null, 'mois invalide écarté sans rejeter le planning');
+});
+
+test('fusion : le mois du planning suit le planning de la sauvegarde', () => {
+  const cur = user({ plan: plan({ seed: 1, month: 3 }) });
+  const inc = user({ plan: current(plan({ seed: 2, month: 9 })) });
+  assert.equal(mergeBackup(cur, inc, 'replace').user.plan.month, 9);
+  assert.equal(mergeBackup(cur, inc, 'keep').user.plan.month, 3, 'garder l\'existant : le planning actuel reste');
 });

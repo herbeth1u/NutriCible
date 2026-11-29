@@ -5,7 +5,7 @@
 // Aucun total n'est stocké : budget, facteur de portion, écart, bilan, avertissements et liste de courses sont recalculés
 // à la volée (`viewPlan`) depuis les repas, le profil et la config.
 //
-//   plan = { v: 1, seed, adjust: 1,
+//   plan = { v: 1, seed, month: 7 | null, adjust: 1,
 //            days: [{ label, dayType, seed, adjust: 1, meals: [[créneau, idRepas], …], removed: [[créneau, idRepas], …],
 //                     tweaks?: [[créneau, idRepas, ligne, idAliment, grammes], …] }] }
 //
@@ -21,6 +21,12 @@
 // retirés et les ajustements ; le facteur du jour est recalculé comme d'habitude. Les repas proposés tiennent les règles dures (un repas déjà
 // présent ailleurs dans la semaine reste proposé : c'est une information, pas une règle) ; la recherche libre en propose d'autres, avec
 // une pastille par règle qui ne serait pas tenue.
+//
+// Saisonnalité : `plan.month` (1–12, ou null = pas de saisonnalité) est le mois pour lequel la semaine a été générée (`ctx.month`, fixé par
+// le store : mois forcé par l'utilisateur, sinon mois de l'horloge). Tout ce qui agit ensuite sur un planning existant (régénérer un jour,
+// changer son type, remplacer un repas, auditer, liste de courses) lit `plan.month` et ignore `ctx.month` (`withPlanMonth`) : changer de mois
+// dans l'interface ne modifie jamais une semaine déjà établie. Le filtre est une contrainte dure du tirage (`poolFor`, avant tout tirage au sort,
+// jamais relâché par LEVELS) ; la seule décision « ce repas est de saison » est `mealInSeason` (src/season.js). Sans mois, rien ne change.
 //
 // Tirage : générateur pseudo-aléatoire à graine (mulberry32). Même graine + mêmes données = même semaine, ce qui permet
 // de la reproduire et de la tester ; la graine reste interne (jamais affichée). Pour chaque jour, plusieurs tirages sont
@@ -42,14 +48,20 @@
 // (voir LEVELS) et `viewPlan` affiche l'avertissement correspondant.
 //
 // Le contexte `ctx` : { meals (repas résolus par calc.resolveMeal), mealIdx?, config, targets (calc.allTargets ou null),
-// week (semaine type : [{ label, dayType }]), reference? ({ [typeDeJournée]: kcal }, pour choisir sans profil) }.
+// week (semaine type : [{ label, dayType }]), reference? ({ [typeDeJournée]: kcal }, pour choisir sans profil),
+// month? (entier 1–12 : mois de référence pour générer ; absent = pas de saisonnalité) }.
 
 import { add, convertQty, fitFactor, fmtKcal, fmtNum, fmtQty, isConvertible, scale, sum, unitOf, zero } from './calc.js';
 import { clampFactor, FACTOR_MAX, FACTOR_MIN } from './day.js';
 import { DEFAULT_MAX_TWEAKS, tweakedMeal, tweakLimits } from './tweaks.js';
+import { inSeason, isMonth, mealInSeason, monthsRunsLabel, MONTH_NAMES } from './season.js';
 import { weekBudget } from './week.js';
 
 export const PLAN_VERSION = 1;
+/** Mois de référence du contexte (entier 1–12) ou null. */
+const monthOf = (ctx) => (isMonth(ctx?.month) ? ctx.month : null);
+/** Contexte d'un planning existant : son mois (plan.month) remplace celui du contexte. */
+export const withPlanMonth = (ctx, plan) => { const m = isMonth(plan?.month) ? plan.month : null; return ctx.month === m ? ctx : { ...ctx, month: m }; };
 /** Groupe de la liste de courses pour les ingrédients internes des recettes (sans type d'aliment). */
 export const RECIPE_GROUP = 'Ingrédients de recettes';
 
@@ -196,6 +208,7 @@ const repeatsAllowed = (config, slots) => Math.floor((1 - config.planner.variety
  */
 function poolFor(ctx, dt, slot, f, pred = null) {
   const { config } = ctx;
+  const month = monthOf(ctx);
   const fixed = isFixedType(config, dt.id);
   const mcOk = milkCocoaAllowed(config, dt);
   const cap = fixed ? 1 : config.planner.variety.maxPerMeal;
@@ -205,7 +218,7 @@ function poolFor(ctx, dt, slot, f, pred = null) {
     return n < cap && (fixed || n === 0 || f.repeatsLeft > 0);
   };
   const base = ctx.meals.filter((m) => !m.incomplete && m.category === slot && !!m.cheat === fixed
-    && (mcOk || !hasMilkCocoa(m, config)) && (f.offalLeft > 0 || !isOffal(m, config)) && (!pred || pred(m)));
+    && (mcOk || !hasMilkCocoa(m, config)) && (f.offalLeft > 0 || !isOffal(m, config)) && (!pred || pred(m)) && mealInSeason(m, month));
   const cascade = (list) => {
     for (const c of contextsFor(config, dt)) {
       const l = list.filter((m) => m.contexts.includes(c));
@@ -540,7 +553,7 @@ export function generateWeek(ctx, { seed = 1, dayTypes = null } = {}) {
   const { config } = ctx;
   const s = uint(seed);
   const plan = {
-    v: PLAN_VERSION, seed: s, adjust: 1,
+    v: PLAN_VERSION, seed: s, month: monthOf(ctx), adjust: 1,
     days: ctx.week.map((w, i) => ({ label: w.label, dayType: dayTypes?.[i] ?? w.dayType, seed: mixSeed(s, i + 1), adjust: 1, meals: [], removed: [] })),
   };
   const dts = plan.days.map((d) => dayTypeOf(config, d.dayType));
@@ -576,6 +589,7 @@ export function generateWeek(ctx, { seed = 1, dayTypes = null } = {}) {
  * exigence, jamais corrigé ensuite en modifiant un autre jour. Jour fixe (cheat meal) : pas d'exigence, seul l'avertissement de semaine signale le manque.
  */
 function redrawDay(ctx, plan, index) {
+  ctx = withPlanMonth(ctx, plan); // la semaine garde son mois : le sélecteur de l'interface ne s'applique qu'à la prochaine génération
   const day = plan.days[index];
   const dt = dayTypeOf(ctx.config, day.dayType);
   day.meals = [];
@@ -692,11 +706,11 @@ function swapSetup(ctx, plan, dayIndex, mealIndex) {
   const dt = day && dayTypeOf(ctx.config, day.dayType);
   if (!entry || !dt) return null;
   const rest = { ...plan, days: plan.days.map((d, i) => (i === dayIndex ? { ...d, meals: d.meals.filter((_, j) => j !== mealIndex) } : d)) };
-  return { slot: entry[0], currentId: entry[1], dt, state: stateOf(ctx, rest, -1) };
+  return { slot: entry[0], currentId: entry[1], dt, state: stateOf(ctx, rest, -1), month: isMonth(plan.month) ? plan.month : null };
 }
 
 /** Ce que `meal` ne tiendrait pas (niveau `warn`) ou ce qu'il faut savoir (niveau `info`) à la place du repas du créneau : [{ code, label, level }]. */
-function swapProblems(ctx, { slot, dt, state }, meal) {
+function swapProblems(ctx, { slot, dt, state, month }, meal) {
   const { config } = ctx;
   const rules = config.planner.rules;
   const out = [];
@@ -706,13 +720,14 @@ function swapProblems(ctx, { slot, dt, state }, meal) {
   if (!meal.contexts.some((c) => contextsFor(config, dt).includes(c))) add('context');
   if (hasMilkCocoa(meal, config) && !milkCocoaAllowed(config, dt)) add('milk-cocoa');
   if (isOffal(meal, config) && state.offal >= rules.maxOffalPerWeek) add('offal', `${ordinal(rules.maxOffalPerWeek + 1)} repas d'abats`);
+  if (!mealInSeason(meal, month)) add('season', `hors saison en ${MONTH_NAMES[month - 1]}`); // pas de libellé fixe : il contient le mois du planning
   return out;
 }
 
 /**
  * Suggestions pour remplacer le repas n° `mealIndex` du jour `dayIndex` : repas complets de la catégorie du créneau (sur un jour fixe,
  * les blocs cheat meal : eux seuls ont le contexte du jour), avec un contexte accepté par le type de jour (n'importe lequel, sans la cascade), qui tiennent
- * lait + cacao et le quota d'abats (sans compter le repas remplacé). Un repas déjà présent ailleurs dans la semaine est proposé (information
+ * lait + cacao, le quota d'abats (sans compter le repas remplacé) et la saison du planning (`plan.month`). Un repas déjà présent ailleurs dans la semaine est proposé (information
  * `used`, pas une règle) ; le repas actuel est exclu.
  * Ni classement ni limite : voir `rankMealSwaps` (src/swap.js).
  */
@@ -724,7 +739,7 @@ export function swapCandidates(ctx, plan, dayIndex, mealIndex) {
 
 /**
  * Pastilles d'un repas proposé : [{ code, label, level }]. Niveau `info` : `used` (déjà dans la semaine, plutôt un avantage). Niveau `warn` :
- * `category`, `context`, `milk-cocoa` et `offal` (quota d'abats dépassé). Choisir un repas signalé est permis : `auditPlan` affiche
+ * `category`, `context`, `milk-cocoa`, `offal` (quota d'abats dépassé) et `season` (hors saison au mois du planning). Choisir un repas signalé est permis : `auditPlan` affiche
  * ensuite le même message dans le planning (`repeat-cap` en information, les autres en avertissement).
  */
 export function swapIssues(ctx, plan, dayIndex, mealIndex, meal) {
@@ -820,7 +835,8 @@ export function viewPlan(ctx, plan) {
     budgetTotal: budgets ? budgets.reduce((a, b) => a + b, 0) : null,
     status: balance === null ? null : Math.abs(balance) <= p.balanceTolerance * expenditure ? 'maintien' : balance > 0 ? 'surplus' : 'déficit',
   };
-  return { days, week, warnings: auditPlan(ctx, days, week), shopping: shoppingList(ctx, days) };
+  const pctx = withPlanMonth(ctx, plan); // l'audit et la liste de courses lisent le mois du planning, pas celui du contexte
+  return { days, week, month: monthOf(pctx), warnings: auditPlan(pctx, days, week), shopping: shoppingList(pctx, days) };
 }
 
 /** Nombre de repas à légumineuses de la semaine (jours lus par `viewPlan`). */
@@ -830,6 +846,7 @@ const legumeCount = (ctx, days) => days.reduce((n, d) => n + d.items.filter((it)
 export function auditPlan(ctx, days, week = null) {
   const { config } = ctx;
   const p = config.planner;
+  const month = monthOf(ctx); // mois du planning : l'appelant (viewPlan) passe un contexte établi avec withPlanMonth
   const out = [];
   // `level` : 'warn' (règle non tenue) ou 'info' (à savoir, sans gravité : un repas qui revient réutilise des ingrédients déjà achetés).
   const warn = (day, code, text, level = 'warn') => out.push({ day, code, text, level });
@@ -851,6 +868,7 @@ export function auditPlan(ctx, days, week = null) {
       if (it.meal.category !== it.slot) warn(where, 'category', `« ${it.meal.name} » est un repas « ${it.meal.category} » placé sur le créneau « ${it.slot} ».`);
       if (!it.meal.contexts.some((c) => accepted.includes(c))) warn(where, 'context', `« ${it.meal.name} » ne correspond pas au contexte « ${d.dayType.label} ».`);
       if (hasMilkCocoa(it.meal, config) && !milkCocoaAllowed(config, d.dayType)) warn(where, 'milk-cocoa', `« ${it.meal.name} » : lait et cacao sucré sont réservés aux jours de sortie moyenne ou longue.`);
+      if (!mealInSeason(it.meal, month)) warn(where, 'season', `« ${it.meal.name} » n'est pas de saison en ${MONTH_NAMES[month - 1]} (de saison : ${monthsRunsLabel(it.meal.seasonMonths)}).`);
     }
     // L'écart se compare à la cible de maintien ; pas d'avertissement quand l'écart est voulu (repas retiré, curseur ≠ ×1),
     // sauf si le facteur est bloqué à une borne de portion : l'écart est alors subi.
@@ -889,9 +907,12 @@ export function auditPlan(ctx, days, week = null) {
  * Liste de courses : aliments dédoublonnés, quantités cumulées (portion du jour comprise), regroupés par type d'aliment.
  * Les aliments ⇄ sont comptés crus (on achète cru). Les ingrédients internes des recettes forment leur propre groupe.
  * `cheat` : la semaine contient un cheat meal, bloc de composition libre qui n'entre pas dans la liste.
+ * `outOfSeason` (par entrée) : un aliment à fenêtre de mois dont au moins un repas de la semaine est hors fenêtre au mois du contexte
+ * (appelants : `viewPlan`, avec `withPlanMonth`) ; toujours `false` sans mois.
  */
 export function shoppingList(ctx, days) {
   const map = new Map();
+  const month = monthOf(ctx);
   let cheat = false;
   for (const d of days) {
     for (const it of d.items) {
@@ -902,8 +923,10 @@ export function shoppingList(ctx, days) {
         let qty = l.qty * d.factor;
         let state = null;
         if (l.kind === 'food' && isConvertible(l.food)) { qty = convertQty(l.food, qty, l.food.state, 'cru'); state = l.food.state === 'surgelé' ? 'surgelé' : 'cru'; }
-        const e = map.get(l.id) ?? { id: l.id, name: l.food.name, type: l.kind === 'internal' ? RECIPE_GROUP : l.food.type, unit: unitOf(l.food), qty: 0, state };
+        const out = month !== null && l.kind === 'food' && !inSeason(l.food.months, month);
+        const e = map.get(l.id) ?? { id: l.id, name: l.food.name, type: l.kind === 'internal' ? RECIPE_GROUP : l.food.type, unit: unitOf(l.food), qty: 0, state, outOfSeason: false };
         e.qty += qty;
+        e.outOfSeason ||= out;
         map.set(l.id, e);
       }
     }
@@ -926,7 +949,7 @@ export function shoppingToText(shopping, title = 'Liste de courses de la semaine
   const out = [title];
   for (const g of shopping.groups) {
     out.push('', g.type);
-    for (const e of g.items) out.push(`- ${fmtQty(e.qty)} ${e.unit} ${e.name}${e.state ? ` (${e.state})` : ''}`);
+    for (const e of g.items) out.push(`- ${fmtQty(e.qty)} ${e.unit} ${e.name}${e.state ? ` (${e.state})` : ''}${e.outOfSeason ? ' (hors saison)' : ''}`);
   }
   if (shopping.cheat) out.push('', 'Le cheat meal (composition libre) n\'est pas compté.');
   return out.join('\n');
@@ -983,5 +1006,5 @@ export function sanitizePlan(raw, { dayTypeIds, adjust, maxTweaks = DEFAULT_MAX_
     if (tweaks.length) day.tweaks = tweaks; // clé absente quand il n'y a aucune retouche : un ancien planning ressort identique
     days.push(day);
   }
-  return { v: PLAN_VERSION, seed: uint(raw.seed), adjust: adj(raw.adjust, 'week'), days };
+  return { v: PLAN_VERSION, seed: uint(raw.seed), month: isMonth(raw.month) ? raw.month : null, adjust: adj(raw.adjust, 'week'), days };
 }

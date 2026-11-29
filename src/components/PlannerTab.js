@@ -5,10 +5,12 @@
 import { computed } from '../vue.js';
 import * as C from '../calc.js';
 import * as S from '../store.js';
+import { MONTH_NAMES } from '../season.js';
 import Bar from './Bar.js';
 import TweakMark from './TweakMark.js';
 
 const STATUS = { maintien: 'maintien du poids', surplus: 'surplus', déficit: 'déficit' };
+const MONTH_OPTIONS = MONTH_NAMES.map((n, i) => ({ value: i + 1, label: n[0].toUpperCase() + n.slice(1) }));
 
 export default {
   components: { Bar, TweakMark },
@@ -38,6 +40,8 @@ export default {
       setAdjust: S.setPlanAdjust, setDayAdjust: S.setPlanDayAdjust, realign: (d) => S.realignPlanDay(d.index),
       swapMeal: (d, i) => S.openDialog('mealSwap', { dayIndex: d.index, mealIndex: i }), removeMeal: (d, i) => S.removePlanMeal(d.index, i), restoreMeal: (d, j) => S.restorePlanMeal(d.index, j),
       dayResetLabel: (d) => `Remettre l'ajustement du ${d.label} à ×1`, n2: (v) => C.fmtNum(v, 2), pct: (v) => C.fmtSigned((v - 1) * 100),
+      monthOptions: MONTH_OPTIONS, monthName: (m) => MONTH_NAMES[m - 1], clockMonth: S.clockMonth, monthNote: S.planMonthNote,
+      setMonth: (v) => S.setMonth(v === '' ? null : Number(v)),
       generate: () => S.generatePlan(), reset: () => S.generatePlan({ reset: true }), undo: () => { if (S.undoPlan()) S.toast('Dernière modification annulée.'); },
       regenerate: (d) => S.regeneratePlanDay(d.index), setType: S.setPlanDayType, copyList: S.copyShoppingList, profile: () => S.openDialog('profile'),
       kcal: C.fmtKcal, g: C.fmtG, fmtQty: C.fmtQty, unitOf: C.unitOf, n: (v) => C.fmtNum(v, v % 1 ? 2 : 0),
@@ -46,14 +50,22 @@ export default {
   template: `
     <section aria-labelledby="t-planner">
       <h2 id="t-planner">Planificateur de semaine</h2>
-      <p class="muted">Une semaine de repas tirés au sort parmi le recueil, selon le type de chaque journée (la semaine type se règle dans l'onglet Cibles et hypothèses). Le budget de chaque jour vient de ta dépense (le jour du cheat meal est fixe, les autres jours se partagent le reste, jamais sous 90 % de leur dépense) ; un facteur de portion ramène chaque jour à son budget. Règles tenues : légumineuses au moins {{ minLegume }} fois dans la semaine, saumon au moins une fois, abats une fois au plus, lait et cacao sucré seulement après une sortie moyenne ou longue ; un repas peut revenir jusqu'à {{ maxPerMeal }} fois dans la semaine (jamais deux fois le même jour), avec au moins {{ distinctPct }} % de repas distincts. Les curseurs d'ajustement (semaine, jour) multiplient les portions calculées ; le Planificateur peut ajuster de quelques dizaines de grammes la quantité de quelques aliments pour mieux approcher vos cibles ; une pastille bleue signale un ajustement léger, une pastille jaune un ajustement important ; ⇄ remplace un repas par un autre repas proche (les portions du jour sont recalculées) ; ✕ retire un repas sans recalculer les autres portions : le total du jour baisse, et « Rétablir » le remet.</p>
+      <p class="muted">Une semaine de repas tirés au sort parmi le recueil, selon le type de chaque journée (la semaine type se règle dans l'onglet Cibles et hypothèses). Le budget de chaque jour vient de ta dépense (le jour du cheat meal est fixe, les autres jours se partagent le reste, jamais sous 90 % de leur dépense) ; un facteur de portion ramène chaque jour à son budget. Le mois choisi (« Automatique » : le mois en cours) ne retient que des repas de saison pour la semaine générée. Règles tenues : légumineuses au moins {{ minLegume }} fois dans la semaine, saumon au moins une fois, abats une fois au plus, lait et cacao sucré seulement après une sortie moyenne ou longue ; un repas peut revenir jusqu'à {{ maxPerMeal }} fois dans la semaine (jamais deux fois le même jour), avec au moins {{ distinctPct }} % de repas distincts. Les curseurs d'ajustement (semaine, jour) multiplient les portions calculées ; le Planificateur peut ajuster de quelques dizaines de grammes la quantité de quelques aliments pour mieux approcher vos cibles ; une pastille bleue signale un ajustement léger, une pastille jaune un ajustement important ; ⇄ remplace un repas par un autre repas proche (les portions du jour sont recalculées) ; ✕ retire un repas sans recalculer les autres portions : le total du jour baisse, et « Rétablir » le remet.</p>
       <p v-if="!status.complete" class="notice">Renseigne <button type="button" class="linklike" @click="profile">Mon profil</button> pour obtenir les budgets et les facteurs de portion (il manque : {{ status.missing.join(', ') }}). Sans profil, les repas sont tirés près d'une journée type, avec des portions ×1 et sans écart à la cible.</p>
 
       <div class="plan-actions">
+        <label class="plan-type">Mois
+          <select :value="state.ui.month ?? ''" @change="setMonth($event.target.value)">
+            <option value="">Automatique ({{ monthName(clockMonth) }})</option>
+            <option v-for="o in monthOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+        </label>
         <button type="button" class="btn primary" @click="generate">Générer une nouvelle semaine</button>
         <button type="button" class="btn" :disabled="!state.planUndo" :title="state.planUndo ? 'Annuler : ' + state.planUndo.label : 'Rien à annuler'" @click="undo">Annuler</button>
         <button v-if="state.plan" type="button" class="btn" :disabled="sameAsTemplate" title="Remet les types de journée de la semaine type et tire de nouveaux repas" @click="reset">Semaine type</button>
       </div>
+
+      <p v-if="monthNote" class="muted small">{{ monthNote }}</p>
 
       <div v-if="view" class="globalfactor plan-adjust">
         <label>Ajustement de la semaine <b>×{{ n2(state.plan.adjust) }} ({{ pct(state.plan.adjust) }}&nbsp;%)</b>
@@ -156,7 +168,7 @@ export default {
           <div v-for="grp in view.shopping.groups" :key="grp.type" class="shop-group">
             <h4>{{ grp.type }}</h4>
             <ul class="shoplist">
-              <li v-for="e in grp.items" :key="e.id"><span class="q">{{ fmtQty(e.qty) }}&nbsp;{{ e.unit }}</span> {{ e.name }}<span v-if="e.state" class="muted"> ({{ e.state }})</span></li>
+              <li v-for="e in grp.items" :key="e.id"><span class="q">{{ fmtQty(e.qty) }}&nbsp;{{ e.unit }}</span> {{ e.name }}<span v-if="e.state" class="muted"> ({{ e.state }})</span><span v-if="e.outOfSeason" class="muted"> (hors saison)</span></li>
             </ul>
           </div>
           <p v-if="!view.shopping.groups.length" class="empty">Aucun aliment à acheter.</p>
