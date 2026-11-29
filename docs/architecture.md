@@ -7,8 +7,8 @@ index.html · src/main.js · src/vue.js · src/store.js · src/calc.js · src/no
 src/day.js (modèle de « Ma journée ») · src/prefs.js (filtres, tris et onglet enregistrés) · src/week.js (bilan hebdomadaire en maintien, semaine type effective) · src/season.js (fenêtre de mois `months` des aliments, `seasonMonths` des repas, mois de référence du Planificateur : `isMonth`, `effectiveMonth`, `mealInSeason`, `monthsRunsLabel`)
 src/substitute.js (substitution d'aliments : aliments proches, quantité équivalente, variante identique)
 src/swap.js (remplacement d'un seul repas du planificateur : classement des repas proches par kcal, protéines et glucides)
-src/planner.js (planificateur de semaine : tirage à graine, budgets, règles dures, ajustements de portions, retouches de quantités, repas retirés, liste de courses)
-src/tweaks.js (retouches de quantités : niveaux, repas retouché, textes ; partagé par planner.js, day.js, store.js et l'interface)
+src/planner.js (façade) · src/planner/ (planificateur de semaine en 14 modules : tirage à graine, budgets, règles dures, ajustements de portions, retouches de quantités, repas retirés, liste de courses ; index : src/planner/README.md)
+src/tweaks.js (retouches de quantités : niveaux, repas retouché, textes ; partagé par src/planner/, day.js, store.js et l'interface)
 src/components/   un fichier par onglet (MealsTab, PlannerTab, TargetsTab, SubstitutionsTab, FoodsTab)
                   et par boîte de dialogue (ProfileDialog, MealFormDialog, MealSheetDialog, SubstituteDialog, MealSwapDialog, FoodFormDialog,
                   FoodDeleteDialog, ExportDialog, BackupDialog) + MyDayPanel, MealCard, MealDetail, MealMacros,
