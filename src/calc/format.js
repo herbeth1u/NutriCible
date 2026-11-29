@@ -12,7 +12,7 @@ export const fmtInt = (n) => fmtNum(roundDisplay(n));
 /** Écart signé : « +12 », « −12 », « 0 » sans signe. */
 export const fmtSigned = (n) => { const r = roundDisplay(n); return `${r > 0 ? '+' : ''}${fmtInt(r)}`; };
 /** Écart relatif signé d'un rapport : 1,4 → « +40 % » (signe « + » ou « − », espace insécable avant « % »). */
-export const fmtPct = (ratio) => `${fmtSigned((ratio - 1) * 100)} %`;
+export const fmtPct = (ratio) => `${fmtSigned((ratio - 1) * 100)} %`;
 export const fmtKcal = fmtInt;
 export const fmtG = fmtInt;
 /** Quantité : entière, sauf sous 5 g où l'on garde une décimale. */
