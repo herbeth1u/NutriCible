@@ -30,9 +30,9 @@ test('Vue ne s\'importe que via src/vue.js ; le stockage n\'est touché que par 
   for (const f of (await walk('src')).filter((x) => x.endsWith('.js'))) {
     const t = await read(f);
     if (f !== 'src/vue.js') assert.ok(!/vendor\/|jsdelivr|unpkg/.test(t), `${f} : import de Vue hors src/vue.js`);
-    if (f !== 'src/store.js') assert.ok(!/\b(localStorage|sessionStorage|indexedDB)\s*[.[]/.test(t), `${f} : accès direct au stockage`);
+    if (f !== 'src/store/storage.js') assert.ok(!/\b(localStorage|sessionStorage|indexedDB)\s*[.[]/.test(t), `${f} : accès direct au stockage`);
   }
-  assert.match(await read('src/store.js'), /PREFIX = 'nutricible:v1:'/);
+  assert.match(await read('src/store/storage.js'), /PREFIX = 'nutricible:v1:'/);
   assert.match(await read('src/vue.js'), /vendor\/vue\.esm-browser\.prod\.js/);
 });
 
