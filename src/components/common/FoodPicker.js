@@ -1,8 +1,8 @@
-// src/components/FoodPicker.js — sélecteur d'aliments (recherche + filtre par type) parmi TOUS les aliments :
+// src/components/common/FoodPicker.js — sélecteur d'aliments (recherche + filtre par type) parmi TOUS les aliments :
 // recueil, aliments perso et aliments composés. Les ingrédients internes n'apparaissent jamais ici.
-import { computed, reactive } from '../vue.js';
-import * as S from '../store.js';
-import * as C from '../calc.js';
+import { computed, reactive } from '../../vue.js';
+import * as S from '../../store.js';
+import * as C from '../../calc.js';
 
 export default {
   emits: ['pick'],

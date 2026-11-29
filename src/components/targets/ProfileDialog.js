@@ -1,9 +1,9 @@
-// src/components/ProfileDialog.js — « Mon profil ».
+// src/components/targets/ProfileDialog.js — « Mon profil ».
 // Données personnelles : saisies ici, sauvegardées UNIQUEMENT dans ce navigateur (localStorage), jamais dans le projet.
-import { computed, reactive } from '../vue.js';
-import * as C from '../calc.js';
-import * as S from '../store.js';
-import Modal from './Modal.js';
+import { computed, reactive } from '../../vue.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
+import Modal from '../common/Modal.js';
 
 const NUM = ['age', 'heightCm', 'weightKg', 'weightMinKg', 'weightMaxKg', 'restingKcal', 'longActiveKcal'];
 

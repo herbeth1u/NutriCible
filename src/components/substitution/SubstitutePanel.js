@@ -1,14 +1,14 @@
-// src/components/SubstitutePanel.js — panneau de substitution d'un aliment.
+// src/components/substitution/SubstitutePanel.js — panneau de substitution d'un aliment.
 // Propose des aliments proches (même type, triés par répartition de macros) avec la quantité équivalente en kcal,
 // protéines ou glucides au choix, et une recherche libre (tous les types). Utilisé :
 //  - en popup (SubstituteDialog), depuis le bouton ⇄ d'une ligne d'ingrédient ;
 //  - intégré à « Dupliquer ce repas » (MealFormDialog), pour substituer plusieurs aliments avant d'enregistrer ;
 //  - en calculateur (mode « calc », page « Échanger un aliment ») : même classement, sans bouton de choix.
 // Toute la logique de classement est dans src/substitute.js ; ce composant ne stocke rien.
-import { computed, ref } from '../vue.js';
-import * as C from '../calc.js';
-import * as S from '../store.js';
-import { BASES, DEFAULT_BASIS, rankSubstitutes } from '../substitute.js';
+import { computed, ref } from '../../vue.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
+import { BASES, DEFAULT_BASIS, rankSubstitutes } from '../../substitute.js';
 
 export default {
   props: {

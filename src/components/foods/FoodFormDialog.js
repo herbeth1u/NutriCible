@@ -1,11 +1,11 @@
-// src/components/FoodFormDialog.js — ajouter un aliment perso ou modifier n'importe quel aliment (recueil ou perso).
+// src/components/foods/FoodFormDialog.js — ajouter un aliment perso ou modifier n'importe quel aliment (recueil ou perso).
 // Aperçu d'impact avant enregistrement : repas concernés, kcal avant → après, changements de densité.
 // Les aliments ⇄ se saisissent dans l'état cru OU cuit : conversion par le coefficient, stockée dans l'état de référence.
-import { computed, reactive, watch } from '../vue.js';
-import * as C from '../calc.js';
-import * as S from '../store.js';
-import { MONTH_NAMES, monthsToRange, rangeToMonths } from '../season.js';
-import Modal from './Modal.js';
+import { computed, reactive, watch } from '../../vue.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
+import { MONTH_NAMES, monthsToRange, rangeToMonths } from '../../season.js';
+import Modal from '../common/Modal.js';
 
 const KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fiber'];
 const FIELD = { kcal: 'Kcal', protein: 'Protéines (g)', carbs: 'Glucides (g)', fat: 'Lipides (g)', fiber: 'Fibres (g)' };

@@ -1,5 +1,5 @@
-// src/components/MealMacros.js — kcal et macros d'un repas pour une portion (facteur), avec le temps de préparation.
-import * as C from '../calc.js';
+// src/components/meals/MealMacros.js — kcal et macros d'un repas pour une portion (facteur), avec le temps de préparation.
+import * as C from '../../calc.js';
 
 export default {
   props: { meal: { type: Object, required: true }, factor: { type: Number, default: 1 } },

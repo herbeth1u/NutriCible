@@ -1,10 +1,10 @@
-// src/components/MealSheetDialog.js — fiche complète d'un repas en popup, ouverte depuis « Ma journée » (ou le planificateur).
+// src/components/meals/MealSheetDialog.js — fiche complète d'un repas en popup, ouverte depuis « Ma journée » (ou le planificateur).
 // Le panneau de « Ma journée » est étroit (une feuille en bas du mobile) : il ne garde que le nom, la catégorie, la densité,
 // les kcal et les ingrédients ; la recette, les macros et les actions sont ici.
-import { computed, watch } from '../vue.js';
-import * as C from '../calc.js';
-import * as S from '../store.js';
-import Modal from './Modal.js';
+import { computed, watch } from '../../vue.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
+import Modal from '../common/Modal.js';
 import MealDetail from './MealDetail.js';
 
 export default {

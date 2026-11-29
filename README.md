@@ -132,7 +132,7 @@ src/planner/          planificateur de semaine, 14 modules (tirage à graine, bu
 src/tweaks.js         retouches de quantités : niveaux léger et important, lecture d'un repas retouché, textes de l'infobulle
 src/notion-export.js  génération du CSV
 src/backup/           sauvegarde, restauration, migrations, 4 modules (façade : src/backup.js)
-src/components/       un fichier par onglet et par boîte de dialogue
+src/components/       interface Vue par domaine (index : src/components/README.md)
 src/styles/           CSS maison (thèmes clair et sombre)
 data/                 données : manifest.json, meals/, foods/ et fichiers de configuration (voir plus haut)
 scripts/              validation des données

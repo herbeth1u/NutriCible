@@ -1,8 +1,8 @@
-// src/components/FoodDeleteDialog.js — suppression d'un aliment : liste des repas concernés, puis
+// src/components/foods/FoodDeleteDialog.js — suppression d'un aliment : liste des repas concernés, puis
 // annuler, supprimer quand même (repas « ⚠ Incomplet ») ou remplacer par un autre aliment (même quantité).
-import { computed, reactive } from '../vue.js';
-import * as S from '../store.js';
-import Modal from './Modal.js';
+import { computed, reactive } from '../../vue.js';
+import * as S from '../../store.js';
+import Modal from '../common/Modal.js';
 
 export default {
   components: { Modal },

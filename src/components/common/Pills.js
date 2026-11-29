@@ -1,4 +1,4 @@
-// src/components/Pills.js — groupe de pastilles à bascule (OU au sein du groupe, v-model sur un tableau).
+// src/components/common/Pills.js — groupe de pastilles à bascule (OU au sein du groupe, v-model sur un tableau).
 export default {
   props: { label: String, options: { type: Array, required: true }, modelValue: { type: Array, required: true } },
   emits: ['update:modelValue'],

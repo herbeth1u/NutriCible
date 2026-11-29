@@ -1,8 +1,8 @@
-// src/components/ExportDialog.js — « Exporter vers Notion » : CSV généré à la volée depuis les données actuelles.
-import { computed, ref } from '../vue.js';
-import * as S from '../store.js';
-import { buildCsv, csvFileName } from '../notion-export.js';
-import Modal from './Modal.js';
+// src/components/backup/ExportDialog.js — « Exporter vers Notion » : CSV généré à la volée depuis les données actuelles.
+import { computed, ref } from '../../vue.js';
+import * as S from '../../store.js';
+import { buildCsv, csvFileName } from '../../notion-export.js';
+import Modal from '../common/Modal.js';
 
 export default {
   components: { Modal },

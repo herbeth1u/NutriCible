@@ -1,9 +1,9 @@
-// src/components/SubstituteDialog.js — popup de substitution, ouverte par le bouton ⇄ d'une ligne d'ingrédient
+// src/components/substitution/SubstituteDialog.js — popup de substitution, ouverte par le bouton ⇄ d'une ligne d'ingrédient
 // (fiche repas, Ma journée, planificateur). Choisir un aliment ouvre « Dupliquer ce repas » avec la variante préremplie ;
 // fermer la popup ne change rien.
-import { computed, watch } from '../vue.js';
-import * as S from '../store.js';
-import Modal from './Modal.js';
+import { computed, watch } from '../../vue.js';
+import * as S from '../../store.js';
+import Modal from '../common/Modal.js';
 import SubstitutePanel from './SubstitutePanel.js';
 
 export default {

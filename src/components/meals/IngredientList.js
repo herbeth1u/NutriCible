@@ -1,12 +1,12 @@
-// src/components/IngredientList.js
+// src/components/meals/IngredientList.js
 // Lignes d'ingrédients avec switch Cru / Cuit : il convertit la quantité AFFICHÉE sans changer l'aliment
 // réellement consommé (les macros et les kcal restent identiques). État initial : pesée habituelle de l'aliment.
 // Avec `substitutable`, chaque aliment (hors ingrédients internes et aliments supprimés) a un bouton ⇄ : il émet
 // `substitute` avec { line, index } où `index` = rang de l'aliment parmi les aliments du repas (hors ingrédients internes).
-import { computed, reactive } from '../vue.js';
-import * as C from '../calc.js';
-import { tweakLevelLabel, tweakText } from '../tweaks.js';
-import TweakMark from './TweakMark.js';
+import { computed, reactive } from '../../vue.js';
+import * as C from '../../calc.js';
+import { tweakLevelLabel, tweakText } from '../../tweaks.js';
+import TweakMark from '../common/TweakMark.js';
 
 // `tweaks` (facultatif) : retouches du repas [{ line, base, qty, ratio, level }] (voir src/tweaks.js) ; la ligne concernée affiche une pastille
 // « ± » (non cliquable) dont l'infobulle donne les quantités avant et après, dans l'état de pesée affiché (cru ou cuit). Sans cette propriété,

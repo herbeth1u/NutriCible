@@ -1,9 +1,9 @@
-// src/components/BackupDialog.js — sauvegarde et restauration JSON de mes données (profil, repas et aliments perso,
+// src/components/backup/BackupDialog.js — sauvegarde et restauration JSON de mes données (profil, repas et aliments perso,
 // modifications et suppressions d'aliments), avec gestion des conflits de noms.
-import { computed, reactive } from '../vue.js';
-import * as S from '../store.js';
-import { parseBackup } from '../backup.js';
-import Modal from './Modal.js';
+import { computed, reactive } from '../../vue.js';
+import * as S from '../../store.js';
+import { parseBackup } from '../../backup.js';
+import Modal from '../common/Modal.js';
 
 export default {
   components: { Modal },

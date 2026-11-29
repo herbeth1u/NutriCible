@@ -1,11 +1,11 @@
-// src/components/MealFormDialog.js — créer, modifier ou dupliquer un repas perso.
+// src/components/meals/MealFormDialog.js — créer, modifier ou dupliquer un repas perso.
 // Aperçu en direct via la même fonction de calcul que le recueil (resolveMeal) : kcal, macros, densité, tags.
-import { computed, reactive, ref } from '../vue.js';
-import * as C from '../calc.js';
-import * as S from '../store.js';
-import Modal from './Modal.js';
-import FoodPicker from './FoodPicker.js';
-import SubstitutePanel from './SubstitutePanel.js';
+import { computed, reactive, ref } from '../../vue.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
+import Modal from '../common/Modal.js';
+import FoodPicker from '../common/FoodPicker.js';
+import SubstitutePanel from '../substitution/SubstitutePanel.js';
 
 export default {
   components: { Modal, FoodPicker, SubstitutePanel },

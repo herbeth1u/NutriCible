@@ -1,10 +1,10 @@
-// src/components/TweakMark.js — pastille « ± » d'un repas dont des quantités ont été retouchées par le planificateur.
+// src/components/common/TweakMark.js — pastille « ± » d'un repas dont des quantités ont été retouchées par le planificateur.
 // Bleue pour une retouche légère, jaune (bordure plus épaisse) pour une retouche importante ; le niveau vient de src/tweaks.js
 // (`mealTweakLevel`) : ici aucun rapport n'est comparé à un seuil. Un vrai <button> (clavier) qui émet `open` (ouvre la fiche du repas,
 // qui détaille les aliments : un `title` ne s'affiche pas au toucher), ou, avec `plain`, une pastille non cliquable focalisable (fiche, liste).
 // L'infobulle et le aria-label disent le niveau en toutes lettres : la couleur n'est jamais le seul indice.
-import { computed } from '../vue.js';
-import { mealTweakLevel, tweakLevelLabel, tweakTitle } from '../tweaks.js';
+import { computed } from '../../vue.js';
+import { mealTweakLevel, tweakLevelLabel, tweakTitle } from '../../tweaks.js';
 
 export default {
   props: {

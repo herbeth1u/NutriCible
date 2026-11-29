@@ -1,10 +1,10 @@
-// src/components/MyDayPanel.js — « Ma journée » : repas du jour, portions, totaux en direct contre la cible.
+// src/components/day/MyDayPanel.js — « Ma journée » : repas du jour, portions, totaux en direct contre la cible.
 // Les totaux suivent automatiquement toute modification d'aliment ou de profil (rien n'est stocké).
-import * as C from '../calc.js';
-import * as S from '../store.js';
-import Bar from './Bar.js';
-import IngredientList from './IngredientList.js';
-import TweakMark from './TweakMark.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
+import Bar from '../common/Bar.js';
+import IngredientList from '../meals/IngredientList.js';
+import TweakMark from '../common/TweakMark.js';
 
 export default {
   components: { Bar, IngredientList, TweakMark },

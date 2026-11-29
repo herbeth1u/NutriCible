@@ -1,15 +1,15 @@
-// src/components/MealSwapDialog.js — fenêtre « Remplacer un repas », ouverte par le bouton ⇄ d'une ligne de repas du Planificateur.
+// src/components/meals/MealSwapDialog.js — fenêtre « Remplacer un repas », ouverte par le bouton ⇄ d'une ligne de repas du Planificateur.
 // Suggestions (repas proches qui respectent les règles de la semaine, y compris ceux déjà présents ailleurs dans la semaine) et recherche
 // libre dans tous les repas, avec une pastille par règle qui ne serait pas tenue (⚠, jaune) ou à savoir (ℹ, bleu : repas déjà dans la
 // semaine, donc des ingrédients déjà achetés). Choisir un repas le met à la place de l'ancien (même créneau) et ferme la fenêtre ; fermer sans
 // choisir ne change rien. Éligibilité et pastilles : src/planner.js ; classement : src/swap.js ; ici, seulement l'affichage.
 // Distincte de SubstituteDialog (⇄ d'une ligne d'ingrédient : remplace un aliment, pas un repas).
-import { computed, ref, watch } from '../vue.js';
-import * as C from '../calc.js';
-import * as S from '../store.js';
-import { swapCandidates, swapIssues } from '../planner.js';
-import { rankMealSwaps } from '../swap.js';
-import Modal from './Modal.js';
+import { computed, ref, watch } from '../../vue.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
+import { swapCandidates, swapIssues } from '../../planner.js';
+import { rankMealSwaps } from '../../swap.js';
+import Modal from '../common/Modal.js';
 import MealMacros from './MealMacros.js';
 
 export default {

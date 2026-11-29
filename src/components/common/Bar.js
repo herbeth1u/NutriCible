@@ -1,5 +1,5 @@
-// src/components/Bar.js — barre de progression vers une cible (jamais la couleur seule : texte et pourcentage).
-import { fmtInt } from '../calc.js';
+// src/components/common/Bar.js — barre de progression vers une cible (jamais la couleur seule : texte et pourcentage).
+import { fmtInt } from '../../calc.js';
 
 export default {
   props: {

@@ -1,11 +1,11 @@
-// src/components/MealsTab.js — onglet Repas : recherche, filtres combinables (ET entre groupes, OU dans un groupe),
+// src/components/meals/MealsTab.js — onglet Repas : recherche, filtres combinables (ET entre groupes, OU dans un groupe),
 // curseurs, tri, compteur, réinitialisation et création de repas perso.
-import { computed } from '../vue.js';
-import * as C from '../calc.js';
-import * as S from '../store.js';
-import Pills from './Pills.js';
+import { computed } from '../../vue.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
+import Pills from '../common/Pills.js';
 import MealCard from './MealCard.js';
-import { activeFilterCount } from '../prefs.js';
+import { activeFilterCount } from '../../prefs.js';
 
 /** Curseur « au moins » / « au plus » : null = indifférent (aucune borne). */
 const RangeFilter = {

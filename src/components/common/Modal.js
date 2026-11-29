@@ -1,4 +1,4 @@
-// src/components/Modal.js — boîte de dialogue accessible : Échap, focus piégé, focus rendu à la fermeture.
+// src/components/common/Modal.js — boîte de dialogue accessible : Échap, focus piégé, focus rendu à la fermeture.
 export default {
   props: { title: { type: String, required: true }, wide: Boolean },
   emits: ['close'],

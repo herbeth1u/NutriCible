@@ -1,9 +1,9 @@
-// src/components/TargetsTab.js — « Cibles et hypothèses » : formules et coefficients génériques (config.json),
+// src/components/targets/TargetsTab.js — « Cibles et hypothèses » : formules et coefficients génériques (config.json),
 // cibles par type de journée (calculées depuis Mon profil), règles de densité et de tags, bilan hebdomadaire.
-import { computed } from '../vue.js';
-import * as C from '../calc.js';
-import * as S from '../store.js';
-import { weekBalance } from '../week.js';
+import { computed } from '../../vue.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
+import { weekBalance } from '../../week.js';
 
 export default {
   setup() {

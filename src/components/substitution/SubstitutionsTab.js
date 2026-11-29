@@ -1,8 +1,8 @@
-// src/components/SubstitutionsTab.js — substitutions et ajustements :
+// src/components/substitution/SubstitutionsTab.js — substitutions et ajustements :
 // équivalences d'aliments à kcal constantes, et lecture des calories actives Garmin pour caler les repas.
-import { computed, reactive } from '../vue.js';
-import * as C from '../calc.js';
-import * as S from '../store.js';
+import { computed, reactive } from '../../vue.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
 import SubstitutePanel from './SubstitutePanel.js';
 
 export default {

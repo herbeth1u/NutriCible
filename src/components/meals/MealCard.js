@@ -1,7 +1,7 @@
-// src/components/MealCard.js — carte de repas : bande de densité, macros visibles, détail au clic (MealDetail).
-import { ref } from '../vue.js';
-import * as C from '../calc.js';
-import * as S from '../store.js';
+// src/components/meals/MealCard.js — carte de repas : bande de densité, macros visibles, détail au clic (MealDetail).
+import { ref } from '../../vue.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
 import MealDetail from './MealDetail.js';
 import MealMacros from './MealMacros.js';
 

@@ -1,9 +1,9 @@
-// src/components/MealDetail.js — détail d'un repas : macros (facultatives), ingrédients avec switch Cru / Cuit et bouton ⇄
+// src/components/meals/MealDetail.js — détail d'un repas : macros (facultatives), ingrédients avec switch Cru / Cuit et bouton ⇄
 // de substitution, préparation, variante, notes et contextes. Partagé par la carte de l'onglet Repas, la fiche en popup
 // (MealSheetDialog) et le planificateur. Les actions (copier, dupliquer…) restent à la charge de l'hôte.
-import * as C from '../calc.js';
-import * as S from '../store.js';
-import { mealTweakLevel, tweakLine } from '../tweaks.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
+import { mealTweakLevel, tweakLine } from '../../tweaks.js';
 import IngredientList from './IngredientList.js';
 import MealMacros from './MealMacros.js';
 

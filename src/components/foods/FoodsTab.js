@@ -1,10 +1,10 @@
-// src/components/FoodsTab.js — gestion complète des aliments : recherche, filtres, tri sur chaque colonne,
+// src/components/foods/FoodsTab.js — gestion complète des aliments : recherche, filtres, tri sur chaque colonne,
 // valeurs dans les deux états (cru/cuit), modifier / dupliquer / supprimer / réinitialiser / restaurer.
-import { computed, ref } from '../vue.js';
-import * as C from '../calc.js';
-import * as S from '../store.js';
-import { isValidMonths, monthsLabel } from '../season.js';
-import Pills from './Pills.js';
+import { computed, ref } from '../../vue.js';
+import * as C from '../../calc.js';
+import * as S from '../../store.js';
+import { isValidMonths, monthsLabel } from '../../season.js';
+import Pills from '../common/Pills.js';
 
 const COLS = [['name', 'Aliment'], ['type', 'Type'], ['season', 'Saison'], ['kcal', 'Kcal'], ['protein', 'Prot.'], ['carbs', 'Gluc.'], ['fat', 'Lip.'], ['fiber', 'Fibres'], ['usage', 'Repas']];
 

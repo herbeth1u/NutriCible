@@ -4,7 +4,7 @@
 import { computed } from '../../vue.js';
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
-import TweakMark from '../TweakMark.js';
+import TweakMark from '../common/TweakMark.js';
 
 export default {
   components: { TweakMark },
