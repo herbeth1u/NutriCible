@@ -736,7 +736,7 @@ test('sanitizePlan : relecture sûre d\'un planning enregistré', async () => {
   assert.equal(P.sanitizePlan({ days: [{ label: 'Lundi', dayType: 'inconnu', meals: [] }] }, { dayTypeIds: ids7 }), null, 'type de journée inconnu');
   assert.equal(P.sanitizePlan({ days: [{ label: '', dayType: 'repos' }] }), null);
   const dirty = P.sanitizePlan({ seed: -3, pirate: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 'x', meals: [['Dîner', 'a'], ['Dîner'], [3, 'b'], 'c', null, ['Déjeuner', 'd', 'extra']] }] }, { dayTypeIds: ids7 });
-  assert.deepEqual(dirty, { v: 1, seed: 0, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 0, adjust: 1, meals: [['Dîner', 'a'], ['Déjeuner', 'd']], removed: [] }] });
+  assert.deepEqual(dirty, { v: 1, seed: 0, month: null, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 0, adjust: 1, meals: [['Dîner', 'a'], ['Déjeuner', 'd']], removed: [] }] });
 });
 
 test('semaine type et référence : types de journée de days.json, kcal de la journée type', async () => {
@@ -806,7 +806,7 @@ test('sanitizePlan : anciennes formes, valeurs hors plage (bornées par config.p
   const w = await world();
   const opts = { dayTypeIds: w.config.dayTypes.map((t) => t.id), adjust: w.config.planner.adjust };
   const old = { v: 1, seed: 5, days: [{ label: 'Lundi', dayType: 'courte', seed: 7, meals: [['Dîner', 'a']] }] };
-  assert.deepEqual(P.sanitizePlan(old, opts), { v: 1, seed: 5, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 7, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
+  assert.deepEqual(P.sanitizePlan(old, opts), { v: 1, seed: 5, month: null, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 7, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
   const day = (o) => ({ label: 'Lundi', dayType: 'courte', seed: 1, meals: [], ...o });
   const wild = P.sanitizePlan({ adjust: 9, days: [day({ adjust: 0.1 }), day({ adjust: 9 }), day({ adjust: 'x' }), day({ adjust: -2 }), day({ adjust: NaN }), day({ adjust: 1.234 })] }, opts);
   assert.equal(wild.adjust, w.config.planner.adjust.week.max);
