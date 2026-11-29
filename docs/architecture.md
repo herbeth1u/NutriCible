@@ -14,7 +14,8 @@ src/components/   un fichier par onglet (MealsTab, PlannerTab, TargetsTab, Subst
                   FoodDeleteDialog, ExportDialog, BackupDialog) + MyDayPanel, MealCard, MealDetail, MealMacros,
                   IngredientList, SubstitutePanel, FoodPicker, Pills, Bar, Modal, App
 data/             manifest.json · meals/ (volumes de repas) · foods/ (volumes d'aliments) · internal-ingredients.json · days.json · config.json
-scripts/          validate-data.mjs        tests/  (node --test ; tests/repo/ : taille, imports, chemins cités ; tests/data/ : manifeste)
+scripts/          validate-data.mjs (lanceur) · validate/ (contrôles de data/ en 9 modules ; index : scripts/validate/README.md)
+tests/            node --test ; tests/repo/ : taille, imports, chemins cités ; tests/data/ : validation, manifeste, règles du recueil
 docs/             documentation par sujet        vendor/  Vue vendorisé
 ```
 

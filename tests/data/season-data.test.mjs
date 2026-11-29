@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateData } from '../scripts/validate-data.mjs';
-import { world } from './helpers.mjs';
+import { validateData } from '../../scripts/validate-data.mjs';
+import { world } from '../helpers.mjs';
 
 const clone = (x) => structuredClone(x);
 
