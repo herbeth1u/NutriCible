@@ -1,0 +1,45 @@
+/* src/styles/meals.css — recueil de repas : filtres, résultats, cartes, ingrédients, et onglet Aliments (tableau et cartes). */
+/* --- filtres et résultats */
+.toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
+.filters { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .5rem .9rem .8rem; margin-bottom: .8rem; }
+.filters summary { cursor: pointer; font-weight: 600; padding: .3rem 0; }
+.ranges { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .5rem 1rem; margin-top: .6rem; }
+.range { display: grid; gap: .15rem; font-size: .88rem; }
+.range b { font-weight: 600; color: var(--accent); }
+.resultbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin: .4rem 0 .8rem; }
+.cards, .foods-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: .8rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-left: 7px solid var(--border); border-radius: var(--radius); padding: .7rem .9rem; box-shadow: var(--shadow); min-width: 0; }
+.card.d-leger { border-left-color: var(--green); } .card.d-modere { border-left-color: var(--yellow); } .card.d-dense { border-left-color: var(--red); }
+.card.perso { border-style: dashed; border-left-style: solid; }
+.card.incomplete { opacity: .85; }
+.card-top { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
+.card-title { margin: 0; font-size: 1.02rem; } .card-title .linklike { color: var(--text); text-decoration: none; font-weight: 600; }
+.card-title .linklike:hover { text-decoration: underline; }
+.dens { white-space: nowrap; font-size: .85rem; font-weight: 600; }
+.macros { display: flex; flex-wrap: wrap; gap: .2rem .8rem; align-items: baseline; margin: .35rem 0; }
+.macros .kcal { font-size: 1.15rem; }
+.detail { border-top: 1px dashed var(--border); margin-top: .5rem; padding-top: .4rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; }
+.ingr { list-style: none; margin: .3rem 0; padding: 0; }
+.ingr li { display: flex; flex-wrap: wrap; gap: .1rem .5rem; align-items: center; padding: .15rem 0; border-bottom: 1px dotted var(--border); }
+.ingr .q { min-width: 5rem; font-variant-numeric: tabular-nums; font-weight: 600; } .ingr .n { flex: 1 1 8rem; }
+.ingr li.missing { color: var(--danger); }
+abbr[title] { text-decoration: none; cursor: help; }
+
+/* --- aliments */
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { padding: .35rem .5rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+thead th { background: var(--surface2); position: sticky; top: 0; white-space: nowrap; }
+tbody th { font-weight: 600; } tr.perso th:first-child { border-left: 4px dashed var(--accent); }
+.acts { white-space: normal; min-width: 14rem; } .acts .btn { margin: .1rem .1rem .1rem 0; }
+.split { display: flex; width: 5rem; height: .6rem; border-radius: 999px; overflow: hidden; background: var(--surface2); }
+.split i { display: block; height: 100%; } .sp { background: #d9534f; } .sg { background: #e0a800; } .sl { background: #4a90d9; }
+.foods-cards { display: none; }
+
+@media (min-width: 900px) {
+  .foods-table { display: table; } .foods-cards { display: none; }
+}
+@media (max-width: 899px) {
+  .table-wrap { display: none; } .foods-cards { display: grid; }
+}
