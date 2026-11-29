@@ -8,7 +8,7 @@ Le dépôt est public. Ne jamais écrire, nulle part (code, `data/`, `config.jso
 
 ## Invariants à ne jamais casser
 
-1. **Une seule fonction de calcul** : `resolveMeal` dans `src/calc.js` sert aux repas du recueil et aux repas perso. Ne jamais dupliquer de logique de calcul ailleurs (composants, export…).
+1. **Une seule fonction de calcul** : `resolveMeal` dans `src/calc/meal.js` (réexporté par `src/calc.js`) sert aux repas du recueil et aux repas perso. Ne jamais dupliquer de logique de calcul ailleurs (composants, export…).
 2. **Aucun total stocké** (hors bloc cheat meal, dont les macros estimées sont saisies). Macros, kcal, densité, tags, filtres, tris, totaux de « Ma journée » et des journées types, cibles et export sont **toujours dérivés à la volée** depuis la table des aliments, les compositions et le profil. Modifier un aliment ou le profil met tout à jour sans rechargement.
 3. **Ingrédients internes invisibles** (`data/internal-ingredients.json`, identifiants préfixés `i-`) : jamais dans l'onglet Aliments, le sélecteur d'aliments, les filtres ni « Aliments principaux ». Ils n'apparaissent que dans la liste d'ingrédients des repas-recettes et servent au calcul des aliments composés.
 4. **Export Notion stable** (`src/notion-export.js`) : noms et ordre des colonnes, valeurs de catégories, contextes, tags et densités strictement identiques d'un export à l'autre (sinon « Merge with CSV » crée des doublons). Le nom d'un repas est la clé stable ; aucun nom d'aliment, de catégorie, de contexte ni de tag ne contient de virgule (colonnes à choix multiples).
@@ -17,8 +17,8 @@ Le dépôt est public. Ne jamais écrire, nulle part (code, `data/`, `config.jso
 7. **Chemins relatifs uniquement** (le site vit sous `/NutriCible/`) : jamais de chemin absolu commençant par `/`.
 8. **Vue ne s'importe que via `src/vue.js`**. Pas d'étape de build, pas d'autre dépendance d'exécution ; une dépendance supplémentaire se vendorise dans `vendor/`.
 9. **Vocabulaire des sorties** : uniquement « sortie courte », « sortie moyenne », « sortie longue » (0 à 749, 750 à 1 499, 1 500 kcal actives ou plus).
-10. **Données rétrocompatibles** : toute évolution du format des données utilisateur passe par une migration dans `src/backup.js` (`FORMAT`, `MIGRATIONS`).
-11. **Un seul formateur pour les kcal et les macros** (`fmtInt` dans `src/calc.js`, alias `fmtKcal` et `fmtG`) : affichage arrondi à l'unité, sans décimale, identique partout (écarts signés : `fmtSigned`). Toute comparaison à un seuil (densité, tags, filtres) porte sur la valeur affichée (`roundDisplay`). Pas d'arrondi à 5 ou à 10 kcal, pas de `Math.round` ni de `toFixed` direct sur des kcal ou des macros dans `src/`.
+10. **Données rétrocompatibles** : toute évolution du format des données utilisateur passe par une migration dans `src/backup/migrations.js` (`FORMAT`, `MIGRATIONS`).
+11. **Un seul formateur pour les kcal et les macros** (`fmtInt` dans `src/calc/format.js`, alias `fmtKcal` et `fmtG`) : affichage arrondi à l'unité, sans décimale, identique partout (écarts signés : `fmtSigned`). Toute comparaison à un seuil (densité, tags, filtres) porte sur la valeur affichée (`roundDisplay`). Pas d'arrondi à 5 ou à 10 kcal, pas de `Math.round` ni de `toFixed` direct sur des kcal ou des macros dans `src/`.
 
 ## Règles de taille
 
@@ -50,8 +50,8 @@ python -m http.server 8000      # interface en local (les modules ES refusent fi
 | Ajouter ou modifier un repas, un aliment | `docs/procedures.md` | le dernier volume de la catégorie dans `data/meals/`, ou `data/foods/` |
 | Changer le tirage ou une règle du planificateur | `docs/planificateur/` (le fichier du sujet) | `src/planner/README.md`, puis le module |
 | Toucher à une action de l'interface | `docs/store.md` | `src/store/README.md`, puis le module |
-| Changer le format d'une sauvegarde | `docs/sauvegarde.md` | `src/backup.js` |
-| Modifier un calcul de macros | `docs/architecture.md` | `src/calc.js` |
+| Changer le format d'une sauvegarde | `docs/sauvegarde.md` | `src/backup/migrations.js` |
+| Modifier un calcul de macros | `docs/architecture.md` | `src/calc/README.md`, puis le module |
 | « Ma journée », semaine type, bilan | `docs/jour-et-semaine.md` | `src/day.js`, `src/week.js` |
 | Comprendre une donnée | `docs/modele-de-donnees.md` | `data/` |
 | Vérifier à la main avant une PR | `docs/verifications.md` | |
