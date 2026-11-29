@@ -1,21 +1,21 @@
 // src/components/App.js — coque de l'application : en-tête, bandeaux, onglets, panneau « Ma journée », boîtes de dialogue.
 import { computed } from '../vue.js';
 import * as S from '../store.js';
-import MealsTab from './MealsTab.js';
+import MealsTab from './meals/MealsTab.js';
 import PlannerTab from './planner/PlannerTab.js';
-import TargetsTab from './TargetsTab.js';
-import SubstitutionsTab from './SubstitutionsTab.js';
-import FoodsTab from './FoodsTab.js';
-import MyDayPanel from './MyDayPanel.js';
-import ProfileDialog from './ProfileDialog.js';
-import MealFormDialog from './MealFormDialog.js';
-import FoodFormDialog from './FoodFormDialog.js';
-import FoodDeleteDialog from './FoodDeleteDialog.js';
-import ExportDialog from './ExportDialog.js';
-import BackupDialog from './BackupDialog.js';
-import MealSheetDialog from './MealSheetDialog.js';
-import SubstituteDialog from './SubstituteDialog.js';
-import MealSwapDialog from './MealSwapDialog.js';
+import TargetsTab from './targets/TargetsTab.js';
+import SubstitutionsTab from './substitution/SubstitutionsTab.js';
+import FoodsTab from './foods/FoodsTab.js';
+import MyDayPanel from './day/MyDayPanel.js';
+import ProfileDialog from './targets/ProfileDialog.js';
+import MealFormDialog from './meals/MealFormDialog.js';
+import FoodFormDialog from './foods/FoodFormDialog.js';
+import FoodDeleteDialog from './foods/FoodDeleteDialog.js';
+import ExportDialog from './backup/ExportDialog.js';
+import BackupDialog from './backup/BackupDialog.js';
+import MealSheetDialog from './meals/MealSheetDialog.js';
+import SubstituteDialog from './substitution/SubstituteDialog.js';
+import MealSwapDialog from './meals/MealSwapDialog.js';
 
 const TABS = [['meals', 'Repas'], ['planner', 'Planificateur'], ['targets', 'Cibles et hypothèses'], ['subs', 'Substitutions et ajustements'], ['foods', 'Aliments']];
 const VIEWS = { meals: 'meals-tab', planner: 'planner-tab', targets: 'targets-tab', subs: 'substitutions-tab', foods: 'foods-tab' };
