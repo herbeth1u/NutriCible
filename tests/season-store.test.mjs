@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
-const load = async (name) => JSON.parse(await readFile(join(DATA, `${name}.json`), 'utf8'));
+const load = async (file) => JSON.parse(await readFile(join(DATA, file), 'utf8')); // chemin relatif à data/, comme fetchJson du store
 
 const memory = new Map();
 Object.defineProperty(globalThis, 'localStorage', {
@@ -81,12 +81,12 @@ test('persistance : le forçage est enregistré sous nutricible:v1:month, le ret
   }
 });
 
-test('generatePlan : le mois du planning est le mois forcé, sinon celui de l\'horloge relu à la génération', async () => {
+test('generatePlan : le mois du planning est le mois forçé, sinon celui de l\'horloge relu à la génération', async () => {
   const S = await boot();
   S.setMonth(7);
   S.refreshClockMonth(new Date(2026, 0, 15));
   assert.equal(S.generatePlan(), true);
-  assert.equal(S.state.plan.month, 7, 'mois forcé');
+  assert.equal(S.state.plan.month, 7, 'mois forçé');
   S.setMonth(null);
   const stale = (realMonth() % 12) + 1; // un mois qui n'est pas le mois réel : la page est « restée ouverte »
   S.refreshClockMonth(new Date(2026, stale - 1, 15));
