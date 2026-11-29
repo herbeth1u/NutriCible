@@ -70,7 +70,18 @@ test('planificateur : plus aucune graine affichée dans l\'interface (elle reste
   for (const f of (await walk('src/components')).filter((x) => x.endsWith('.js'))) {
     assert.ok(!/graine/i.test(await read(f)), `${f} : mention de la graine dans l'interface`);
   }
+  // Le mode d'emploi du planificateur vit dans docs/utilisation/ ; le README n'en garde qu'un paragraphe.
+  assert.ok(!/graine/i.test(await read('docs/utilisation/planificateur.md')), 'docs/utilisation/planificateur.md : le planificateur n\'affiche plus la graine');
   assert.ok(!/graine/i.test(await read('README.md').then((t) => t.slice(t.indexOf('### Planificateur de semaine'), t.indexOf('### Fiche repas et substitution')))), 'README : le planificateur n\'affiche plus la graine');
+});
+
+test('documentation : la règle n° 1 vaut aussi pour docs/ (aucune mesure corporelle chiffrée dans CLAUDE.md, README.md ni docs/)', async () => {
+  const files = ['CLAUDE.md', 'README.md', ...(await walk('docs')).filter((f) => f.endsWith('.md'))];
+  for (const f of files) {
+    const t = await read(f);
+    assert.ok(!/\b\d+([.,]\d+)?\s?(kg|cm)\b/i.test(t), `${f} : une mesure en kg ou en cm ressemble à une donnée personnelle`);
+    assert.ok(!/\b\d{2}\s?ans\b/i.test(t), `${f} : un âge ressemble à une donnée personnelle`);
+  }
 });
 
 test('documentation : README et CLAUDE.md rappellent la règle de confidentialité et les invariants', async () => {
