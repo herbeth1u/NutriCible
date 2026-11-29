@@ -120,7 +120,8 @@ Les workflows GitHub Actions sont dans `.github/workflows/` : `ci.yml` (validati
 index.html            page d'entrée (chemins relatifs uniquement)
 src/main.js           démarrage
 src/vue.js            point d'entrée unique de Vue
-src/store.js          état, valeurs dérivées, persistance préfixée
+src/store.js          façade du store (réexporte src/store/)
+src/store/            état, valeurs dérivées, persistance préfixée, actions de l'interface, 11 modules
 src/calc.js           fonctions pures : une seule fonction de calcul pour tous les repas
 src/data-loader.js    assemblage des volumes de data/ d'après data/manifest.json
 src/substitute.js     substitution d'aliments (aliments proches, quantité équivalente, variante identique)
