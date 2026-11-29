@@ -122,7 +122,7 @@ src/main.js           démarrage
 src/vue.js            point d'entrée unique de Vue
 src/store.js          façade du store (réexporte src/store/)
 src/store/            état, valeurs dérivées, persistance préfixée, actions de l'interface, 11 modules
-src/calc.js           fonctions pures : une seule fonction de calcul pour tous les repas
+src/calc/             fonctions pures, 9 modules : une seule fonction de calcul (façade : src/calc.js)
 src/data-loader.js    assemblage des volumes de data/ d'après data/manifest.json
 src/substitute.js     substitution d'aliments (aliments proches, quantité équivalente, variante identique)
 src/swap.js           remplacement d'un seul repas du planificateur (classement des repas proches)
@@ -131,7 +131,7 @@ src/planner.js        façade du planificateur de semaine (réexporte src/planne
 src/planner/          planificateur de semaine, 14 modules (tirage à graine, budgets, règles, saison, ajustements, retrait et remplacement de repas, liste de courses)
 src/tweaks.js         retouches de quantités : niveaux léger et important, lecture d'un repas retouché, textes de l'infobulle
 src/notion-export.js  génération du CSV
-src/backup.js         sauvegarde, restauration, migrations de format
+src/backup/           sauvegarde, restauration, migrations, 4 modules (façade : src/backup.js)
 src/components/       un fichier par onglet et par boîte de dialogue
 src/styles/           CSS maison (thèmes clair et sombre)
 data/                 données : manifest.json, meals/, foods/ et fichiers de configuration (voir plus haut)
