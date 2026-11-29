@@ -2,7 +2,7 @@
 // Entrées : `S.planView` (semaine dérivée du planning). Sorties : aucune (affichage seul).
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
-import Bar from '../Bar.js';
+import Bar from '../common/Bar.js';
 
 const STATUS = { maintien: 'maintien du poids', surplus: 'surplus', déficit: 'déficit' };
 

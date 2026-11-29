@@ -9,4 +9,4 @@ Onglet « Planificateur » : quatre composants Vue qui lisent le planning dériv
 
 ## Ordre des dépendances
 
-`PlannerTab` importe les trois autres ; `PlannerDay` et `PlannerSummary` importent des composants partagés de `src/components/` (`TweakMark`, `Bar`). Les quatre importent `src/store.js`, `src/calc.js` ; aucun n'importe `PlannerTab` (aucun cycle, `tests/repo/imports.test.mjs`).
+`PlannerTab` importe les trois autres ; `PlannerDay` et `PlannerSummary` importent des composants partagés de `src/components/common/` (`TweakMark`, `Bar`). Les quatre importent `src/store.js`, `src/calc.js` ; aucun n'importe `PlannerTab` (aucun cycle, `tests/repo/imports.test.mjs`).
