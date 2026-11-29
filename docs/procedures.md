@@ -20,12 +20,12 @@ Une nouvelle catégorie de repas demande aussi un premier volume `data/meals/<ca
 
 **Changer un seuil ou un coefficient** : uniquement dans `config.json`, jamais en dur dans le code.
 
-**Ajouter un champ de profil** : jamais de valeur par défaut personnelle ; migration dans `src/backup.js` si le format de sauvegarde change.
+**Ajouter un champ de profil** : jamais de valeur par défaut personnelle ; migration dans `src/backup/migrations.js` si le format de sauvegarde change.
 
 ## Conventions
 
 Les conventions de langue, de commit et de workflows sont dans `CLAUDE.md`.
 
 - Affichage arrondi à l'unité (kcal et macros) ; calculs internes jamais arrondis. Les condiments négligeables (sel, poivre, épices, moutarde à l'ancienne, jus de citron) ne sont pas comptés : les mentionner dans la préparation.
-- Typographie française (virgule décimale, espaces insécables dans les nombres) via les fonctions de formatage de `calc.js`.
+- Typographie française (virgule décimale, espaces insécables dans les nombres) via les fonctions de formatage de `src/calc/format.js`.
 - Accessibilité : contrastes, navigation au clavier, jamais la couleur seule (toujours l'emoji ou le libellé pour la densité).

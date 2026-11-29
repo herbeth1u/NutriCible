@@ -59,10 +59,10 @@ test("affichage à l'unité : plus de roundKcal ni de roundG dans src/, un seul 
     const t = await read(f);
     assert.ok(!/\b(roundKcal|roundG)\b/.test(t), `${f} : roundKcal ou roundG subsiste`);
   }
-  const calc = await read('src/calc.js');
-  assert.match(calc, /export const roundDisplay\b/);
-  assert.match(calc, /export const fmtInt\b/);
-  assert.match(calc, /export const fmtSigned\b/);
+  const format = await read('src/calc/format.js');
+  assert.match(format, /export const roundDisplay\b/);
+  assert.match(format, /export const fmtInt\b/);
+  assert.match(format, /export const fmtSigned\b/);
   assert.ok((await read('CLAUDE.md')).includes('Un seul formateur pour les kcal et les macros'));
 });
 

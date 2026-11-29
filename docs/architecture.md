@@ -3,7 +3,7 @@
 Application statique sans build. Au démarrage, `init` (`src/store/init.js`) lit `data/manifest.json` puis les fichiers qu'il liste (`fetch` avec `cache: 'no-cache'`), les assemble avec `assembleData` (`src/data-loader.js`) et remplit `state.base` ; tout le reste (macros, filtres, totaux, planning, export) est dérivé à la volée par `src/calc.js` et les modules purs, puis lu par les composants. Les modules du planificateur sont décrits dans `docs/planificateur/`.
 
 ```
-index.html · src/main.js · src/vue.js · src/store.js (façade) · src/store/ (état, valeurs dérivées, persistance préfixée et actions de l'interface en 11 modules ; index : src/store/README.md) · src/calc.js · src/notion-export.js · src/backup.js · src/data-loader.js (assemble les volumes de data/ d'après le manifeste)
+index.html · src/main.js · src/vue.js · src/store.js (façade) · src/store/ (état, valeurs dérivées, persistance préfixée et actions de l'interface en 11 modules ; index : src/store/README.md) · src/calc.js (façade) · src/calc/ (calcul en 9 modules ; index : src/calc/README.md) · src/notion-export.js · src/backup.js (façade) · src/backup/ (sauvegarde en 4 modules ; index : src/backup/README.md) · src/data-loader.js (assemble les volumes de data/ d'après le manifeste)
 src/day.js (modèle de « Ma journée ») · src/prefs.js (filtres, tris et onglet enregistrés) · src/week.js (bilan hebdomadaire en maintien, semaine type effective) · src/season.js (fenêtre de mois `months` des aliments, `seasonMonths` des repas, mois de référence du Planificateur : `isMonth`, `effectiveMonth`, `mealInSeason`, `monthsRunsLabel`)
 src/substitute.js (substitution d'aliments : aliments proches, quantité équivalente, variante identique)
 src/swap.js (remplacement d'un seul repas du planificateur : classement des repas proches par kcal, protéines et glucides)
@@ -18,6 +18,7 @@ scripts/          validate-data.mjs        tests/  (node --test ; tests/repo/ : 
 docs/             documentation par sujet        vendor/  Vue vendorisé
 ```
 
-- `calc.js` : fonctions pures (aucun DOM, stockage ni Vue) : macros, conversion cru/cuit, aliments composés, densité, tags, filtres, tri, cibles, bilan hebdomadaire.
+- `calc.js` (façade) et `src/calc/` : fonctions pures (aucun DOM, stockage ni Vue) : macros, conversion cru/cuit, aliments composés, densité, tags, filtres, tri, cibles, bilan hebdomadaire. `resolveMeal`, la seule fonction de calcul d'un repas, est dans `src/calc/meal.js`.
+- `backup.js` (façade) et `src/backup/` : relecture sûre des données utilisateur, migrations de format, fichier de sauvegarde, fusion (détail : `docs/sauvegarde.md`).
 - `substitute.js` : fonctions pures, testées dans `tests/substitute.test.mjs`. Classement des aliments proches (même type, répartition de macros), quantité équivalente en kcal, protéines ou glucides, recherche libre, construction de la variante, détection d'une variante identique (même catégorie, mêmes aliments et quantités). Aucun calcul de macros : les totaux restent dérivés par `resolveMeal`.
 - Les composants sont des objets avec `template` (compilé dans le navigateur, build ESM avec compilateur).
