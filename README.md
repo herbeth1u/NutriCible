@@ -136,7 +136,7 @@ src/components/       interface Vue par domaine (index : src/components/README.m
 src/styles/           CSS maison (thèmes clair et sombre)
 data/                 données : manifest.json, meals/, foods/ et fichiers de configuration (voir plus haut)
 scripts/              validation des données
-tests/                tests (profils fictifs uniquement) ; tests/repo/ : taille, imports, chemins cités
+tests/                tests (profils fictifs uniquement) ; tests/repo/ : taille, imports, index, façades, chemins cités
 docs/                 documentation par sujet (index : docs/README.md)
 vendor/               dépendances vendorisées
 ```
