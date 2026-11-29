@@ -1,8 +1,6 @@
 {
   "CLAUDE.md": 44568,
   "README.md": 18903,
-  "data/foods.json": 34859,
-  "data/meals.json": 113234,
   "scripts/validate-data.mjs": 22336,
   "src/backup.js": 18025,
   "src/calc.js": 22949,
