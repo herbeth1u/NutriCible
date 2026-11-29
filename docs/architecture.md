@@ -15,7 +15,7 @@ src/components/   interface Vue : App.js (coque) et un dossier par domaine (inde
                   substitution/ (SubstitutionsTab, SubstitutePanel, SubstituteDialog) · day/ (MyDayPanel) · targets/ (TargetsTab, ProfileDialog) · backup/ (ExportDialog, BackupDialog)
 data/             manifest.json · meals/ (volumes de repas) · foods/ (volumes d'aliments) · internal-ingredients.json · days.json · config.json
 scripts/          validate-data.mjs (lanceur) · validate/ (contrôles de data/ en 9 modules ; index : scripts/validate/README.md)
-tests/            node --test ; tests/repo/ : taille, imports, chemins cités ; tests/data/ : validation, manifeste, règles du recueil
+tests/            node --test ; tests/repo/ : taille, imports, index, façades, chemins cités ; tests/data/ : validation, manifeste, règles du recueil
 docs/             documentation par sujet        vendor/  Vue vendorisé
 ```
 
