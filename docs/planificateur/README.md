@@ -1,6 +1,6 @@
 # docs/planificateur/
 
-Règles du planificateur de semaine. Code : `src/planner.js`, `src/swap.js` et `src/tweaks.js`. Réglages : `config.planner` dans `data/config.json`. Une règle du planificateur s'écrit ici, jamais dans `CLAUDE.md`.
+Règles du planificateur de semaine. Code : `src/planner/` (14 modules, index dans `src/planner/README.md` ; `src/planner.js` en est la façade), `src/swap.js` et `src/tweaks.js`. Réglages : `config.planner` dans `data/config.json`. Une règle du planificateur s'écrit ici, jamais dans `CLAUDE.md`.
 
 - `vue-d-ensemble.md` : format du planning, valeurs dérivées par `viewPlan`, tirage à graine, règles dures, niveaux de repli (`LEVELS`), légumineuses.
 - `variete.md` : plafond par repas, budget de répétitions, poids du tirage, avertissements `variety` et `repeat-cap`.
