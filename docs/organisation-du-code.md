@@ -2,7 +2,7 @@
 
 Règles de taille et de découpage du dépôt. Raison d'être : le connecteur GitHub renvoie un fichier **en entier** à chaque modification. Un petit fichier rend une petite correction peu coûteuse, et garde le contexte de lecture court.
 
-**État actuel (lot 0).** Seuls les contrôles de `tests/repo/` existent : plafonds de taille, cliquet, import de chaque module de `src/`, absence de cycles. Tout ce qui est marqué **cible** sera créé par les lots suivants ; ce n'est pas l'état d'aujourd'hui.
+**État actuel (lot 1).** Existent : les contrôles de `tests/repo/` (plafonds de taille, cliquet, import de chaque module de `src/`, absence de cycles) et les volumes de données (`data/manifest.json`, `data/meals/`, `data/foods/`, `src/data-loader.js`, `tests/data/manifest.test.mjs`). Tout ce qui est marqué **cible** sera créé par les lots suivants ; ce n'est pas l'état d'aujourd'hui.
 
 ## Plafonds et cibles
 
@@ -36,10 +36,10 @@ Règles de taille et de découpage du dépôt. Raison d'être : le connecteur Gi
 
 ## Volumes de données
 
-**Cible (lot 1).** Un manifeste `data/manifest.json` déclare l'ordre d'assemblage et le contenu de chaque fichier ; l'application assemble les volumes au chargement, aucun fichier fusionné n'est commité (pas d'étape de build). Les repas vivent dans `data/meals/`, un fichier par volume de catégorie, avec l'enveloppe actuelle (`{ "schemaVersion": 1, "meals": [ … ] }`, un repas par ligne).
+Un manifeste `data/manifest.json` déclare l'ordre d'assemblage et le contenu de chaque fichier ; `src/data-loader.js` (`assembleData`) assemble les volumes au chargement, aucun fichier fusionné n'est commité (pas d'étape de build). Les repas vivent dans `data/meals/`, un fichier par volume de catégorie, les aliments dans `data/foods/`, un fichier par type, avec l'enveloppe d'origine (`{ "schemaVersion": 1, "meals": [ … ] }`, un élément par ligne). Chacun de ces dossiers a un `README.md` qui cite ses fichiers.
 
 - **L'ordre compte** : le tirage à graine parcourt les repas d'une catégorie dans l'ordre du fichier. Les volumes reprennent l'ordre existant, tranche après tranche.
-- **Ajouter un repas** : lire le manifeste, ouvrir le dernier volume de la catégorie, ajouter une ligne en fin de fichier. Au-delà de 12 Ko, créer le volume suivant et l'inscrire au manifeste.
+- **Ajouter un repas** : lire le manifeste, ouvrir le dernier volume de la catégorie, ajouter une ligne en fin de fichier. Au-delà de 12 Ko, créer le volume suivant (`<catégorie>-<n+1>.json`), l'inscrire au manifeste et à l'index du dossier ; `tests/data/manifest.test.mjs` vérifie le tout.
 
 ## Cliquet
 

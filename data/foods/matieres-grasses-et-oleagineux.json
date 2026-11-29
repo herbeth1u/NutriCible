@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "foods": [
+    {"id":"avocat","name":"Avocat","type":"Matières grasses et oléagineux","per100":{"kcal":168,"protein":1.8,"carbs":2,"fat":16.3,"fiber":4.5},"portion":{"label":"½ avocat","g":70},"estimated":true,"note":"Chair. Ciqual (estimé)."},
+    {"id":"guacamole","name":"Guacamole frais","type":"Matières grasses et oléagineux","per100":{"kcal":125,"protein":1.4,"carbs":3.6,"fat":11,"fiber":4.2},"note":"Étiquette."},
+    {"id":"amandes","name":"Amandes","type":"Matières grasses et oléagineux","per100":{"kcal":620,"protein":21,"carbs":7,"fat":53,"fiber":11.5},"estimated":true,"note":"Ciqual (estimé)."},
+    {"id":"noix","name":"Noix","type":"Matières grasses et oléagineux","per100":{"kcal":690,"protein":15,"carbs":5,"fat":65,"fiber":6.5},"estimated":true,"note":"Ciqual (estimé)."},
+    {"id":"graines-chia","name":"Graines de chia","type":"Matières grasses et oléagineux","per100":{"kcal":486,"protein":16.5,"carbs":7.7,"fat":31,"fiber":34},"estimated":true,"note":"Ciqual (estimé)."},
+    {"id":"beurre-cacahuetes","name":"Beurre de cacahuètes","type":"Matières grasses et oléagineux","per100":{"kcal":610,"protein":28,"carbs":13,"fat":48,"fiber":6},"estimated":true,"note":"100 % cacahuètes (Menguy's). Fibres non indiquées sur l'étiquette : valeur Ciqual estimée."},
+    {"id":"huile-olive","name":"Huile d'olive","type":"Matières grasses et oléagineux","per100":{"kcal":900,"protein":0,"carbs":0,"fat":100,"fiber":0},"portion":{"label":"1 c. à café","g":5},"estimated":true,"note":"Le soir uniquement ; toujours comptée à part des aliments cuisinés. Ciqual (estimé)."},
+    {"id":"houmous","name":"Houmous","type":"Matières grasses et oléagineux","per100":{"kcal":312,"protein":6.3,"carbs":9.5,"fat":27,"fiber":5.3},"note":"Étiquette. Classé comme le guacamole (matières grasses et oléagineux) : il ne compte donc pas comme légumineuse dans minLegumeMeals."}
+  ]
+}

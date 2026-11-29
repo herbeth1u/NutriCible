@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { kcalWarning, RAW_STATES } from '../src/calc.js';
 import { isValidMonths } from '../src/season.js';
+import { loadAssembled } from '../src/data-loader.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MACROS = ['kcal', 'protein', 'carbs', 'fat', 'fiber'];
@@ -308,11 +309,7 @@ export function validateData({ foods, internal, meals, days, config }) {
   return { errors, warnings };
 }
 
-export async function loadData(root = ROOT) {
-  const read = async (n) => JSON.parse(await readFile(join(root, 'data', `${n}.json`), 'utf8'));
-  const [foods, internal, meals, days, config] = await Promise.all(['foods', 'internal-ingredients', 'meals', 'days', 'config'].map(read));
-  return { foods, internal, meals, days, config };
-}
+export const loadData = (root = ROOT) => loadAssembled(async (f) => JSON.parse(await readFile(join(root, 'data', f), 'utf8'))); // data/manifest.json et ses volumes
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {

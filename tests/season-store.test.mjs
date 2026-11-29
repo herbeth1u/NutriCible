@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
-const load = async (name) => JSON.parse(await readFile(join(DATA, `${name}.json`), 'utf8'));
+const load = async (file) => JSON.parse(await readFile(join(DATA, file), 'utf8')); // chemin relatif à data/, comme fetchJson du store
 
 const memory = new Map();
 Object.defineProperty(globalThis, 'localStorage', {

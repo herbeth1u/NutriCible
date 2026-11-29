@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "config": "config.json",
+  "days": "days.json",
+  "internal": "internal-ingredients.json",
+  "foods": [
+    { "file": "foods/feculents-et-cereales.json", "type": "Féculents et céréales" },
+    { "file": "foods/legumineuses.json", "type": "Légumineuses" },
+    { "file": "foods/viandes-et-poissons.json", "type": "Viandes et poissons" },
+    { "file": "foods/produits-laitiers-et-oeufs.json", "type": "Produits laitiers et œufs" },
+    { "file": "foods/legumes.json", "type": "Légumes" },
+    { "file": "foods/fruits-et-fruits-secs.json", "type": "Fruits et fruits secs" },
+    { "file": "foods/matieres-grasses-et-oleagineux.json", "type": "Matières grasses et oléagineux" },
+    { "file": "foods/produits-sucres-et-cacao.json", "type": "Produits sucrés et cacao" },
+    { "file": "foods/boissons.json", "type": "Boissons" },
+    { "file": "foods/aliments-de-sport.json", "type": "Aliments de sport" }
+  ],
+  "meals": [
+    { "file": "meals/petit-dejeuner-1.json", "category": "Petit-déjeuner" },
+    { "file": "meals/petit-dejeuner-2.json", "category": "Petit-déjeuner" },
+    { "file": "meals/petit-dejeuner-3.json", "category": "Petit-déjeuner" },
+    { "file": "meals/dejeuner-1.json", "category": "Déjeuner" },
+    { "file": "meals/dejeuner-2.json", "category": "Déjeuner" },
+    { "file": "meals/dejeuner-3.json", "category": "Déjeuner" },
+    { "file": "meals/diner-1.json", "category": "Dîner" },
+    { "file": "meals/diner-2.json", "category": "Dîner" },
+    { "file": "meals/diner-3.json", "category": "Dîner" },
+    { "file": "meals/collation-1.json", "category": "Collation" },
+    { "file": "meals/collation-2.json", "category": "Collation" },
+    { "file": "meals/recuperation-1.json", "category": "Récupération" },
+    { "file": "meals/pendant-l-effort-1.json", "category": "Pendant l'effort" },
+    { "file": "meals/repas-plaisir-1.json", "category": "Repas plaisir" }
+  ]
+}

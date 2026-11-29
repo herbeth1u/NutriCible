@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "foods": [
+    {"id":"blanc-poulet-tranches","name":"Blanc de poulet en tranches (sans nitrite)","type":"Viandes et poissons","per100":{"kcal":100,"protein":21,"carbs":0.5,"fat":1.6,"fiber":0.5},"note":"Étiquette. Prêt à manger, un seul état."},
+    {"id":"filet-poulet","name":"Filet de poulet entier","type":"Viandes et poissons","state":"cru","coef":0.75,"weigh":"cru","per100":{"kcal":108,"protein":22.5,"carbs":0.1,"fat":1.8,"fiber":0},"estimated":true,"note":"Pesé cru. Ciqual (estimé)."},
+    {"id":"saute-dinde","name":"Sauté de dinde","type":"Viandes et poissons","state":"cru","coef":0.75,"weigh":"cru","per100":{"kcal":105,"protein":23.5,"carbs":0.1,"fat":1.2,"fiber":0},"estimated":true,"note":"Pesé cru. Ciqual (estimé)."},
+    {"id":"foie-porc","name":"Foie de porc","type":"Viandes et poissons","state":"cru","coef":0.7,"weigh":"cru","per100":{"kcal":135,"protein":21,"carbs":1.5,"fat":4,"fiber":0},"estimated":true,"note":"Abats : de l'ordre d'une portion par semaine au total (à confirmer), cuisson à cœur. Ciqual (estimé)."},
+    {"id":"foie-boeuf","name":"Foie de bœuf","type":"Viandes et poissons","state":"cru","coef":0.7,"weigh":"cru","per100":{"kcal":130,"protein":20.5,"carbs":3,"fat":3.5,"fiber":0},"estimated":true,"note":"Abats : de l'ordre d'une portion par semaine au total (à confirmer), cuisson à cœur. Ciqual (estimé)."},
+    {"id":"coeur-boeuf","name":"Cœur de bœuf","type":"Viandes et poissons","state":"cru","coef":0.7,"weigh":"cru","per100":{"kcal":115,"protein":18.5,"carbs":0.1,"fat":4,"fiber":0},"estimated":true,"note":"Abats : de l'ordre d'une portion par semaine au total (à confirmer), cuisson à cœur. Ciqual (estimé)."},
+    {"id":"rognons-porc","name":"Rognons de porc","type":"Viandes et poissons","state":"cru","coef":0.65,"weigh":"cru","per100":{"kcal":100,"protein":16.5,"carbs":0.1,"fat":3.5,"fiber":0},"estimated":true,"note":"Abats : de l'ordre d'une portion par semaine au total (à confirmer), cuisson à cœur. Ciqual (estimé)."},
+    {"id":"saumon","name":"Saumon","type":"Viandes et poissons","state":"cru","coef":0.8,"weigh":"cru","per100":{"kcal":95,"protein":20,"carbs":0.5,"fat":1.8,"fiber":0.5},"note":"Valeurs d'étiquette (cru). Au moins une fois par semaine."},
+    {"id":"colin","name":"Filet de colin surgelé","type":"Viandes et poissons","state":"cru","coef":0.8,"weigh":"cru","per100":{"kcal":52,"protein":12,"carbs":0.25,"fat":0.25,"fiber":0.25},"note":"Étiquette. Surgelé, pesé cru. Les valeurs « < 0,5 » sont ramenées à 0,25."},
+    {"id":"thon-conserve","name":"Thon en conserve (égoutté)","type":"Viandes et poissons","state":"égoutté","per100":{"kcal":98,"protein":23,"carbs":0.5,"fat":0.7,"fiber":0.5},"note":"Étiquette."},
+    {"id":"sardines-huile-olive","name":"Sardines à l'huile d'olive (conserve égouttées)","type":"Viandes et poissons","state":"égoutté","per100":{"kcal":205,"protein":24,"carbs":0.1,"fat":11.5,"fiber":0},"estimated":true,"note":"Ciqual (estimé)."},
+    {"id":"crevettes","name":"Crevettes","type":"Viandes et poissons","state":"cuit","per100":{"kcal":77,"protein":17,"carbs":0.25,"fat":0.8,"fiber":0.25},"note":"Étiquette. Crevettes cuites décortiquées, un seul état. Valeurs « < 0,5 » de glucides et de fibres ramenées à 0,25."}
+  ]
+}

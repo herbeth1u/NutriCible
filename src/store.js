@@ -6,6 +6,7 @@
 
 import { reactive, computed, ref, watch } from './vue.js';
 import * as C from './calc.js';
+import { loadAssembled } from './data-loader.js';
 import { EDIT_KEYS, backupFileName, emptyUser, mergeBackup, migrateLocal, sanitizeUser, serialize, uid } from './backup.js';
 import { clampFactor, effectiveFactor, emptyDay, itemsFromPlanDay, sanitizeDay, withGlobal, withMeal, withOwn, withoutOwn } from './day.js';
 import { carryAdjust, clampAdjust, generateWeek, realignedDayAdjust, referenceKcal, regenerateDay, removeMealAt, replacePlanMeal, replacePlanMealAt, restoreMealAt, sanitizePlan, setDayType, shoppingToText, viewPlan, weekTypes } from './planner.js';
@@ -465,15 +466,15 @@ export function restoreBackup(incoming, strategy) {
 
 // ------------------------------------------------------------------ initialisation
 // `no-cache` : le navigateur revalide les fichiers de data/ à chaque chargement (sinon une ancienne copie en cache, p. ex. un config.json sans planner, peut être servie).
-const fetchJson = (name) => fetch(`./data/${name}.json`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`data/${name}.json : HTTP ${r.status}`); return r.json(); });
+const fetchJson = (file) => fetch(`./data/${file}`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`data/${file} : HTTP ${r.status}`); return r.json(); });
 
 const readDay = () => sanitizeDay(readKey('day', null), (state.base.config?.dayTypes ?? []).map((t) => t.id), { maxTweaks: state.base.config?.planner?.tune?.maxTweaks });
 
 export async function init(load = fetchJson) {
   try {
-    const [foodsJson, internal, mealsJson, days, cfg] = await Promise.all(['foods', 'internal-ingredients', 'meals', 'days', 'config'].map(load));
+    const { foods: fj, internal, meals: mj, days, config: cfg } = await loadAssembled(load);
     migrateLocal({ get: (k) => readKey(k, undefined), set: writeKey }); // données d'un ancien format (référence « cuit » du recueil) converties avant toute relecture
-    state.base = { foods: foodsJson.foods, internal: internal.ingredients, meals: mealsJson.meals, days: days.days, week: days.week, config: cfg };
+    state.base = { foods: fj.foods, internal: internal.ingredients, meals: mj.meals, days: days.days, week: days.week, config: cfg };
     const { day: _day, plan: _plan, ...stored } = sanitizeUser(Object.fromEntries(USER_KEYS.map((k) => [k, readKey(k, undefined)])));
     state.user = stored;
     state.user.week = normalizeUserWeek(state.base.week, state.user.week, state.base.days.map((d) => d.id)); // identifiants revalidés : days.json a pu changer

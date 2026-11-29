@@ -429,12 +429,12 @@ test('fusion format 4 : « garder l\'existant » rabat le repas importé sur l\'
 const near2 = (a, b, eps = 0.011) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 
 test('format 5 : RAW_REFERENCE couvre les aliments passés en cru, avec les coefficients du recueil', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const foods = JSON.parse(await readFile(new URL('../data/foods.json', import.meta.url), 'utf8')).foods;
+  const { loadData } = await import('../scripts/validate-data.mjs');
+  const foods = (await loadData()).foods.foods;
   for (const [id, coef] of Object.entries(RAW_REFERENCE)) {
     const f = foods.find((x) => x.id === id);
     assert.ok(f, `${id} existe`);
-    assert.equal(f.coef, coef, `${id} : même coefficient que data/foods.json`);
+    assert.equal(f.coef, coef, `${id} : même coefficient que data/foods/`);
     assert.equal(f.state, 'cru', `${id} : référence cru dans le recueil`);
     assert.equal(f.weigh, 'cuit', `${id} : pesée habituelle cuite`);
   }
