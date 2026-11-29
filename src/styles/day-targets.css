@@ -1,0 +1,45 @@
+/* src/styles/day-targets.css — « Ma journée », journées types, onglet Cibles (barres, semaine type), curseur global de portions, impression. */
+/* --- journées, cibles, « Ma journée » */
+.day { border-left-color: var(--accent); margin-bottom: .8rem; }
+.daytable th, .daytable td { padding: .25rem .4rem; } .daytable tfoot th, .daytable tfoot td { border-top: 2px solid var(--border); }
+.bars { display: grid; gap: .5rem; margin: .6rem 0; }
+.bar-head { display: flex; justify-content: space-between; gap: .5rem; font-size: .9rem; }
+.bar-track { height: .65rem; border-radius: 999px; background: var(--surface2); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; } .bar-fill.ok { background: var(--green); } .bar-fill.low { background: var(--yellow); } .bar-fill.high { background: var(--red); }
+.bar-note { color: var(--muted); } .targets th, .targets td, .mini th, .mini td { white-space: nowrap; font-size: .88rem; }
+.method li { margin: .35rem 0; }
+.myday { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .8rem; box-shadow: var(--shadow); display: grid; gap: .6rem; align-content: start;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-height: 82vh; overflow: auto; transform: translateY(110%); transition: transform .2s; border-radius: var(--radius) var(--radius) 0 0; }
+.myday.open { transform: none; }
+.myday-head { display: flex; justify-content: space-between; align-items: center; } .myday-head h2 { margin: 0; font-size: 1.15rem; }
+.dayrows { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.dayrows li { border: 1px solid var(--border); border-radius: 8px; padding: .4rem .6rem; }
+.dayrow-head { display: flex; justify-content: space-between; gap: .4rem; align-items: center; }
+.dayrow-ctl { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .25rem 0; }
+.dayrow-ctl input { width: 4.5rem; min-height: 2rem; }
+.only-mobile { display: inline-flex; align-items: center; }
+
+@media (min-width: 1100px) {
+  .myday { position: sticky; top: 4.5rem; transform: none; max-height: calc(100vh - 6rem); border-radius: var(--radius); transition: none; }
+  .only-mobile { display: none; }
+}
+@media print { .app-head, .tabs, .myday, .actions, .toolbar, .filters, .toast { display: none !important; } .card { box-shadow: none; break-inside: avoid; } }
+
+/* --- curseur global de portions (Ma journée, planificateur) */
+.globalfactor { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: center; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); margin: .5rem 0; }
+.globalfactor label { display: grid; gap: .15rem; flex: 1 1 11rem; font-size: .9rem; }
+.globalfactor b { color: var(--accent); }
+.globalfactor small { flex-basis: 100%; }
+
+/* --- fiche repas en popup, ligne de « Ma journée » */
+.meal-detail > :first-child { margin-top: 0; }
+.dayrow-name { color: var(--text); text-decoration: none; font-weight: 600; text-align: left; }
+.dayrow-name:hover { text-decoration: underline; }
+.dayrow-meta { display: flex; flex-wrap: wrap; gap: .2rem .5rem; align-items: center; margin: .2rem 0; font-size: .9rem; }
+.dayrow-meta .badge { margin-left: 0; }
+.dayrow-meta .dens { font-size: .85rem; }
+.modal-body .badges { margin-top: 0; align-items: center; }
+
+/* --- semaine type modifiable (onglet Cibles) */
+.week-select select { min-height: 2.1rem; padding: .25rem .5rem; max-width: 100%; }
+.week-custom { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .5rem 0; }
