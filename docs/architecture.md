@@ -9,11 +9,10 @@ src/substitute.js (substitution d'aliments : aliments proches, quantité équiva
 src/swap.js (remplacement d'un seul repas du planificateur : classement des repas proches par kcal, protéines et glucides)
 src/planner.js (façade) · src/planner/ (planificateur de semaine en 14 modules : tirage à graine, budgets, règles dures, ajustements de portions, retouches de quantités, repas retirés, liste de courses ; index : src/planner/README.md)
 src/tweaks.js (retouches de quantités : niveaux, repas retouché, textes ; partagé par src/planner/, day.js, src/store/ et l'interface)
-src/components/   un fichier par onglet (MealsTab, TargetsTab, SubstitutionsTab, FoodsTab)
-                  et par boîte de dialogue (ProfileDialog, MealFormDialog, MealSheetDialog, SubstituteDialog, MealSwapDialog, FoodFormDialog,
-                  FoodDeleteDialog, ExportDialog, BackupDialog) + MyDayPanel, MealCard, MealDetail, MealMacros,
-                  IngredientList, SubstitutePanel, FoodPicker, Pills, Bar, Modal, TweakMark, App
-src/components/planner/   onglet Planificateur en 4 composants (PlannerTab, PlannerDay, PlannerSummary, PlannerShopping ; index : src/components/planner/README.md)
+src/components/   interface Vue : App.js (coque) et un dossier par domaine (index : src/components/README.md)
+                  common/ (Modal, Bar, Pills, TweakMark, FoodPicker) · meals/ (MealsTab, MealCard, MealDetail, MealMacros, IngredientList, MealFormDialog, MealSheetDialog, MealSwapDialog)
+                  planner/ (PlannerTab, PlannerDay, PlannerSummary, PlannerShopping) · foods/ (FoodsTab, FoodFormDialog, FoodDeleteDialog)
+                  substitution/ (SubstitutionsTab, SubstitutePanel, SubstituteDialog) · day/ (MyDayPanel) · targets/ (TargetsTab, ProfileDialog) · backup/ (ExportDialog, BackupDialog)
 data/             manifest.json · meals/ (volumes de repas) · foods/ (volumes d'aliments) · internal-ingredients.json · days.json · config.json
 scripts/          validate-data.mjs (lanceur) · validate/ (contrôles de data/ en 9 modules ; index : scripts/validate/README.md)
 tests/            node --test ; tests/repo/ : taille, imports, chemins cités ; tests/data/ : validation, manifeste, règles du recueil

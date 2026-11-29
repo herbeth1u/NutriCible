@@ -32,4 +32,6 @@ export default {
         <button type="button" class="btn" @click="$emit('close')">Fermer</button>
         <button type="button" class="btn" @click="copy">Copier le CSV</button>
         <button type="button" class="btn primary" @click="download">Télécharger le CSV</button>
-      </div>
+      </template>
+    </modal>`,
+};
