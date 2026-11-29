@@ -81,12 +81,12 @@ test('persistance : le forçage est enregistré sous nutricible:v1:month, le ret
   }
 });
 
-test('generatePlan : le mois du planning est le mois forçé, sinon celui de l\'horloge relu à la génération', async () => {
+test('generatePlan : le mois du planning est le mois forcé, sinon celui de l\'horloge relu à la génération', async () => {
   const S = await boot();
   S.setMonth(7);
   S.refreshClockMonth(new Date(2026, 0, 15));
   assert.equal(S.generatePlan(), true);
-  assert.equal(S.state.plan.month, 7, 'mois forçé');
+  assert.equal(S.state.plan.month, 7, 'mois forcé');
   S.setMonth(null);
   const stale = (realMonth() % 12) + 1; // un mois qui n'est pas le mois réel : la page est « restée ouverte »
   S.refreshClockMonth(new Date(2026, stale - 1, 15));
