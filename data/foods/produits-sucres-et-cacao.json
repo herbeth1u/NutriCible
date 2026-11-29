@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "foods": [
+    {"id":"sirop-erable","name":"Sirop d'érable","type":"Produits sucrés et cacao","per100":{"kcal":262,"protein":0.1,"carbs":67,"fat":0.1,"fiber":0},"estimated":true,"note":"Ciqual (estimé)."},
+    {"id":"miel","name":"Miel","type":"Produits sucrés et cacao","per100":{"kcal":327,"protein":0.4,"carbs":80,"fat":0.1,"fiber":0},"portion":{"label":"1 c. à café","g":7},"estimated":true,"note":"Ciqual (estimé)."},
+    {"id":"confiture-maison","name":"Confiture maison aux quetsches","type":"Produits sucrés et cacao","state":"composé","recipe":[["i-sucre-blanc",30],["quetsches",70]],"estimated":true,"note":"Valeurs calculées à partir de la recette pour 100 g de produit fini : 30 g de sucre blanc, 70 g de quetsches, jus de citron (négligeable). L'identifiant confiture-maison est conservé pour les données existantes (repas, sauvegardes) ; la confiture aux mirabelles est un aliment distinct."},
+    {"id":"confiture-maison-mirabelles","name":"Confiture maison aux mirabelles","type":"Produits sucrés et cacao","state":"composé","recipe":[["i-sucre-blanc",30],["mirabelles",70]],"estimated":true,"note":"Valeurs calculées à partir de la recette pour 100 g de produit fini : 30 g de sucre blanc, 70 g de mirabelles, jus de citron (négligeable)."},
+    {"id":"cacao-sucre","name":"Cacao sucré en poudre","type":"Produits sucrés et cacao","state":"poudre","per100":{"kcal":381,"protein":4.5,"carbs":80,"fat":3.1,"fiber":6.4},"note":"Étiquette. Récupération uniquement, jamais dans un repas."},
+    {"id":"cacao-non-sucre","name":"Cacao non sucré en poudre","type":"Produits sucrés et cacao","state":"poudre","per100":{"kcal":407,"protein":24,"carbs":16,"fat":21,"fiber":30},"note":"Étiquette. Repas uniquement, jamais en récupération."}
+  ]
+}

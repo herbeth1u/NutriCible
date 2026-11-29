@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "foods": [
+    {"id":"barre-dattes","name":"Barres de dattes","type":"Aliments de sport","per100":{"kcal":344,"protein":6.2,"carbs":58,"fat":7.8,"fiber":8.6},"portion":{"label":"1 barre","g":35},"note":"Étiquette."},
+    {"id":"barre-nougat","name":"Barres de nougat","type":"Aliments de sport","per100":{"kcal":418,"protein":5.1,"carbs":76,"fat":10,"fiber":0},"portion":{"label":"1 barre","g":25},"note":"Étiquette."},
+    {"id":"pate-de-fruits","name":"Pâtes de fruits","type":"Aliments de sport","per100":{"kcal":334,"protein":0.25,"carbs":82,"fat":0.25,"fiber":0},"portion":{"label":"1 barre","g":25},"note":"Étiquette. Valeurs « < 0,5 » ramenées à 0,25."},
+    {"id":"puree-fruits","name":"Purées de fruits","type":"Aliments de sport","per100":{"kcal":116,"protein":0.25,"carbs":25,"fat":0.8,"fiber":2.7},"portion":{"label":"1 purée","g":90},"note":"Étiquette. Valeur « < 0,5 » de protéines ramenée à 0,25."},
+    {"id":"poudre-isotonique","name":"Poudre isotonique orange","type":"Aliments de sport","state":"poudre","per100":{"kcal":345,"protein":2.6,"carbs":86,"fat":0,"fiber":0},"portion":{"label":"1 bidon de 800 ml","g":38},"note":"Étiquette. 1 bidon de 800 ml = 38 g de poudre."},
+    {"id":"electrolytes","name":"Électrolytes en tablettes citron sans sucre","type":"Aliments de sport","state":"poudre","per100":{"kcal":181,"protein":0,"carbs":35,"fat":0,"fiber":0},"portion":{"label":"1 bidon de 800 ml","g":6},"ignoreKcalWarning":true,"note":"Étiquette. 1 bidon de 800 ml = 6 g. L'écart entre kcal et macros est normal (acides organiques)."}
+  ]
+}
