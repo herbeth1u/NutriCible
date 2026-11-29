@@ -7,10 +7,5 @@
   "src/styles/main.css": 16223,
   "tests/backup.test.mjs": 35812,
   "tests/calc.test.mjs": 31118,
-  "tests/data.test.mjs": 15147,
-  "tests/planner-optional.test.mjs": 15723,
-  "tests/planner-season.test.mjs": 15673,
-  "tests/planner-swap.test.mjs": 19284,
-  "tests/planner-tune.test.mjs": 23136,
-  "tests/planner.test.mjs": 69485
+  "tests/data.test.mjs": 15147
 }
