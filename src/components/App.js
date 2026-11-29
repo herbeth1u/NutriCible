@@ -2,7 +2,7 @@
 import { computed } from '../vue.js';
 import * as S from '../store.js';
 import MealsTab from './MealsTab.js';
-import PlannerTab from './PlannerTab.js';
+import PlannerTab from './planner/PlannerTab.js';
 import TargetsTab from './TargetsTab.js';
 import SubstitutionsTab from './SubstitutionsTab.js';
 import FoodsTab from './FoodsTab.js';
