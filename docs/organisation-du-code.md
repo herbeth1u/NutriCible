@@ -10,7 +10,7 @@ Aucun fichier édité à la main ne dépasse son plafond, et il n'existe aucune 
 - **Code métier** : quatre façades derrière lesquelles vivent les modules, chacune avec l'index de son dossier : `src/planner.js` → `src/planner/` (14 modules), `src/store.js` → `src/store/` (11), `src/calc.js` → `src/calc/` (9), `src/backup.js` → `src/backup/` (4). Les petits modules (`day`, `week`, `prefs`, `season`, `substitute`, `swap`, `tweaks`, `notion-export`) restent à plat.
 - **Validation** : lanceur `scripts/validate-data.mjs`, contrôles dans `scripts/validate/`.
 - **Interface** : `src/components/App.js` à la racine, un dossier par domaine dans `src/components/` (index : `src/components/README.md`), sept feuilles de style dans `src/styles/`.
-- **Tests** : `tests/<domaine>/` (planificateur, calcul, sauvegarde, données, dépôt) ; les petits modules gardent un fichier de test à plat dans `tests/`.
+- **Tests** : `tests/<domaine>/` ; les petits modules gardent un fichier de test à plat.
 - **Documentation** : `docs/`, index dans `docs/README.md`.
 
 ## Plafonds et cibles
@@ -27,7 +27,7 @@ Aucun fichier édité à la main ne dépasse son plafond, et il n'existe aucune 
 
 1. **Plafonds de taille** (ci-dessus).
 2. **Une responsabilité par fichier.** Un fichier se décrit en une phrase sans « et ». Pas de fichier `utils`, `misc` ou `helpers` fourre-tout (`tests/helpers.mjs` a un rôle unique).
-3. **Un dossier par domaine, avec un index.** Trois fichiers liés ou plus vont dans un dossier ; un dossier de domaine de plus de trois fichiers contient un `README.md` d'au plus 40 lignes (une ligne par fichier : rôle et exports principaux). Les dossiers de `tests/` suivent les noms des modules et n'ont pas d'index ; `src/` et `data/` sont décrits par `docs/architecture.md` et `docs/modele-de-donnees.md`.
+3. **Un dossier par domaine, avec un index.** Trois fichiers liés ou plus vont dans un dossier ; un dossier de domaine de plus de trois fichiers contient un `README.md` d'au plus 40 lignes (une ligne par fichier : rôle et exports principaux). Exemptés d'index : `src/`, `data/` (décrits par `docs/architecture.md` et `docs/modele-de-donnees.md`) et les dossiers de `tests/`.
 4. **Des façades minces.** Voir plus bas.
 5. **Les données se rangent par catégorie.** Voir « Volumes de données ».
 6. **Les tests suivent le code** : `tests/<domaine>/<sujet>.test.mjs`, même plafond que le code.
@@ -35,14 +35,16 @@ Aucun fichier édité à la main ne dépasse son plafond, et il n'existe aucune 
 
 ## Contrôles automatiques
 
-`npm test` les lance, donc la CI aussi.
+Lancés par `npm test`, donc par la CI.
 
 - `tests/repo/structure.test.mjs` : plafonds de taille (règle 1), absolus ; diagnostic au-dessus de la cible.
-- `tests/repo/imports.test.mjs` : chaque module de `src/` s'importe sous Node (chemin cassé ou nom non exporté), et `src/` et `scripts/` ne forment aucun cycle d'import. Seule exception : `src/main.js` (point d'entrée qui monte l'application dans le DOM), dont les imports relatifs sont tout de même vérifiés.
+- `tests/repo/imports.test.mjs` : chaque module de `src/` s'importe sous Node (chemin cassé ou nom non exporté), et `src/` et `scripts/` ne forment aucun cycle d'import. Seule exception : `src/main.js` (il monte l'application dans le DOM), dont les imports relatifs sont vérifiés.
+- `tests/repo/indexes.test.mjs` : un dossier de plus de trois fichiers a un `README.md` (40 lignes au plus) qui cite chacune de ses entrées, et elles seules (règle 3).
+- `tests/repo/facades.test.mjs` : une façade ne contient que des réexports depuis son dossier, et aucun sous-module ne l'importe (règle 4).
 - `tests/repo/docs-paths.test.mjs` : chaque chemin cité dans `CLAUDE.md`, `README.md` et `docs/` existe (règle 7).
 - `tests/data/manifest.test.mjs` : manifeste et volumes de données (règle 5).
 
-Les règles 2, 3, 4 et 6 ne sont pas contrôlées par un test : elles se relisent en PR, avec la liste de contrôle du modèle de PR (`.github/pull_request_template.md`).
+Les règles 2 et 6 ne sont pas contrôlées par un test : elles se relisent en PR, avec la liste de contrôle du modèle de PR (`.github/pull_request_template.md`).
 
 ## Nommage
 
@@ -52,11 +54,11 @@ Les règles 2, 3, 4 et 6 ne sont pas contrôlées par un test : elles se relisen
 
 ## Façades
 
-`src/planner.js`, `src/store.js`, `src/calc.js` et `src/backup.js` sont des façades : elles restent en place et se réduisent à des réexports depuis `./<dossier>/…` (`export * from` quand tous les exports du module sont publics, `export { … } from` avec des noms explicites quand le module partage des helpers avec ses voisins). Les composants, le store et les tests importent donc toujours les mêmes chemins. Une façade ne contient aucune logique. Les sous-modules s'importent directement entre eux, jamais via la façade, sinon un cycle apparaît (détecté par `tests/repo/imports.test.mjs`). `scripts/validate-data.mjs` est un lanceur du même genre : il exporte `validateData` et `loadData` pour les tests et appelle les contrôles de `scripts/validate/`.
+`src/planner.js`, `src/store.js`, `src/calc.js` et `src/backup.js` sont des façades : elles restent en place et se réduisent à des réexports depuis `./<dossier>/…` (`export * from` quand tous les exports du module sont publics, `export { … } from` avec des noms explicites quand le module partage des helpers avec ses voisins). Les composants, le store et les tests importent donc toujours les mêmes chemins. Une façade ne contient aucune logique. Les sous-modules s'importent directement entre eux, jamais via la façade (sinon un cycle apparaît, détecté par `tests/repo/imports.test.mjs`). `scripts/validate-data.mjs` est un lanceur du même genre : il exporte `validateData` et `loadData` pour les tests et appelle les contrôles de `scripts/validate/`.
 
 ## Volumes de données
 
-`data/manifest.json` déclare l'ordre d'assemblage et le contenu de chaque fichier ; `src/data-loader.js` (`assembleData`) assemble les volumes au chargement, aucun fichier fusionné n'est commité (pas d'étape de build). Les repas vivent dans `data/meals/`, les aliments dans `data/foods/`, avec l'enveloppe `{ "schemaVersion": 1, "meals": [ … ] }` (un élément par ligne). Chacun de ces dossiers a un `README.md` qui cite ses fichiers.
+`data/manifest.json` déclare l'ordre d'assemblage et le contenu de chaque fichier ; `src/data-loader.js` (`assembleData`) assemble les volumes au chargement, aucun fichier fusionné n'est commité (pas d'étape de build). Les repas vivent dans `data/meals/`, les aliments dans `data/foods/`, avec l'enveloppe `{ "schemaVersion": 1, "meals": [ … ] }` (un élément par ligne).
 
 - **L'ordre compte** : le tirage à graine parcourt les repas d'une catégorie dans l'ordre du fichier. Les volumes se suivent dans l'ordre de la catégorie.
 - **Ajouter un repas** : lire le manifeste, ouvrir le dernier volume de la catégorie, ajouter une ligne en fin de fichier. Au-delà de 12 Ko, créer le volume suivant (`<catégorie>-<n+1>.json`), l'inscrire au manifeste et à l'index du dossier ; `tests/data/manifest.test.mjs` vérifie le tout.
@@ -69,8 +71,6 @@ Les règles 2, 3, 4 et 6 ne sont pas contrôlées par un test : elles se relisen
 4. Donner à chaque module un en-tête de trois lignes (rôle, entrées, sorties).
 5. Mettre à jour l'index du dossier et la doc qui cite le fichier.
 6. Lancer `npm run validate && npm test` : même nombre de tests verts qu'avant.
-
-Le découpage se fait dans un commit séparé, avant toute modification fonctionnelle.
 
 ## Ajouter un module
 
