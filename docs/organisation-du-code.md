@@ -2,7 +2,7 @@
 
 Règles de taille et de découpage du dépôt. Raison d'être : le connecteur GitHub renvoie un fichier **en entier** à chaque modification. Un petit fichier rend une petite correction peu coûteuse, et garde le contexte de lecture court.
 
-**État actuel (lot 3a).** Existent : les contrôles de `tests/repo/` (plafonds de taille, cliquet, import de chaque module de `src/`, absence de cycles, chemins cités dans la documentation), les volumes de données (`data/manifest.json`, `data/meals/`, `data/foods/`, `src/data-loader.js`, `tests/data/manifest.test.mjs`), la documentation répartie par sujet dans `docs/` (index : `docs/README.md`) et le planificateur découpé en 14 modules (`src/planner/`, index : `src/planner/README.md`) derrière la façade `src/planner.js`. Tout ce qui est marqué **cible** sera créé par les lots suivants ; ce n'est pas l'état d'aujourd'hui.
+**État actuel (lot 4).** Existent : les contrôles de `tests/repo/` (plafonds de taille, cliquet, import de chaque module de `src/`, absence de cycles, chemins cités dans la documentation), les volumes de données (`data/manifest.json`, `data/meals/`, `data/foods/`, `src/data-loader.js`, `tests/data/manifest.test.mjs`), la documentation répartie par sujet dans `docs/` (index : `docs/README.md`), le planificateur découpé en 14 modules (`src/planner/`, index : `src/planner/README.md`) derrière la façade `src/planner.js`, et le store découpé en 11 modules (`src/store/`, index : `src/store/README.md`) derrière la façade `src/store.js`. Tout ce qui est marqué **cible** sera créé par les lots suivants ; ce n'est pas l'état d'aujourd'hui.
 
 ## Plafonds et cibles
 
@@ -32,7 +32,7 @@ Règles de taille et de découpage du dépôt. Raison d'être : le connecteur Gi
 
 ## Façades
 
-`src/planner.js` est une façade (état actuel) ; `src/store.js`, `src/calc.js` et `src/backup.js` le deviendront (**cible**). Chacun reste en place et se réduit à des réexports depuis `./<dossier>/…` : `export * from` quand tous les exports du module sont publics, `export { … } from` (noms explicites) quand le module partage des helpers avec ses voisins, pour que les noms exportés restent exactement ceux d'avant le découpage. Les composants, le store et les tests continuent d'importer les mêmes chemins : chaque lot est indépendant. Une façade ne contient aucune logique. Les sous-modules s'importent directement entre eux, jamais via la façade, sinon un cycle apparaît (détecté par `tests/repo/imports.test.mjs`).
+`src/planner.js` et `src/store.js` sont des façades (état actuel) ; `src/calc.js` et `src/backup.js` le deviendront (**cible**). Chacun reste en place et se réduit à des réexports depuis `./<dossier>/…` : `export * from` quand tous les exports du module sont publics, `export { … } from` (noms explicites) quand le module partage des helpers avec ses voisins, pour que les noms exportés restent exactement ceux d'avant le découpage. Les composants, le store et les tests continuent d'importer les mêmes chemins : chaque lot est indépendant. Une façade ne contient aucune logique. Les sous-modules s'importent directement entre eux, jamais via la façade, sinon un cycle apparaît (détecté par `tests/repo/imports.test.mjs`).
 
 ## Volumes de données
 
