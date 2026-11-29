@@ -132,7 +132,7 @@ src/tweaks.js         retouches de quantités : niveaux léger et important, lec
 src/notion-export.js  génération du CSV
 src/backup.js         sauvegarde, restauration, migrations de format
 src/components/       un fichier par onglet et par boîte de dialogue
-src/styles/           CSS maïson (thèmes clair et sombre)
+src/styles/           CSS maison (thèmes clair et sombre)
 data/                 données : manifest.json, meals/, foods/ et fichiers de configuration (voir plus haut)
 scripts/              validation des données
 tests/                tests (profils fictifs uniquement) ; tests/repo/ : taille, imports, chemins cités
