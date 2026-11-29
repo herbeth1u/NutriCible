@@ -2,7 +2,5 @@
   "scripts/validate-data.mjs": 22336,
   "src/components/PlannerTab.js": 16214,
   "src/styles/main.css": 16223,
-  "tests/backup.test.mjs": 35812,
-  "tests/calc.test.mjs": 31118,
   "tests/data.test.mjs": 15147
 }
