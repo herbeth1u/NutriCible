@@ -2,7 +2,7 @@
 
 Règles de taille et de découpage du dépôt. Raison d'être : le connecteur GitHub renvoie un fichier **en entier** à chaque modification. Un petit fichier rend une petite correction peu coûteuse, et garde le contexte de lecture court.
 
-**État actuel (lot 1).** Existent : les contrôles de `tests/repo/` (plafonds de taille, cliquet, import de chaque module de `src/`, absence de cycles) et les volumes de données (`data/manifest.json`, `data/meals/`, `data/foods/`, `src/data-loader.js`, `tests/data/manifest.test.mjs`). Tout ce qui est marqué **cible** sera créé par les lots suivants ; ce n'est pas l'état d'aujourd'hui.
+**État actuel (lot 2).** Existent : les contrôles de `tests/repo/` (plafonds de taille, cliquet, import de chaque module de `src/`, absence de cycles, chemins cités dans la documentation), les volumes de données (`data/manifest.json`, `data/meals/`, `data/foods/`, `src/data-loader.js`, `tests/data/manifest.test.mjs`) et la documentation répartie par sujet dans `docs/` (index : `docs/README.md`). Tout ce qui est marqué **cible** sera créé par les lots suivants ; ce n'est pas l'état d'aujourd'hui.
 
 ## Plafonds et cibles
 
@@ -20,9 +20,9 @@ Règles de taille et de découpage du dépôt. Raison d'être : le connecteur Gi
 2. **Une responsabilité par fichier.** Un fichier se décrit en une phrase sans « et ». Pas de fichier `utils`, `misc` ou `helpers` fourre-tout (`tests/helpers.mjs` reste : rôle unique).
 3. **Un dossier par domaine, avec un index.** Trois fichiers liés ou plus vont dans un dossier ; au-delà de trois fichiers, le dossier contient un `README.md` d'au plus 40 lignes (une ligne par fichier : rôle et exports principaux). *Cible : contrôlé à partir des lots suivants.*
 4. **Des façades minces.** Voir plus bas. *Cible.*
-5. **Les données se rangent par catégorie.** Voir « Volumes de données ». *Cible.*
+5. **Les données se rangent par catégorie.** Voir « Volumes de données ». Contrôlé par `tests/data/manifest.test.mjs`.
 6. **Les tests suivent le code** : `tests/<domaine>/<sujet>.test.mjs`, même plafond que le code.
-7. **Une règle, un seul endroit dans la doc.** `CLAUDE.md` garde les invariants et un tableau « pour toucher à X, lis Y » ; le détail vit dans `docs/`. *Cible (lot 2).*
+7. **Une règle, un seul endroit dans la doc.** `CLAUDE.md` garde les invariants et un tableau « pour toucher à X, lis Y » ; le détail vit dans `docs/`. Contrôlé par `tests/repo/docs-paths.test.mjs` : un chemin cité qui n'existe pas fait échouer le test. Une PR qui crée, déplace ou supprime un fichier met à jour l'index de son dossier et la doc qui le cite.
 
 ## Nommage
 

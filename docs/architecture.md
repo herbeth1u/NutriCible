@@ -1,0 +1,23 @@
+# Architecture : carte des modules et des flux de données
+
+Application statique sans build. Au démarrage, `store.init` lit `data/manifest.json` puis les fichiers qu'il liste (`fetch` avec `cache: 'no-cache'`), les assemble avec `assembleData` (`src/data-loader.js`) et remplit `state.base` ; tout le reste (macros, filtres, totaux, planning, export) est dérivé à la volée par `src/calc.js` et les modules purs, puis lu par les composants. Les modules du planificateur sont décrits dans `docs/planificateur/`.
+
+```
+index.html · src/main.js · src/vue.js · src/store.js · src/calc.js · src/notion-export.js · src/backup.js · src/data-loader.js (assemble les volumes de data/ d'après le manifeste)
+src/day.js (modèle de « Ma journée ») · src/prefs.js (filtres, tris et onglet enregistrés) · src/week.js (bilan hebdomadaire en maintien, semaine type effective) · src/season.js (fenêtre de mois `months` des aliments, `seasonMonths` des repas, mois de référence du Planificateur : `isMonth`, `effectiveMonth`, `mealInSeason`, `monthsRunsLabel`)
+src/substitute.js (substitution d'aliments : aliments proches, quantité équivalente, variante identique)
+src/swap.js (remplacement d'un seul repas du planificateur : classement des repas proches par kcal, protéines et glucides)
+src/planner.js (planificateur de semaine : tirage à graine, budgets, règles dures, ajustements de portions, retouches de quantités, repas retirés, liste de courses)
+src/tweaks.js (retouches de quantités : niveaux, repas retouché, textes ; partagé par planner.js, day.js, store.js et l'interface)
+src/components/   un fichier par onglet (MealsTab, PlannerTab, TargetsTab, SubstitutionsTab, FoodsTab)
+                  et par boîte de dialogue (ProfileDialog, MealFormDialog, MealSheetDialog, SubstituteDialog, MealSwapDialog, FoodFormDialog,
+                  FoodDeleteDialog, ExportDialog, BackupDialog) + MyDayPanel, MealCard, MealDetail, MealMacros,
+                  IngredientList, SubstitutePanel, FoodPicker, Pills, Bar, Modal, App
+data/             manifest.json · meals/ (volumes de repas) · foods/ (volumes d'aliments) · internal-ingredients.json · days.json · config.json
+scripts/          validate-data.mjs        tests/  (node --test ; tests/repo/ : taille, imports, chemins cités ; tests/data/ : manifeste)
+docs/             documentation par sujet        vendor/  Vue vendorisé
+```
+
+- `calc.js` : fonctions pures (aucun DOM, stockage ni Vue) : macros, conversion cru/cuit, aliments composés, densité, tags, filtres, tri, cibles, bilan hebdomadaire.
+- `substitute.js` : fonctions pures, testées dans `tests/substitute.test.mjs`. Classement des aliments proches (même type, répartition de macros), quantité équivalente en kcal, protéines ou glucides, recherche libre, construction de la variante, détection d'une variante identique (même catégorie, mêmes aliments et quantités). Aucun calcul de macros : les totaux restent dérivés par `resolveMeal`.
+- Les composants sont des objets avec `template` (compilé dans le navigateur, build ESM avec compilateur).
