@@ -22,7 +22,7 @@ Le dépôt est public. Ne jamais écrire, nulle part (code, `data/`, `config.jso
 
 ## Règles de taille
 
-Le connecteur GitHub renvoie un fichier en entier à chaque modification : un fichier trop gros ne se corrige plus à bon compte. Plafonds (1 Ko = 1 000 octets), contrôlés par `npm test` (`tests/repo/structure.test.mjs`) :
+Un gros fichier alourdit le contexte et se relit en entier à chaque modification. Plafonds (1 Ko = 1 000 octets), contrôlés par `npm test` (`tests/repo/structure.test.mjs`) :
 
 - code (`src/`, `scripts/`), données (`data/`), tests (`tests/`) : 15 Ko au plus (12 Ko visés) ;
 - `README.md` et `docs/` : 12 Ko au plus (8 Ko visés) ;
@@ -37,10 +37,12 @@ npm run validate && npm test    # avant toute pull request
 python -m http.server 8000      # interface en local (les modules ES refusent file://)
 ```
 
-## Méthode de travail avec le connecteur GitHub
+## Méthode de travail avec git (intégration GitHub native de Claude)
 
-- Tout passe par les outils `mcp__github__*` (`create_branch`, `push_files`, `create_pull_request`) : le `git push` est refusé (403), et le connecteur ne peut pas écrire dans `.github/workflows/`.
-- Chercher avec `search_code`, lire le seul fichier utile, ne jamais renvoyer un fichier hors plafond ; découper d'abord, dans un commit séparé.
+- Toujours `git push`, jamais le connecteur (`push_files`) : attacher le dépôt en écriture, cloner (`--depth 1`), travailler sur une branche `claude/<sujet>`, committer, `git push -u origin claude/<sujet>`, puis ouvrir la PR. L'utilisateur autorise ce push d'office dès qu'il demande de travailler sur NutriCible.
+- Ouvrir la PR en REST : `gh api repos/herbeth1u/NutriCible/pulls -f title=… -f head=claude/<sujet> -f base=main -F body=@fichier` (corps écrit dans un fichier, sur le modèle de `.github/pull_request_template.md`). Ni `create_pull_request` du connecteur (erreur 400), ni `gh pr create` (GraphQL indisponible).
+- Le proxy refuse la suppression d'une branche distante (403) : ne pas pousser de branche jetable inutile.
+- Chercher avec `git grep`, lire le seul fichier utile ; fichier hors plafond : le découper d'abord, dans un commit séparé.
 - Une PR par sujet, fusionnée par l'utilisateur.
 
 ## Pour toucher à… lis…
@@ -64,5 +66,5 @@ Index complet : `docs/README.md`.
 
 - Interface, données et messages de commit **en français**, messages clairs (`feat(ui): …`, `fix(calc): …`, `data: …`).
 - **Petits changements ciblés** plutôt que de tout réécrire ; garder le format de données rétrocompatible.
-- Les workflows GitHub Actions sont dans `.github/workflows/` : `ci.yml` (validation et tests à chaque push et pull request) et `vendor-vue.yml` (vendorisation de Vue). Le connecteur GitHub de Claude n'a pas le droit d'écrire dans ce dossier : ces fichiers se modifient à la main ou avec git.
+- Les workflows GitHub Actions sont dans `.github/workflows/` : `ci.yml` (validation et tests à chaque push et pull request) et `vendor-vue.yml` (vendorisation de Vue). Ces fichiers se modifient avec git ; le push peut être refusé faute du droit « workflow », auquel cas ils se modifient à la main.
 - Les PR aussi sont en français ; les lots de réorganisation utilisent `chore(structure): …`, `test(repo): …` et `docs: …`.

@@ -4,7 +4,7 @@
 
 ## Changements
 
-<!-- Fichiers créés, supprimés, déplacés. Pour un découpage : « ancienne section → nouveau fichier », et le fichier d'origine (le connecteur ne sait pas renommer, `git blame` repart de zéro). -->
+<!-- Fichiers créés, supprimés, déplacés. Pour un découpage : « ancienne section → nouveau fichier », et le fichier d'origine (`git mv` conserve l'historique ; sinon `git blame` repart de zéro). -->
 
 ## Tests
 
