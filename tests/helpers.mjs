@@ -7,6 +7,9 @@ import { referenceKcal, weekTypes } from '../src/planner.js';
 /** Profil fictif (aucune personne réelle). */
 export const FICTIVE = { sex: 'M', age: 30, heightCm: 180, weightKg: 75, weightMinKg: null, weightMaxKg: null, restingKcal: null, longActiveKcal: null };
 export const FICTIVE_F = { sex: 'F', age: 40, heightCm: 165, weightKg: 60, weightMinKg: null, weightMaxKg: null, restingKcal: null, longActiveKcal: null };
+/** Deux variantes fictives, sans valeur « au repos » saisie (repos = métabolisme de base × 1,2) : léger (52 kg) et lourd (95 kg). */
+export const FICTIVE_LEGER = { sex: 'F', age: 40, heightCm: 160, weightKg: 52, weightMinKg: null, weightMaxKg: null, restingKcal: null, longActiveKcal: null };
+export const FICTIVE_LOURD = { sex: 'M', age: 25, heightCm: 190, weightKg: 95, weightMinKg: null, weightMaxKg: null, restingKcal: null, longActiveKcal: null };
 
 export const near = (assert, a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 

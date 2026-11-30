@@ -9,4 +9,5 @@ export * from './calc/meal.js';
 export * from './calc/filters.js';
 export * from './calc/totals.js';
 export * from './calc/profile.js';
+export * from './calc/balance.js';
 export * from './calc/texts.js';
