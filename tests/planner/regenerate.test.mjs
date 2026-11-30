@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { FICTIVE, near, plannerCtx, world } from '../helpers.mjs';
+import { FICTIVE, near, plannerCtx, rulesWarnings, world } from '../helpers.mjs';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
 const codes = (view) => view.warnings.map((x) => x.code);
@@ -66,13 +66,12 @@ test('regenerateDay : le saumon de la semaine ne disparaît pas quand on regén�
     const plan = JSON.parse(JSON.stringify(P.generateWeek(ctx, { seed })));
     const first = plan.days.findIndex((d) => d.meals.some(([, id]) => sal(id)));
     if (first < 0) continue;
-    // un repas au saumon peut revenir : on le remplace partout ailleurs par un repas du même créneau, accepté par le type de journée
+    // un repas au saumon peut revenir : on le remplace partout ailleurs par un repas du même créneau
     plan.days.forEach((d, i) => {
       if (i === first) return;
-      const accepted = P.contextsFor(w.config, P.dayTypeOf(w.config, d.dayType));
       d.meals = d.meals.map(([slot, id]) => {
         if (!sal(id)) return [slot, id];
-        const other = ctx.meals.find((m) => m.category === slot && !m.cheat && !P.isSalmon(m, w.config) && m.contexts.some((c) => accepted.includes(c)));
+        const other = ctx.meals.find((m) => m.category === slot && !m.cheat && !P.isSalmon(m, w.config));
         return [slot, other ? other.id : id];
       });
     });
@@ -95,8 +94,9 @@ test('setDayType : le jour change de type et est regénéré, les autres gardent
   assert.equal(next.days[6].dayType, 'moyenne');
   assert.deepEqual(next.days.slice(0, 6), plan.days.slice(0, 6));
   const view = P.viewPlan(ctx, next);
-  assert.deepEqual(view.warnings, []);
-  assert.deepEqual(view.days[6].items.map((it) => it.slot), P.slotsFor(w.config, view.days[6].dayType));
+  assert.deepEqual(rulesWarnings(view), []);
+  const planned = P.slotsFor(ctx, view.days[6].dayType);
+  for (const s of planned.filter((x) => !P.optionalSlots(ctx, view.days[6].dayType).includes(x))) assert.ok(view.days[6].items.some((it) => it.slot === s), `« ${s} » obligatoire`);
   near(assert, view.week.budgetTotal, view.week.expenditure, 1e-6);
   const before = P.viewPlan(ctx, plan);
   assert.notEqual(view.days[0].budget, before.days[0].budget, 'les budgets des autres jours changent');
@@ -113,12 +113,12 @@ test('setDayType : un jour devient cheat meal (bloc fixe de 3 000 kcal) puis red
   assert.equal(view.days.filter((d) => d.fixed).length, 2);
   assert.equal(view.days[0].items.length, 1);
   assert.notEqual(view.days[0].items[0].id, view.days[2].items[0].id, 'les deux cheat meals sont différents (aucune répétition)');
-  assert.deepEqual(view.warnings, []);
+  assert.deepEqual(rulesWarnings(view), []);
   near(assert, view.week.budgetTotal, view.week.expenditure, 1e-6);
   const back = P.setDayType(ctx, two, 2, 'repos', { seed: 2 });
   view = P.viewPlan(ctx, back);
   assert.equal(view.days.filter((d) => d.fixed).length, 1);
-  assert.deepEqual(view.warnings, []);
+  assert.deepEqual(rulesWarnings(view), []);
 });
 
 test('setDayType : jamais d\'autre jour modifié ; vers un jour ordinaire le minimum de légumineuses est tenu, vers un cheat meal seul l\'avertissement signale un manque', async () => {
@@ -159,10 +159,9 @@ test('regenerateDay : le jour tiré reçoit directement la légumineuse qui manq
   const isLeg = (id) => P.isLegume(ctx.mealIdx.get(id), w.config);
   // retire les légumineuses d'un jour (repas remplacés par des repas sans légumineuse du même créneau) ; faux si impossible
   const strip = (copy, i) => {
-    const accepted = P.contextsFor(w.config, P.dayTypeOf(w.config, copy.days[i].dayType));
     copy.days[i].meals = copy.days[i].meals.map(([slot, id]) => {
       if (!isLeg(id)) return [slot, id];
-      const swap = ctx.meals.find((m) => m.category === slot && !m.cheat && !P.isLegume(m, w.config) && m.contexts.some((c) => accepted.includes(c)));
+      const swap = ctx.meals.find((m) => m.category === slot && !m.cheat && !P.isLegume(m, w.config));
       return swap ? [slot, swap.id] : [slot, id];
     });
     return !copy.days[i].meals.some(([, id]) => isLeg(id));
@@ -193,10 +192,10 @@ test('toute combinaison de types de journée donne un planning lisible : règles
     const plan = P.generateWeek(ctx, { seed: n + 1, dayTypes });
     const view = P.viewPlan(ctx, plan);
     assert.deepEqual(plan.days.map((d) => d.dayType), dayTypes);
-    for (const wn of view.warnings) assert.ok(['repeat-cap', 'variety', 'context', 'empty-slot', 'legume', 'salmon', 'kcal-gap', 'floor'].includes(wn.code), `${dayTypes} : ${wn.code}`);
+    for (const wn of view.warnings) assert.ok(['repeat-cap', 'variety', 'empty-slot', 'legume', 'salmon', 'kcal-gap', 'floor', 'macro-week'].includes(wn.code), `${dayTypes} : ${wn.code}`);
     // les règles qui ne se relâchent jamais
     const all = view.days.flatMap((d) => d.items.map((it) => it.meal));
     assert.ok(all.filter((m) => P.isOffal(m, w.config)).length <= 1, 'abats');
-    for (const d of view.days) for (const it of d.items) if (P.hasMilkCocoa(it.meal, w.config)) assert.ok(['moyenne', 'longue'].includes(d.dayType.outing));
+    for (const d of view.days) for (const it of d.items) if (P.hasMilkCocoa(it.meal, w.config)) assert.ok(P.milkCocoaAllowed(ctx, d.dayType), `${d.label} : lait + cacao seulement dès milkCocoa.fromActive kcal actives`);
   }
 });

@@ -72,7 +72,7 @@ test('liste de courses : outOfSeason hors fenêtre, false dans la fenêtre et sa
   const fict = { id: 'perso-fraise', name: 'Fraise fictive', type: 'Fruits', state: 'tel quel', unit: 'g', per100: { kcal: 35, protein: 1, carbs: 7, fat: 0.3, fiber: 2 }, estimated: false, season: 'ete', months: [5, 6, 7] };
   const free = { id: 'perso-libre', name: 'Aliment libre fictif', type: 'Fruits', state: 'tel quel', unit: 'g', per100: { kcal: 50, protein: 1, carbs: 10, fat: 0.3, fiber: 1 }, estimated: false };
   const w = await world({ perso: [fict, free] });
-  const meal = C.resolveMeal({ id: 'perso-m', name: 'Mon repas fictif', category: 'Collation', contexts: ['Jour de repos'], tags: [], time: 5, items: [['perso-fraise', 120], ['perso-libre', 80]], internal: [], prep: 'p', variant: 'v', origin: 'perso' }, w.ctx);
+  const meal = C.resolveMeal({ id: 'perso-m', name: 'Mon repas fictif', category: 'Collation', tags: [], time: 5, items: [['perso-fraise', 120], ['perso-libre', 80]], internal: [], prep: 'p', variant: 'v', origin: 'perso' }, w.ctx);
   assert.deepEqual(meal.seasonMonths, [5, 6, 7]);
   const days = [{ factor: 1, items: [{ slot: 'Collation', id: meal.id, meal }] }];
   const entry = (shopping, id) => shopping.groups.flatMap((g) => g.items).find((e) => e.id === id);

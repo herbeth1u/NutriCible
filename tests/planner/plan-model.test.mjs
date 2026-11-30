@@ -23,14 +23,13 @@ test('sanitizePlan : relecture sûre d\'un planning enregistré', async () => {
   assert.deepEqual(dirty, { v: 1, seed: 0, month: null, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 0, adjust: 1, meals: [['Dîner', 'a'], ['Déjeuner', 'd']], removed: [] }] });
 });
 
-test('semaine type et référence : types de journée de days.json, kcal de la journée type', async () => {
+test('semaine type : types de journée de days.json (plus de kcal de référence, le Planificateur lit les calories actives)', async () => {
   const w = await world();
   const wt = P.weekTypes(w.days.week, w.days.days);
   assert.deepEqual(wt.map((x) => x.label), ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']);
   assert.equal(wt[2].dayType, 'cheat');
-  const ref = P.referenceKcal(w.days.days, w.mealIdx);
-  assert.deepEqual(Object.keys(ref).sort(), [...new Set(w.days.days.map((d) => d.dayType))].sort());
-  assert.ok(ref.cheat > 2900 && ref.cheat < 3100);
+  assert.equal(P.referenceKcal, undefined, 'la journée type ne sert plus de référence de kcal');
+  assert.equal(plannerCtx(w).reference, undefined);
 });
 
 test('semaine type personnalisée : le planificateur l\'utilise pour une nouvelle génération, un planning existant ne change pas', async () => {
