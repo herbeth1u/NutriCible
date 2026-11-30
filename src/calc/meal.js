@@ -56,7 +56,7 @@ export function resolveMeal(def, ctx) {
   const mainFoods = [...new Set(lines.filter((l) => l.kind === 'food' && l.food).map((l) => l.food.name))];
   return {
     id: def.id, name: def.name, category, origin: def.origin ?? 'recueil',
-    contexts: def.contexts ?? [], manualTags: manual, time: def.time ?? null,
+    manualTags: manual, time: def.time ?? null,
     prep: def.prep ?? '', variant: def.variant ?? '', notes: def.notes ?? '', cheat: def.cheat ?? null,
     lines, totals, incomplete, seasons, seasonMonths, mainFoods,
     density: densityOf(totals.kcal, category, config),

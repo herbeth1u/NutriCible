@@ -6,7 +6,7 @@ import { normalize, roundDisplay } from './format.js';
 
 // ---------------------------------------------------------------- recherche, filtres, tri
 export const defaultFilters = () => ({
-  q: '', categories: [], contexts: [], foods: [], foodTypes: [], densities: [], tags: [], origins: [],
+  q: '', categories: [], foods: [], foodTypes: [], densities: [], tags: [], origins: [],
   kcalMin: null, kcalMax: null, proteinMin: null, carbsMin: null, carbsMax: null, fiberMin: null, fiberMax: null, timeMax: null,
   sort: 'name', dir: 1,
 });
@@ -22,7 +22,6 @@ export function filterMeals(meals, f) {
       if (!words.every((w) => hay.includes(w))) return false;
     }
     if (f.categories.length && !f.categories.includes(m.category)) return false;
-    if (f.contexts.length && !m.contexts.some((c) => f.contexts.includes(c))) return false;
     if (f.foods.length && !m.lines.some((l) => l.kind === 'food' && f.foods.includes(l.id))) return false;
     if (f.foodTypes.length && !m.lines.some((l) => l.kind === 'food' && l.food && f.foodTypes.includes(l.food.type))) return false;
     if (f.densities.length && !f.densities.includes(m.density.id)) return false;
