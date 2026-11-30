@@ -24,9 +24,9 @@ export default {
         <ul class="used"><li v-for="n in res.excluded" :key="n">{{ n }}</li></ul>
       </div>
       <div class="help">
-        <p><b>Première fois :</b> dans Notion, Importer → CSV, puis vérifier les types de colonnes (Nom : titre ; Origine, Catégorie, Densité : sélection ; Contextes, Aliments principaux, Tags : sélection multiple ; Kcal, macros, Temps : nombre ; Ingrédients, Préparation : texte).</p>
+        <p><b>Première fois :</b> dans Notion, Importer → CSV, puis vérifier les types de colonnes (Nom : titre ; Origine, Catégorie, Densité : sélection ; Aliments principaux, Tags : sélection multiple ; Kcal, macros, Temps : nombre ; Ingrédients, Préparation : texte).</p>
         <p><b>Mises à jour :</b> importer à nouveau le CSV dans la base existante, via l'option « Merge with CSV » du menu de la base : la fusion s'appuie sur la colonne Nom.</p>
-        <p class="muted small">Les noms de colonnes et les valeurs de catégories, contextes et tags restent identiques d'un export à l'autre, sinon Notion crée des doublons.</p>
+        <p class="muted small">Les noms de colonnes et les valeurs de catégories et tags restent identiques d'un export à l'autre, sinon Notion crée des doublons.</p>
       </div>
       <template #footer>
         <button type="button" class="btn" @click="$emit('close')">Fermer</button>
