@@ -1,20 +1,6 @@
 {
   "schemaVersion": 1,
   "categories": ["Petit-déjeuner", "Déjeuner", "Dîner", "Collation", "Récupération", "Pendant l'effort", "Repas plaisir"],
-  "contexts": [
-    "Jour de repos",
-    "Sortie courte",
-    "Sortie moyenne",
-    "Sortie longue",
-    "Jour de récupération",
-    "Veille de sortie longue",
-    "Petit-déjeuner de sortie longue",
-    "Post-effort",
-    "Repas plaisir",
-    "Journée cheat meal",
-    "Veille de repas plaisir",
-    "Lendemain de repas plaisir"
-  ],
   "manualTags": ["Froid", "Chaud", "Sans cuisson", "À emporter", "Plaisir", "Abats", "Blender"],
   "foodTypes": [
     "Légumes",
@@ -39,15 +25,15 @@
     { "id": "longue", "label": "Sortie longue", "minKcal": 1500, "maxKcal": null }
   ],
   "dayTypes": [
-    { "id": "repos", "label": "Jour de repos", "context": "Jour de repos", "outing": null, "kcalFactor": 1, "fatPerKg": 1.1 },
-    { "id": "courte", "label": "Jour de sortie courte", "context": "Sortie courte", "outing": "courte", "kcalFactor": 1, "fatPerKg": 1.0 },
-    { "id": "moyenne", "label": "Jour de sortie moyenne", "context": "Sortie moyenne", "outing": "moyenne", "kcalFactor": 1, "fatPerKg": 1.0 },
-    { "id": "longue", "label": "Jour de sortie longue", "context": "Sortie longue", "outing": "longue", "kcalFactor": 1, "fatPerKg": 1.0 },
-    { "id": "dimanche", "label": "Jour de récupération", "context": "Jour de récupération", "outing": null, "kcalFactor": 1, "fatPerKg": 1.1 },
-    { "id": "veille-longue", "label": "Veille de sortie longue", "context": "Veille de sortie longue", "outing": null, "kcalFactor": 1.1, "fatPerKg": 0.8 },
-    { "id": "cheat", "label": "Journée cheat meal", "context": "Journée cheat meal", "outing": "courte", "kcalFactor": 1, "fatPerKg": 1.0 },
-    { "id": "veille-plaisir", "label": "Veille de repas plaisir", "context": "Veille de repas plaisir", "outing": "courte", "kcalFactor": 0.92, "fatPerKg": 0.9 },
-    { "id": "lendemain-plaisir", "label": "Lendemain de repas plaisir", "context": "Lendemain de repas plaisir", "outing": "courte", "kcalFactor": 0.92, "fatPerKg": 0.9 }
+    { "id": "repos", "label": "Jour de repos", "outing": null, "kcalFactor": 1, "fatPerKg": 1.1 },
+    { "id": "courte", "label": "Jour de sortie courte", "outing": "courte", "kcalFactor": 1, "fatPerKg": 1.0 },
+    { "id": "moyenne", "label": "Jour de sortie moyenne", "outing": "moyenne", "kcalFactor": 1, "fatPerKg": 1.0 },
+    { "id": "longue", "label": "Jour de sortie longue", "outing": "longue", "kcalFactor": 1, "fatPerKg": 1.0 },
+    { "id": "dimanche", "label": "Jour de récupération", "outing": null, "kcalFactor": 1, "fatPerKg": 1.1 },
+    { "id": "veille-longue", "label": "Veille de sortie longue", "outing": null, "kcalFactor": 1.1, "fatPerKg": 0.8 },
+    { "id": "cheat", "label": "Journée cheat meal", "outing": "courte", "kcalFactor": 1, "fatPerKg": 1.0 },
+    { "id": "veille-plaisir", "label": "Veille de repas plaisir", "outing": "courte", "kcalFactor": 0.92, "fatPerKg": 0.9 },
+    { "id": "lendemain-plaisir", "label": "Lendemain de repas plaisir", "outing": "courte", "kcalFactor": 0.92, "fatPerKg": 0.9 }
   ],
   "calc": {
     "activityFactor": 1.2,
@@ -84,33 +70,22 @@
   "portionFactors": [0.75, 1, 1.25],
   "condiments": ["Jus de citron", "Sel", "Poivre", "Moutarde à l'ancienne", "Paprika", "Curry", "Curcuma", "Cannelle"],
   "planner": {
-    "slots": {
-      "rest": ["Petit-déjeuner", "Déjeuner", "Collation", "Dîner"],
-      "outing": ["Petit-déjeuner", "Déjeuner", "Collation", "Pendant l'effort", "Récupération", "Dîner"],
-      "longue": ["Petit-déjeuner", "Pendant l'effort", "Récupération", "Déjeuner", "Collation", "Dîner"],
-      "cheat": ["Repas plaisir"]
-    },
-    "contexts": {
-      "repos": ["Jour de repos", "Jour de récupération"],
-      "courte": ["Sortie courte", "Sortie moyenne", "Jour de repos"],
-      "moyenne": ["Sortie moyenne", "Sortie courte"],
-      "longue": ["Petit-déjeuner de sortie longue", "Sortie longue", "Sortie moyenne", "Sortie courte"],
-      "dimanche": ["Jour de récupération", "Jour de repos"],
-      "veille-longue": ["Veille de sortie longue", "Sortie moyenne", "Jour de récupération"],
-      "cheat": ["Journée cheat meal"],
-      "veille-plaisir": ["Veille de repas plaisir", "Sortie courte", "Sortie moyenne"],
-      "lendemain-plaisir": ["Lendemain de repas plaisir", "Sortie courte", "Sortie moyenne", "Jour de récupération"]
-    },
     "fixedDayTypes": ["cheat"],
-    "optional": { "Collation": "all", "Récupération": ["courte"], "Pendant l'effort": ["courte"] },
-    "optionalLast": { "tol": 0.15, "priority": ["Collation", "Récupération", "Pendant l'effort"] },
+    "fallbackRestKcal": 2000,
+    "activity": {
+      "effort": { "optionalFrom": 200, "requiredFrom": 750, "share": 0.6, "candidates": 3 },
+      "recovery": { "carbShare": 0.1, "minCarbs": 20, "minProteinPerKg": 0.25, "tweak": { "min": 0.6, "max": 1.5 } },
+      "longFrom": 1000,
+      "bigMealMinKcal": 700
+    },
+    "optionalLast": { "tol": 0.15, "priority": ["Collation", "Pendant l'effort"] },
     "rules": {
       "legumeType": "Légumineuses",
       "minLegumeMeals": 4,
       "salmonFoods": ["saumon"],
       "offalTag": "Abats",
       "maxOffalPerWeek": 1,
-      "milkCocoa": { "milk": ["lait-demi-ecreme", "lait-ecreme"], "cocoa": ["cacao-sucre"], "outings": ["moyenne", "longue"] }
+      "milkCocoa": { "milk": ["lait-demi-ecreme", "lait-ecreme"], "cocoa": ["cacao-sucre"], "fromActive": 750 }
     },
     "variety": {
       "maxPerMeal": 2,
@@ -125,14 +100,14 @@
     "swap": { "limit": 8, "searchLimit": 24, "weights": { "kcal": 1, "protein": 1, "carbs": 1 } },
     "gapWarning": 0.08,
     "balanceTolerance": 0.02,
-    "score": { "protein": 0.5, "fiber": 0.25 },
+    "score": { "protein": 0.5, "proteinLong": 0.75, "fiber": 0.25 },
     "tune": {
       "enabled": true,
       "maxTweaks": 5,
       "maxIterations": 120,
       "bounds": { "min": 0.5, "max": 2 },
       "major": { "min": 0.7, "max": 1.3 },
-      "excludeCategories": ["Pendant l'effort", "Récupération", "Repas plaisir"],
+      "excludeCategories": ["Pendant l'effort", "Repas plaisir"],
       "weights": { "kcal": 3, "protein": 10, "carbs": 1, "fat": 1, "fiber": 1, "reg": 0.1 },
       "types": {
         "Viandes et poissons": { "min": 0.6, "max": 1.35, "step": 10 },
