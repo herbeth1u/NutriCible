@@ -1,5 +1,5 @@
 // src/planner/variety.js — budget de répétitions de la semaine (part minimale de repas distincts).
-// Entrées : `config` et le type de journée de chaque jour du planning.
+// Entrées : `ctx` (config, cibles) et le type de journée de chaque jour du planning.
 // Sorties : varietyBudget (public) ; mandatorySlotCount, repeatsAllowed (internes au dossier).
 
 import { dayTypeOf, isFixedType, optionalSlots, slotsFor } from './rules.js';
@@ -11,17 +11,17 @@ import { dayTypeOf, isFixedType, optionalSlots, slotsFor } from './rules.js';
  * quand tous le sont (sinon le plancher ne vaudrait que pour une semaine complète).
  * `dayTypeIds` : le type de journée de chaque jour du planning.
  */
-export function varietyBudget(config, dayTypeIds) {
-  return repeatsAllowed(config, mandatorySlotCount(config, dayTypeIds));
+export function varietyBudget(ctx, dayTypeIds) {
+  return repeatsAllowed(ctx.config, mandatorySlotCount(ctx, dayTypeIds));
 }
 
 /** Créneaux obligatoires des jours ordinaires d'une semaine (jours fixes et créneaux optionnels exclus). */
-export function mandatorySlotCount(config, dayTypeIds) {
+export function mandatorySlotCount(ctx, dayTypeIds) {
   return dayTypeIds.reduce((n, id) => {
-    const dt = dayTypeOf(config, id);
-    if (!dt || isFixedType(config, id)) return n;
-    const optional = optionalSlots(config, dt);
-    return n + slotsFor(config, dt).filter((s) => !optional.includes(s)).length;
+    const dt = dayTypeOf(ctx.config, id);
+    if (!dt || isFixedType(ctx.config, id)) return n;
+    const optional = optionalSlots(ctx, dt);
+    return n + slotsFor(ctx, dt).filter((s) => !optional.includes(s)).length;
   }, 0);
 }
 

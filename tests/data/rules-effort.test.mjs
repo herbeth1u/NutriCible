@@ -1,17 +1,31 @@
 // tests/data/rules-effort.test.mjs : règles alimentaires autour de l'effort : petits-déjeuners de sortie longue, glucides pendant l'effort, vocabulaire des sorties.
-// Déplacé tel quel de tests/data.test.mjs (lot 6) : aucun titre ni aucune assertion ne change.
+// Déplacé de tests/data.test.mjs (lot 6) ; lot 2 : le petit-déjeuner d'un jour long se choisit par le tag « OK avant effort », plus par un contexte.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { world } from '../helpers.mjs';
+import * as P from '../../src/planner.js';
+import { plannerCtx, world } from '../helpers.mjs';
 
-test('règle : petits-déjeuners avant sortie longue digestes (peu de fibres)', async () => {
+test('règle : petits-déjeuners de jour long digestes (tag « OK avant effort », peu de fibres)', async () => {
   const w = await world();
-  const pdl = w.meals.filter((m) => m.contexts.includes('Petit-déjeuner de sortie longue'));
+  const label = w.config.autoTags.okBeforeEffort.label;
+  const pdl = w.meals.filter((m) => m.category === 'Petit-déjeuner' && m.autoTags.includes(label));
   assert.ok(pdl.length >= 5);
   for (const m of pdl) {
-    assert.ok(m.totals.fiber <= 6, `${m.id} : ${m.totals.fiber.toFixed(1)} g de fibres`);
-    assert.ok(m.tags.includes('OK avant effort'), m.id);
+    assert.ok(m.totals.fiber <= w.config.autoTags.okBeforeEffort.maxFiber, `${m.id} : ${m.totals.fiber.toFixed(1)} g de fibres`);
     assert.ok(!m.lines.some((l) => ['all-bran', 'muesli-fruits-rouges', 'muesli-chocolat', 'muesli-fruits-secs'].includes(l.id)), m.id);
+  }
+});
+
+test('règle : un jour long ne tire que des petits-déjeuners « OK avant effort » (a ≥ longFrom)', async () => {
+  const w = await world();
+  const label = w.config.autoTags.okBeforeEffort.label;
+  const ctx = plannerCtx(w);
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const plan = P.generateWeek(ctx, { seed }); // semaine type : une sortie longue (1 500) et une moyenne (1 125), toutes deux au-dessus de longFrom
+    for (const d of plan.days.filter((x) => ['longue', 'moyenne'].includes(x.dayType))) {
+      const [, id] = d.meals.find(([slot]) => slot === 'Petit-déjeuner');
+      assert.ok(w.mealIdx.get(id).autoTags.includes(label), `graine ${seed}, ${d.dayType} : ${id}`);
+    }
   }
 });
 

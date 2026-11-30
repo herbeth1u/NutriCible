@@ -1,8 +1,9 @@
 // tests/data/validation.test.mjs : règles de validate-data sur les données du projet : valides, et doublons, références cassées, totaux stockés, champs inconnus.
-// Déplacé tel quel de tests/data.test.mjs (lot 6) : aucun titre ni aucune assertion ne change.
+// Déplacé de tests/data.test.mjs (lot 6) ; lot 2 : un champ supprimé des repas (REMOVED_MEAL_KEYS) est refusé.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateData } from '../../scripts/validate-data.mjs';
+import { REMOVED_MEAL_KEYS } from '../../scripts/validate/values.js';
 import { world } from '../helpers.mjs';
 
 const clone = (x) => structuredClone(x);
@@ -26,8 +27,10 @@ test('validation : détecte doublons, références cassées, totaux stockés et 
   assert.ok(has(d, /total stocké interdit/));
   d = base(); d.meals.meals[0].category = 'Brunch';
   assert.ok(has(d, /catégorie/));
-  d = base(); d.meals.meals[0].contexts = ['Jour de fête'];
-  assert.ok(has(d, /contexte/));
+  for (const key of REMOVED_MEAL_KEYS) {
+    d = base(); d.meals.meals[0][key] = ['Jour de fête'];
+    assert.ok(has(d, new RegExp(`champ « ${key} » supprimé`)), `champ supprimé « ${key} » refusé`);
+  }
   d = base(); d.days.days[0].items.push(['repas-fantome', 1]);
   assert.ok(has(d, /repas-fantome/));
   d = base(); d.days.days[1].dayType = d.days.days[0].dayType;

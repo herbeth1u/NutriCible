@@ -31,7 +31,7 @@ test('règles : règles dures, variété, légumineuses et avertissements de rè
       const plan = P.generateWeek(on, { seed });
       const a = P.viewPlan(on, plan);
       const b = P.viewPlan(off, stripTweaks(plan));
-      const rules = (v) => v.warnings.filter((x) => x.code !== 'kcal-gap').map((x) => `${x.day}|${x.code}|${x.level}`).sort();
+      const rules = (v) => v.warnings.filter((x) => !['kcal-gap', 'macro-week'].includes(x.code)).map((x) => `${x.day}|${x.code}|${x.level}`).sort();
       assert.deepEqual(rules(a), rules(b), `${name}, ${seed}`);
       assert.deepEqual(a.week.legumes, b.week.legumes);
       a.days.forEach((d, i) => assert.deepEqual(d.items.map((it) => [it.slot, it.id]), b.days[i].items.map((it) => [it.slot, it.id])));

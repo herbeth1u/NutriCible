@@ -23,7 +23,7 @@ const withPlanner = (ctx, patch) => ({ ...ctx, config: { ...ctx.config, planner:
 
 test('règles dures et variété : aucun avertissement, au moins 70 % de repas distincts, plafond par repas (tous profils)', async () => {
   const w = await world();
-  const forbidden = ['legume', 'salmon', 'offal', 'milk-cocoa', 'context', 'category', 'variety', 'empty-slot', 'missing-meal', 'incomplete'];
+  const forbidden = ['legume', 'salmon', 'offal', 'milk-cocoa', 'category', 'variety', 'empty-slot', 'missing-meal', 'incomplete'];
   const { maxPerMeal, minDistinctShare } = w.config.planner.variety;
   let omitted = 0;
   for (const [name, profile] of Object.entries(PROFILES)) {
@@ -34,11 +34,11 @@ test('règles dures et variété : aucun avertissement, au moins 70 % de repas d
       assert.deepEqual(view.warnings.filter((x) => forbidden.includes(x.code)).map((x) => x.code), [], `${name}, graine ${seed}`);
       const regular = plan.days.filter((d) => !P.isFixedType(w.config, d.dayType)).flatMap((d) => d.meals.map(([, id]) => id));
       assert.ok(new Set(regular).size / regular.length >= minDistinctShare - 1e-9, `${name}, graine ${seed} : ${new Set(regular).size} repas distincts sur ${regular.length}`);
-      assert.ok(regular.length - new Set(regular).size <= P.varietyBudget(w.config, plan.days.map((d) => d.dayType)), `${name}, graine ${seed} : budget de répétitions dépassé`);
+      assert.ok(regular.length - new Set(regular).size <= P.varietyBudget(ctx, plan.days.map((d) => d.dayType)), `${name}, graine ${seed} : budget de répétitions dépassé`);
       const counts = new Map();
       for (const id of regular) counts.set(id, (counts.get(id) ?? 0) + 1);
       assert.ok([...counts.values()].every((n) => n <= maxPerMeal), `${name}, graine ${seed} : plafond par repas`);
-      omitted += plan.days.reduce((n, d) => n + P.slotsFor(w.config, P.dayTypeOf(w.config, d.dayType)).length - d.meals.length, 0);
+      omitted += plan.days.reduce((n, d) => n + P.slotsFor(ctx, P.dayTypeOf(w.config, d.dayType)).length - d.meals.length, 0);
     }
   }
   assert.ok(omitted > 0, 'au moins un créneau optionnel est omis sur l\'échantillon');
@@ -53,7 +53,7 @@ test('empty-slot : un créneau obligatoire vide est signalé, un créneau option
   const without = (slot) => ({ ...plan, days: plan.days.map((d, i) => (i === index ? { ...d, meals: d.meals.filter(([s]) => s !== slot) } : d)) });
   const emptyOf = (p) => P.viewPlan(ctx, p).warnings.filter((x) => x.code === 'empty-slot' && x.day === day.label);
   assert.equal(emptyOf(without(COLLATION)).length, 0, 'collation absente : rien à signaler');
-  assert.equal(emptyOf(without(RECUP)).length, 0, 'récupération absente un jour de sortie courte : rien à signaler');
+  assert.equal(emptyOf(without(EFFORT)).length, 0, 'effort absent un jour de sortie courte (375 kcal actives, sous requiredFrom) : rien à signaler');
   const dej = emptyOf(without('Déjeuner'));
   assert.equal(dej.length, 1);
   assert.match(dej[0].text, /Déjeuner/);
@@ -70,7 +70,7 @@ test('un planning ancien (tous les créneaux présents) se relit et se recalcule
     const old = withPlanner(ctx, { optional: undefined, optionalLast: undefined }); // génération d'avant : créneaux fixes
     for (const seed of SEEDS.slice(0, 10)) {
       const plan = JSON.parse(JSON.stringify(P.generateWeek(old, { seed })));
-      for (const d of plan.days) assert.deepEqual(sorted(slotsOfDay(d)), sorted(P.slotsFor(w.config, P.dayTypeOf(w.config, d.dayType))));
+      for (const d of plan.days) assert.deepEqual(sorted(slotsOfDay(d)), sorted(P.slotsFor(ctx, P.dayTypeOf(w.config, d.dayType))));
       assert.deepEqual(P.sanitizePlan(plan, { dayTypeIds: w.config.dayTypes.map((t) => t.id), adjust: w.config.planner.adjust }), plan, 'relecture identique');
       const a = P.viewPlan(ctx, plan);
       const b = P.viewPlan(old, plan);
@@ -88,7 +88,7 @@ test('regenerateDay, setDayType, remplacement et retrait : un jour sans collatio
   let omittedDay = -1;
   for (let s = 1; s < 40 && omittedDay < 0; s += 1) {
     plan = P.generateWeek(ctx, { seed: s, dayTypes: Array(7).fill('courte') });
-    omittedDay = plan.days.findIndex((d) => d.meals.length < 6);
+    omittedDay = plan.days.findIndex((d) => d.meals.length < 5); // sortie courte : 5 créneaux (collation et effort optionnels)
   }
   assert.ok(omittedDay >= 0, 'un jour avec un créneau omis existe');
   // retrait puis rétablissement : le créneau reprend sa place, aucun avertissement de créneau vide
@@ -112,17 +112,15 @@ test('regenerateDay, setDayType, remplacement et retrait : un jour sans collatio
   assert.ok(view.shopping.groups.length > 0);
 });
 
-test('validation : blocs planner.optional et planner.optionalLast (obligatoires, sorties, priorité, marge)', async () => {
+test('validation : bloc planner.optionalLast (marge, priorité) et seuils de planner.activity', async () => {
   const { loadData } = await import('../../scripts/validate-data.mjs');
   const d0 = await loadData();
-  const run = (mut) => { const d = structuredClone(d0); mut(d.config.planner); return validateData(d).errors.filter((e) => /planner\.optional/.test(e)); };
+  const run = (mut) => { const d = structuredClone(d0); mut(d.config.planner); return validateData(d).errors.filter((e) => /planner\.(optionalLast|activity)/.test(e)); };
   assert.deepEqual(run(() => {}), []);
-  assert.ok(run((p) => { delete p.optional; }).some((e) => /optional : bloc .* manquant/.test(e)));
   assert.ok(run((p) => { delete p.optionalLast; }).some((e) => /optionalLast : bloc .* manquant/.test(e)));
-  assert.ok(run((p) => { p.optional['Créneau inconnu'] = 'all'; }).some((e) => /absent de config\.planner\.slots/.test(e)));
-  assert.ok(run((p) => { p.optional['Collation'] = []; }).some((e) => /« all » ou liste non vide/.test(e)));
-  assert.ok(run((p) => { p.optional['Récupération'] = ['interminable']; }).some((e) => /sortie « interminable » inconnue/.test(e)));
   assert.ok(run((p) => { p.optionalLast.tol = -0.1; }).some((e) => /tol : nombre entre 0 et 1/.test(e)));
   assert.ok(run((p) => { p.optionalLast.priority = [COLLATION]; }).some((e) => /priority/.test(e)), 'priorité incomplète');
-  assert.ok(run((p) => { p.optionalLast.priority = [EFFORT, EFFORT, COLLATION]; }).some((e) => /priority/.test(e)), 'priorité avec doublon');
+  assert.ok(run((p) => { p.optionalLast.priority = [EFFORT, EFFORT]; }).some((e) => /priority/.test(e)), 'priorité avec doublon');
+  assert.ok(run((p) => { p.optionalLast.priority = [COLLATION, RECUP]; }).some((e) => /priority/.test(e)), 'la récupération n\'est jamais optionnelle');
+  assert.ok(run((p) => { delete p.activity; }).some((e) => /activity : bloc .* manquant/.test(e)));
 });

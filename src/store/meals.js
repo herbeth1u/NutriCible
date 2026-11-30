@@ -22,7 +22,7 @@ export function uniqueMealName(base) {
 /** Brouillon de duplication : n'importe quel repas (recueil ou perso) devient un repas perso modifiable. */
 export function duplicateDraft(m) {
   return {
-    id: null, name: uniqueMealName(`${m.name} (copie)`), category: m.category, contexts: [...m.contexts], tags: [...m.manualTags],
+    id: null, name: uniqueMealName(`${m.name} (copie)`), category: m.category, tags: [...m.manualTags],
     time: m.time, notes: m.notes, prep: m.prep, variant: m.variant,
     items: m.lines.filter((l) => l.kind === 'food').map((l) => [l.id, l.qty]),
     internal: m.lines.filter((l) => l.kind === 'internal').map((l) => [l.id, l.qty]),

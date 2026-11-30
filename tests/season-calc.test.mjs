@@ -14,7 +14,7 @@ test('seasonMonths : null sans fenêtre, fenêtre seule, intersection de deux fe
   ];
   const idx = C.buildFoodIndex({ foods, internal: w.internal });
   const ctx = { foodIdx: idx, internalIdx: w.internalIdx, config: w.config };
-  const m = (items) => C.resolveMeal({ id: 'm', name: 'M', category: 'Déjeuner', contexts: [], items }, ctx);
+  const m = (items) => C.resolveMeal({ id: 'm', name: 'M', category: 'Déjeuner', items }, ctx);
   assert.equal(m([['f-libre', 100]]).seasonMonths, null);
   assert.deepEqual(m([['f-libre', 100], ['f-ete', 100]]).seasonMonths, [5, 6, 7, 8]);
   assert.deepEqual(m([['f-ete', 100], ['f-fin', 100]]).seasonMonths, [7, 8]);
@@ -26,7 +26,7 @@ test('seasonMonths : une retouche months remplace la fenêtre du recueil, months
   const foods = [{ id: 'f-ete', name: 'Été', type: 'Autres', season: 'ete', months: [5, 6, 7, 8], per100: { kcal: 100, protein: 1, carbs: 1, fat: 1, fiber: 1 } }];
   const resolve = (edits) => {
     const idx = C.buildFoodIndex({ foods, internal: w.internal, edits });
-    return C.resolveMeal({ id: 'm', name: 'M', category: 'Déjeuner', contexts: [], items: [['f-ete', 100]] }, { foodIdx: idx, internalIdx: w.internalIdx, config: w.config });
+    return C.resolveMeal({ id: 'm', name: 'M', category: 'Déjeuner', items: [['f-ete', 100]] }, { foodIdx: idx, internalIdx: w.internalIdx, config: w.config });
   };
   assert.deepEqual(resolve({}).seasonMonths, [5, 6, 7, 8]);
   assert.deepEqual(resolve({ 'f-ete': { months: [3, 4] } }).seasonMonths, [3, 4]);

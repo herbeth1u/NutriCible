@@ -5,7 +5,7 @@
 import { computed, ref } from '../vue.js';
 import * as C from '../calc.js';
 import { effectiveFactor } from '../day.js';
-import { referenceKcal, viewPlan, weekTypes } from '../planner.js';
+import { viewPlan, weekTypes } from '../planner.js';
 import { effectiveMonth, MONTH_NAMES, monthOfDate } from '../season.js';
 import { tweakedMeal, tweakLimits } from '../tweaks.js';
 import { effectiveWeek, normalizeUserWeek } from '../week.js';
@@ -52,10 +52,10 @@ export const refreshClockMonth = (date = new Date()) => { clockMonth.value = mon
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshClockMonth(); });
 /** Mois de référence : le mois forcé s'il existe, sinon celui de l'horloge (entier 1–12). */
 export const monthSelected = computed(() => effectiveMonth(state.ui.month, clockMonth.value));
-/** Contexte du planificateur : repas résolus, config, cibles (null sans profil), semaine type, kcal de référence des journées types, mois de référence. */
+/** Contexte du planificateur : repas résolus, config, cibles (null sans profil), semaine type, mois de référence. */
 export const plannerCtx = computed(() => ({
   meals: meals.value, mealIdx: mealIdx.value, config: config.value, targets: targets.value,
-  week: weekTypes(week.value, state.base.days), reference: referenceKcal(state.base.days, mealIdx.value), month: monthSelected.value,
+  week: weekTypes(week.value, state.base.days), month: monthSelected.value,
 }));
 /** Planning lu : jours, budgets, facteurs, bilan, avertissements, liste de courses (tout est recalculé, rien n'est stocké). */
 export const planView = computed(() => (state.plan && config.value ? viewPlan(plannerCtx.value, state.plan) : null));

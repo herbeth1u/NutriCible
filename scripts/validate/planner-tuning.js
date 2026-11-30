@@ -29,6 +29,7 @@ export function checkPlannerTuning(config, { cats, ftypes, foodList, mealList },
   }
   for (const k of ['gapWarning', 'balanceTolerance']) if (!isNum(pl[k]) || pl[k] <= 0) err(`config.planner.${k} : nombre positif attendu`);
   for (const k of ['protein', 'fiber']) if (!isNum(pl.score?.[k]) || pl.score[k] < 0) err(`config.planner.score.${k} : nombre positif ou nul attendu`);
+  if (pl.score && 'proteinLong' in pl.score && (!isNum(pl.score.proteinLong) || pl.score.proteinLong < 0)) err('config.planner.score.proteinLong : nombre positif ou nul attendu (poids des protéines les jours longs)');
   // retouche des quantités (après le tirage) : plafond de lignes, bornes, seuils bleu/jaune, catégories exclues, poids du coût et règles par type d'aliment
   const tn = pl.tune;
   if (!isObj(tn)) err('config.planner.tune : bloc { enabled, maxTweaks, maxIterations, bounds, major, excludeCategories, weights, types } manquant');

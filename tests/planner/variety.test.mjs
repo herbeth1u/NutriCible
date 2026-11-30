@@ -33,20 +33,23 @@ const shoppingLines = (view) => view.shopping.groups.reduce((n, g) => n + g.item
 test('variété : budget de répétitions = floor((1 − part distincte minimale) × créneaux obligatoires de la semaine hors jour fixe)', async () => {
   const w = await world();
   const types = (week) => week.map((x) => x.dayType);
-  const slots = (config, ids) => ids.reduce((n, id) => {
-    if (P.isFixedType(config, id)) return n;
-    const dt = P.dayTypeOf(config, id);
-    return n + P.slotsFor(config, dt).length - P.optionalSlots(config, dt).length; // les créneaux optionnels ne comptent pas
+  const slots = (ctx, ids) => ids.reduce((n, id) => {
+    if (P.isFixedType(ctx.config, id)) return n;
+    const dt = P.dayTypeOf(ctx.config, id);
+    return n + P.slotsFor(ctx, dt).length - P.optionalSlots(ctx, dt).length; // les créneaux optionnels ne comptent pas
   }, 0);
-  const ids = types(plannerCtx(w).week);
-  const n = slots(w.config, ids);
-  assert.equal(P.varietyBudget(w.config, ids), Math.floor(0.3 * n + 1e-9));
-  assert.equal(P.varietyBudget(w.config, ['cheat']), 0, 'un jour fixe ne compte pas');
-  assert.equal(P.varietyBudget(w.config, []), 0);
+  const base = plannerCtx(w);
+  const ids = types(base.week);
+  const n = slots(base, ids);
+  assert.equal(P.varietyBudget(base, ids), Math.floor(0.3 * n + 1e-9));
+  assert.equal(P.varietyBudget(base, ['cheat']), 0, 'un jour fixe ne compte pas');
+  assert.equal(P.varietyBudget(base, []), 0);
   // pas d'erreur d'arrondi : (1 − 0,8) × 10 créneaux = 2 répétitions
-  const cfg = withVariety(w, { minDistinctShare: 0.8 }).config;
-  assert.equal(P.varietyBudget(cfg, ['dimanche', 'dimanche', 'dimanche']), Math.floor(0.2 * slots(cfg, ['dimanche', 'dimanche', 'dimanche']) + 1e-9));
-  assert.equal(P.varietyBudget(withVariety(w, { minDistinctShare: 1 }).config, ids), 0);
+  const c8 = plannerCtx(withVariety(w, { minDistinctShare: 0.8 }));
+  assert.equal(P.varietyBudget(c8, ['dimanche', 'dimanche', 'dimanche']), Math.floor(0.2 * slots(c8, ['dimanche', 'dimanche', 'dimanche']) + 1e-9));
+  assert.equal(P.varietyBudget(plannerCtx(withVariety(w, { minDistinctShare: 1 })), ids), 0);
+  // un jour long (a ≥ longFrom) a le même nombre de créneaux obligatoires que la sortie longue : le budget ne dépend que des calories actives
+  assert.equal(slots(base, ['longue']), slots(base, ['moyenne']));
 });
 
 test('variété : plafond par repas, jamais deux fois le même jour, plancher de repas distincts, pour tous les profils fictifs', async () => {
@@ -59,7 +62,7 @@ test('variété : plafond par repas, jamais deux fois le même jour, plancher de
       const plan = P.generateWeek(ctx, { seed });
       assertVariety(plan, w.config, `${name}, graine ${seed}`);
       const regular = plan.days.filter((d) => !P.isFixedType(w.config, d.dayType)).flatMap((d) => d.meals.map(([, id]) => id));
-      assert.ok(regular.length - new Set(regular).size <= P.varietyBudget(w.config, plan.days.map((d) => d.dayType)), `${name}, graine ${seed} : budget de répétitions dépassé`);
+      assert.ok(regular.length - new Set(regular).size <= P.varietyBudget(ctx, plan.days.map((d) => d.dayType)), `${name}, graine ${seed} : budget de répétitions dépassé`);
       if (regular.length > new Set(regular).size) withRepeat += 1;
       weeks += 1;
     }

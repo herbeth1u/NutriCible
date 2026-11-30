@@ -24,7 +24,7 @@ function weekWithOffal(w, ctx) {
   throw new Error('aucune semaine avec un repas d\'abats sur 300 graines');
 }
 
-test('swapIssues : les bonnes pastilles (déjà dans la semaine, autre catégorie, contexte, lait + cacao, abats)', async () => {
+test('swapIssues : les bonnes pastilles (déjà dans la semaine, autre catégorie, lait + cacao, abats)', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
   const { plan, id: rognons } = weekWithOffal(w, ctx);
@@ -36,19 +36,23 @@ test('swapIssues : les bonnes pastilles (déjà dans la semaine, autre catégori
     { code: 'offal', label: '2e repas d\'abats', level: 'warn' },
   ]);
   // un déjeuner à la place d'un dîner : autre catégorie
-  const dej = w.meals.find((m) => m.category === 'Déjeuner' && !plan.days.some((d) => d.meals.some(([, id]) => id === m.id)) && m.contexts.some((c) => P.contextsFor(w.config, P.dayTypeOf(w.config, 'veille-plaisir')).includes(c)));
+  const dej = w.meals.find((m) => m.category === 'Déjeuner' && !plan.days.some((d) => d.meals.some(([, id]) => id === m.id)) );
   assert.deepEqual(P.swapIssues(ctx, plan, 1, mardiDinner, dej), [{ code: 'category', label: 'autre catégorie', level: 'warn' }]);
-  // un repas plaisir (pizza) un jour de cheat meal : sa catégorie convient, pas son contexte
+  // un repas plaisir qui n'est pas un bloc cheat meal (pizza) un jour de cheat meal : seuls les blocs cheat meal sont tirés ce jour-là
   const cheatDay = plan.days.findIndex((d) => P.isFixedType(w.config, d.dayType));
-  assert.deepEqual(codes(P.swapIssues(ctx, plan, cheatDay, 0, meal('pla-pizza-margherita'))), ['context']);
-  // lait + cacao un jour de sortie courte, à la place de la récupération
-  const rec = slotIndex(plan, 0, 'Récupération');
-  for (const m of w.meals.filter((x) => P.hasMilkCocoa(x, w.config))) {
-    const c = codes(P.swapIssues(ctx, plan, 0, rec, m));
+  assert.deepEqual(codes(P.swapIssues(ctx, plan, cheatDay, 0, meal('pla-pizza-margherita'))), ['category']);
+  assert.deepEqual(codes(P.swapIssues(ctx, plan, cheatDay, 0, meal('pla-cheat-buffet'))), []);
+  // lait + cacao sous milkCocoa.fromActive (seuil relevé à 1 400 pour une sortie moyenne de 1 125 kcal actives), à la place de la récupération
+  const strict = { ...ctx, config: { ...w.config, planner: { ...w.config.planner, rules: { ...w.config.planner.rules, milkCocoa: { ...w.config.planner.rules.milkCocoa, fromActive: 1400 } } } } };
+  const moyenne = P.generateWeek(strict, { seed: SEED, dayTypes: Array(7).fill('moyenne') });
+  const rec = slotIndex(moyenne, 0, 'Récupération');
+  for (const m of w.meals.filter((x) => P.hasMilkCocoa(x, w.config) && x.category === 'Récupération')) {
+    const c = codes(P.swapIssues(strict, moyenne, 0, rec, m));
     assert.ok(c.includes('milk-cocoa'), m.name);
     assert.ok(!c.includes('category'), `${m.name} est bien une récupération`);
   }
-  assert.deepEqual(P.swapIssues(ctx, plan, 0, rec, null), []);
+  assert.deepEqual(codes(P.swapIssues(ctx, moyenne, 0, rec, w.meals.find((m) => P.hasMilkCocoa(m, w.config)))), [], 'au seuil par défaut (750) : permis');
+  assert.deepEqual(P.swapIssues(strict, moyenne, 0, rec, null), []);
   assert.deepEqual(P.swapIssues(ctx, plan, 0, 99, meal(rognons)), []);
 });
 
@@ -123,10 +127,12 @@ test('après un remplacement, un repas signalé donne l\'avertissement habituel 
   const w = await world();
   const ctx = plannerCtx(w, FICTIVE);
   const plan = P.generateWeek(ctx, { seed: SEED });
-  const rec = slotIndex(plan, 0, 'Récupération');
+  const strict = { ...ctx, config: { ...w.config, planner: { ...w.config.planner, rules: { ...w.config.planner.rules, milkCocoa: { ...w.config.planner.rules.milkCocoa, fromActive: 1400 } } } } };
+  const moyenne = P.generateWeek(strict, { seed: SEED, dayTypes: Array(7).fill('moyenne') });
+  const rec = slotIndex(moyenne, 0, 'Récupération');
   const milkCocoa = w.meals.find((m) => P.hasMilkCocoa(m, w.config) && m.category === 'Récupération');
-  const view = P.viewPlan(ctx, P.replacePlanMealAt(plan, 0, rec, milkCocoa.id));
-  assert.ok(view.warnings.some((x) => x.code === 'milk-cocoa' && x.day === plan.days[0].label));
+  const view = P.viewPlan(strict, P.replacePlanMealAt(moyenne, 0, rec, milkCocoa.id));
+  assert.ok(view.warnings.some((x) => x.code === 'milk-cocoa' && x.day === moyenne.days[0].label));
   // un repas déjà présent ailleurs (2 fois, sous le plafond) : une répétition normale, aucune information ni avertissement
   const dejMardi = plan.days[1].meals[slotIndex(plan, 1, 'Déjeuner')][1];
   const rep = P.viewPlan(ctx, P.replacePlanMealAt(plan, 0, slotIndex(plan, 0, 'Déjeuner'), dejMardi));
@@ -153,7 +159,7 @@ test('après un remplacement, un repas signalé donne l\'avertissement habituel 
   plan.days.forEach((d, di) => d.meals.forEach((_, mi) => {
     for (const cand of P.swapCandidates(ctx, plan, di, mi).slice(0, 6)) {
       for (const x of P.viewPlan(ctx, P.replacePlanMealAt(plan, di, mi, cand.id)).warnings) {
-        if (['kcal-gap', 'floor'].includes(x.code)) continue; // l'écart de budget dépend des portions, pas d'une règle alimentaire
+        if (['kcal-gap', 'floor', 'macro-week'].includes(x.code)) continue; // l'écart de budget dépend des portions, pas d'une règle alimentaire
         if (x.level === 'info') { assert.equal(x.code, 'repeat-cap'); continue; }
         assert.ok(base.has(x.code + x.day), `${d.label} : avertissement « ${x.code} » après remplacement par ${cand.name}`);
       }

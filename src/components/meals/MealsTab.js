@@ -42,7 +42,7 @@ export default {
     const addFood = (e) => { const id = e.target.value; if (id && !f.foods.includes(id)) f.foods.push(id); e.target.value = ''; };
     const reset = () => Object.assign(f, C.defaultFilters());
     const active = computed(() => activeFilterCount(f));
-    const create = () => S.openDialog('meal', { draft: { id: null, name: '', category: 'Dîner', contexts: [], tags: [], time: null, notes: '', prep: '', variant: '', items: [], internal: [] }, mode: 'create' });
+    const create = () => S.openDialog('meal', { draft: { id: null, name: '', category: 'Dîner', tags: [], time: null, notes: '', prep: '', variant: '', items: [], internal: [] }, mode: 'create' });
     return { f, cfg, active, filtered, bounds, densities, tagOptions, sortedFoods, foodName, addFood, reset, create, total: computed(() => S.meals.value.length) };
   },
   template: `
@@ -55,7 +55,6 @@ export default {
       <details class="filters" open>
         <summary>Filtres<template v-if="active"> ({{ active }} actif<template v-if="active > 1">s</template>)</template></summary>
         <pills label="Catégorie" :options="cfg.categories" v-model="f.categories" />
-        <pills label="Contexte" :options="cfg.contexts" v-model="f.contexts" />
         <pills label="Type d'aliment" :options="cfg.foodTypes" v-model="f.foodTypes" />
         <pills label="Densité" :options="densities" v-model="f.densities" />
         <pills label="Tags" :options="tagOptions" v-model="f.tags" />

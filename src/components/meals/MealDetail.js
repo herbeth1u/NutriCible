@@ -1,5 +1,5 @@
 // src/components/meals/MealDetail.js — détail d'un repas : macros (facultatives), ingrédients avec switch Cru / Cuit et bouton ⇄
-// de substitution, préparation, variante, notes et contextes. Partagé par la carte de l'onglet Repas, la fiche en popup
+// de substitution, préparation, variante et notes. Partagé par la carte de l'onglet Repas, la fiche en popup
 // (MealSheetDialog) et le planificateur. Les actions (copier, dupliquer…) restent à la charge de l'hôte.
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
@@ -41,6 +41,6 @@ export default {
       <p v-if="meal.prep"><b>Préparation.</b> {{ meal.prep }}</p>
       <p v-if="meal.variant"><b>Variante.</b> {{ meal.variant }}</p>
       <p v-if="meal.notes"><b>Notes.</b> {{ meal.notes }}</p>
-      <p class="muted small">Contextes : {{ meal.contexts.join(' · ') }}<template v-if="meal.estimated"> · * valeur estimée</template></p>
+      <p v-if="meal.estimated" class="muted small">* valeur estimée</p>
     </div>`,
 };

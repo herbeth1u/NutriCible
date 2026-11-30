@@ -1,13 +1,15 @@
 // src/notion-export.js
 // Génération à la volée du CSV pour l'import Notion, à partir des repas résolus (donc toujours à jour).
-// INVARIANT : les noms de colonnes et les valeurs (catégories, contextes, tags, densités) restent
+// INVARIANT : les noms de colonnes et les valeurs (catégories, tags, densités) restent
 // strictement identiques d'un export à l'autre, sinon « Merge with CSV » de Notion crée des doublons.
+// Exception actée (format 7) : la colonne « Contextes » a été supprimée avec les contextes de repas ; la propriété se retire côté Notion
+// avant le prochain import. Les autres colonnes, leur ordre et leurs valeurs n'ont pas changé.
 // Le nom d'un repas est la clé stable. Le profil n'est jamais exporté.
 
 import { roundDisplay, isConvertible } from './calc.js';
 
 export const CSV_COLUMNS = [
-  'Nom', 'Origine', 'Catégorie', 'Contextes', 'Densité', 'Kcal',
+  'Nom', 'Origine', 'Catégorie', 'Densité', 'Kcal',
   'Protéines (g)', 'Glucides (g)', 'Lipides (g)', 'Fibres (g)',
   'Aliments principaux', 'Tags', 'Temps (min)', 'Ingrédients', 'Préparation et variante',
 ];
@@ -50,7 +52,6 @@ export function mealRow(m) {
     m.name,
     m.origin === 'perso' ? 'Perso' : 'Recueil',
     m.category,
-    m.contexts.join(', '),
     `${m.density.emoji} ${m.density.label}`,
     roundDisplay(t.kcal), roundDisplay(t.protein), roundDisplay(t.carbs), roundDisplay(t.fat), roundDisplay(t.fiber),
     m.mainFoods.join(', '),

@@ -86,9 +86,10 @@ test('bornes : au plus 5 lignes par jour, rapports dans bounds et dans la plage 
           assert.equal(l.kind, 'food');
           assert.equal(l.id, foodId);
           const r = grams / l.qty;
-          const rule = t.types[l.food.type];
-          assert.ok(rule, `type ${l.food.type} retouchable`);
-          assert.ok(r >= rule.min - 1e-9 && r <= rule.max + 1e-9, `r ${r} dans la plage du type`);
+          const typeRule = t.types[l.food.type];
+          assert.ok(typeRule, `type ${l.food.type} retouchable`);
+          const rule = meal.category === 'Récupération' ? ctx.config.planner.activity.recovery.tweak : typeRule; // le repas de récupération a ses propres bornes
+          assert.ok(r >= rule.min - 1e-9 && r <= rule.max + 1e-9, `r ${r} dans la plage ${meal.category === 'Récupération' ? 'du repas de récupération' : 'du type'}`);
           assert.ok(r >= rule.min && rule.min >= t.bounds.min && rule.max <= t.bounds.max);
           assert.notEqual(tweakLevel(r, t), 'forbidden');
           assert.ok(Math.abs(r - 1) > 1e-9, 'jamais une ligne à sa quantité de base');

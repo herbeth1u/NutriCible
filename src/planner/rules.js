@@ -1,8 +1,12 @@
-// src/planner/rules.js — types de journée, créneaux, contextes et drapeaux de règles d'un repas (aucun tirage).
-// Entrées : `config` (bloc `planner`), un type de journée, un repas résolu, un planning.
-// Sorties : dayTypeOf, slotsFor, flagsOf, isLegume, foodIdsOf, withPlanMonth… ; monthOf, mealIndex, NEEDS (internes).
+// src/planner/rules.js — types de journée, calories actives du jour, créneaux par seuils et drapeaux de règles d'un repas (aucun tirage).
+// Entrées : `ctx` (config, cibles) ou `config` (bloc `planner`), un type de journée, un repas résolu, un planning.
+// Sorties : dayTypeOf, activeOf, slotsFor, optionalSlots, flagsOf, isLegume, foodIdsOf, withPlanMonth… ; monthOf, mealIndex, NEEDS, SLOT (internes).
 
+import { activeKcal, emptyProfile } from '../calc.js';
 import { isMonth } from '../season.js';
+
+/** Créneaux : les noms sont ceux des catégories de repas (config.categories). */
+export const SLOT = { breakfast: 'Petit-déjeuner', lunch: 'Déjeuner', snack: 'Collation', effort: "Pendant l'effort", recovery: 'Récupération', dinner: 'Dîner', cheat: 'Repas plaisir' };
 
 export const PLAN_VERSION = 1;
 /** Mois de référence du contexte (entier 1–12) ou null. */
@@ -13,19 +17,44 @@ export const withPlanMonth = (ctx, plan) => { const m = isMonth(plan?.month) ? p
 export const mealIndex = (ctx) => ctx.mealIdx ?? new Map(ctx.meals.map((m) => [m.id, m]));
 export const dayTypeOf = (config, id) => config.dayTypes.find((t) => t.id === id) ?? null;
 export const isFixedType = (config, id) => config.planner.fixedDayTypes.includes(id);
-/** Créneaux d'un type de journée (catégories de repas, dans l'ordre de la journée). */
-export const slotsFor = (config, dt) => config.planner.slots[dt.id] ?? config.planner.slots[dt.outing ? 'outing' : 'rest'];
-/** Contextes acceptés pour un type de journée, du plus adapté au moins adapté (repli en cascade). */
-export const contextsFor = (config, dt) => config.planner.contexts[dt.id] ?? [dt.context];
+/**
+ * Calories actives du jour (kcal) : celles de la cible du type de journée quand le profil est complet, sinon le milieu de plage de sa sortie
+ * (1 500 pour la longue : aucune donnée personnelle). Toute la sélection par seuils (créneaux, pools, lait + cacao) lit ce nombre.
+ */
+export function activeOf(ctx, dt) {
+  const t = ctx.targets?.[dt.id];
+  return t ? t.active : activeKcal(dt.outing, emptyProfile(), ctx.config);
+}
+const EPS = 1e-9;
+/** Jour long : petit-déjeuner « OK avant effort », repas de midi et du soir copieux, sortie le matin. */
+export const isLongDay = (ctx, dt) => activeOf(ctx, dt) >= ctx.config.planner.activity.longFrom - EPS;
 
 /**
- * Créneaux optionnels d'un type de journée (`config.planner.optional`), dans l'ordre des créneaux : un créneau l'est quand sa valeur
- * est « all » ou liste la sortie du type de journée (`dt.outing`). Aucun sur un jour fixe (cheat meal). Bloc absent : aucun.
+ * Créneaux d'un jour, dans l'ordre de la journée, d'après ses calories actives `a` : Petit-déjeuner, Déjeuner, Dîner et Collation (optionnelle) ;
+ * « Pendant l'effort » dès `effort.optionalFrom` ; « Récupération » quand `recovery.carbShare × a / 4` atteint `recovery.minCarbs` g.
+ * Dès `longFrom` la sortie est le matin (effort et récupération avant le déjeuner), sinon le soir. Un jour fixe (cheat meal) : « Repas plaisir » seul.
  */
-export function optionalSlots(config, dt) {
-  const o = config.planner.optional;
-  if (!o || isFixedType(config, dt.id)) return [];
-  return slotsFor(config, dt).filter((s) => o[s] === 'all' || (Array.isArray(o[s]) && o[s].includes(dt.outing)));
+export function slotsFor(ctx, dt) {
+  const { config } = ctx;
+  if (isFixedType(config, dt.id)) return [SLOT.cheat];
+  const a = activeOf(ctx, dt);
+  const { effort, recovery, longFrom } = config.planner.activity;
+  const out = [];
+  if (a >= effort.optionalFrom - EPS) out.push(SLOT.effort);
+  if ((recovery.carbShare * a) / 4 >= recovery.minCarbs - EPS) out.push(SLOT.recovery);
+  const day = [SLOT.breakfast, SLOT.lunch, SLOT.snack, SLOT.dinner];
+  return a >= longFrom - EPS ? [SLOT.breakfast, ...out, SLOT.lunch, SLOT.snack, SLOT.dinner] : [...day.slice(0, 3), ...out, SLOT.dinner];
+}
+
+/**
+ * Créneaux optionnels d'un jour, dans l'ordre des créneaux : la collation, et « Pendant l'effort » tant que `a` < `effort.requiredFrom`
+ * (obligatoire au-delà). « Récupération » est obligatoire quand elle existe. Aucun sur un jour fixe.
+ */
+export function optionalSlots(ctx, dt) {
+  if (isFixedType(ctx.config, dt.id)) return [];
+  const a = activeOf(ctx, dt);
+  const req = ctx.config.planner.activity.effort.requiredFrom;
+  return slotsFor(ctx, dt).filter((s) => s === SLOT.snack || (s === SLOT.effort && a < req - EPS));
 }
 
 const FLAGS = new WeakMap(); // config → (repas → drapeaux) : évite de reparcourir les lignes à chaque tirage
@@ -50,8 +79,8 @@ export const isLegume = (m, config) => flagsOf(m, config).legume;
 export const isSalmon = (m, config) => flagsOf(m, config).salmon;
 export const isOffal = (m, config) => flagsOf(m, config).offal;
 export const hasMilkCocoa = (m, config) => flagsOf(m, config).milkCocoa;
-/** Lait + cacao sucré : seulement les jours de sortie moyenne ou longue. */
-export const milkCocoaAllowed = (config, dt) => config.planner.rules.milkCocoa.outings.includes(dt.outing);
+/** Lait + cacao sucré : seulement dès `milkCocoa.fromActive` kcal actives. */
+export const milkCocoaAllowed = (ctx, dt) => activeOf(ctx, dt) >= ctx.config.planner.rules.milkCocoa.fromActive - EPS;
 
 export const NEEDS = { salmon: isSalmon, legume: isLegume };
 

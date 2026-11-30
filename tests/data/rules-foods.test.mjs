@@ -1,7 +1,8 @@
 // tests/data/rules-foods.test.mjs : règles alimentaires sur les aliments : cacao, huile d'olive, poulet, aliments exclus, liste d'aliments, repas au blender.
-// Déplacé tel quel de tests/data.test.mjs (lot 6) : aucun titre ni aucune assertion ne change.
+// Déplacé de tests/data.test.mjs (lot 6) ; lot 2 : le lait + cacao se limite par les calories actives (tests/planner/numeric-rules.test.mjs), plus par un contexte.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { hasMilkCocoa } from '../../src/planner.js';
 import { world } from '../helpers.mjs';
 
 test('règle : cacao sucré en récupération uniquement, cacao non sucré en repas uniquement', async () => {
@@ -12,7 +13,7 @@ test('règle : cacao sucré en récupération uniquement, cacao non sucré en re
   }
   for (const id of ['rec-lait-cacao-250', 'rec-lait-cacao-500']) {
     const m = w.mealIdx.get(id);
-    assert.ok(m.contexts.every((c) => ['Sortie moyenne', 'Sortie longue', 'Post-effort'].includes(c)), `${id} : lait + cacao uniquement après une sortie moyenne ou longue`);
+    assert.ok(hasMilkCocoa(m, w.config), `${id} : repéré comme lait + cacao (réservé aux jours d'au moins milkCocoa.fromActive kcal actives)`);
   }
   const q = (id) => w.mealIdx.get(id).lines.map((l) => [l.id, l.qty]);
   assert.deepEqual(q('rec-lait-cacao-250'), [['lait-demi-ecreme', 250], ['cacao-sucre', 10]]);
@@ -53,7 +54,7 @@ test('règle : repas au blender (tag « Blender », mixage dans la préparation,
   const blender = w.meals.filter((m) => m.manualTags.includes('Blender'));
   assert.ok(blender.length >= 20, 'au moins une vingtaine de repas au blender');
   for (const c of ['Petit-déjeuner', 'Collation', 'Récupération', 'Dîner']) assert.ok(blender.some((m) => m.category === c), `repas au blender : ${c}`);
-  assert.ok(blender.some((m) => m.contexts.includes('Petit-déjeuner de sortie longue')), 'au moins un petit-déjeuner de sortie longue au blender');
+  assert.ok(blender.some((m) => m.category === 'Petit-déjeuner' && m.autoTags.includes(w.config.autoTags.okBeforeEffort.label)), 'au moins un petit-déjeuner « OK avant effort » au blender');
   for (const m of blender) {
     assert.match(m.prep, /mix/i, `${m.id} : la préparation doit mentionner le mixage`);
     assert.notEqual(m.category, "Pendant l'effort", m.id);

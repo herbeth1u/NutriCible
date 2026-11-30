@@ -4,19 +4,22 @@
 
 import { fitFactor, scale, sum } from '../calc.js';
 import { mulberry32, pickOne, pickWeighted } from './rng.js';
-import { NEEDS, foodIdsOf, isFixedType, isOffal, optionalSlots, slotsFor } from './rules.js';
+import { NEEDS, activeOf, foodIdsOf, isFixedType, isLongDay, isOffal, optionalSlots, slotsFor } from './rules.js';
 import { poolFor } from './pool.js';
 
 // Du plus strict au plus souple : on ne relâche une règle que si la précédente est impossible à tenir.
-// Les contextes se relâchent d'abord, puis les plafonds de répétition (dernier recours), puis le saumon du jour, puis les légumineuses du jour (si le jour doit
-// en contenir), puis un créneau peut rester vide.
+// Les filtres numériques (`numeric`, voir `byThresholds` de pool.js) se relâchent d'abord, puis les plafonds de répétition (dernier recours), puis le saumon du jour,
+// puis les légumineuses du jour (si le jour doit en contenir), puis un créneau peut rester vide.
 const LEVELS = [
-  { needs: ['salmon', 'legume'], anyContext: false, repeat: false },
-  { needs: ['salmon', 'legume'], anyContext: true, repeat: false },
-  { needs: ['salmon', 'legume'], anyContext: true, repeat: true },
-  { needs: ['legume'], anyContext: true, repeat: true },
-  { needs: [], anyContext: true, repeat: true, partial: true },
+  { needs: ['salmon', 'legume'], numeric: true, repeat: false },
+  { needs: ['salmon', 'legume'], numeric: false, repeat: false },
+  { needs: ['salmon', 'legume'], numeric: false, repeat: true },
+  { needs: ['legume'], numeric: false, repeat: true },
+  { needs: [], numeric: false, repeat: true, partial: true },
 ];
+
+/** Kcal visées du jour : son budget, ou à défaut le repos générique + ses calories actives (profil incomplet : aucune donnée personnelle). */
+const goalOf = (ctx, dt, budget) => budget ?? ctx.config.planner.fallbackRestKcal + activeOf(ctx, dt);
 
 /**
  * Un tirage : exigences d'abord (saumon, légumineuses), puis les autres créneaux obligatoires, puis les créneaux optionnels (`opt`).
@@ -36,7 +39,7 @@ function attempt(ctx, dt, slots, rng, state, lv, needs, opt = null) {
   const foods = new Set(state.foods);
   let offalLeft = Math.max(0, config.planner.rules.maxOffalPerWeek - state.offal);
   let repeatsLeft = state.repeatsLeft;
-  const filter = () => ({ counts: state.counts, taken, repeatsLeft, offalLeft, repeat: lv.repeat, anyContext: lv.anyContext });
+  const filter = () => ({ counts: state.counts, taken, repeatsLeft, offalLeft, repeat: lv.repeat, numeric: lv.numeric });
   const take = (i, meal) => {
     picks[i] = meal;
     taken.add(meal.id);
@@ -82,10 +85,10 @@ function attempt(ctx, dt, slots, rng, state, lv, needs, opt = null) {
   return picks;
 }
 
-/** Plus le score est bas, mieux c'est : portion proche de ×1, protéines dans la fourchette, fibres vers la cible. */
+/** Plus le score est bas, mieux c'est : portion proche de ×1, protéines dans la fourchette (poids `score.proteinLong` les jours longs), fibres vers la cible. */
 function scoreDay(ctx, dt, picked, budget) {
   const total = sum(picked.map((m) => m.totals));
-  const goal = budget ?? ctx.reference?.[dt.id] ?? null;
+  const goal = goalOf(ctx, dt, budget);
   if (!(goal > 0) || !(total.kcal > 0)) return 0;
   const p = ctx.config.planner;
   let s = Math.abs(total.kcal / goal - 1);
@@ -93,7 +96,8 @@ function scoreDay(ctx, dt, picked, budget) {
   if (t) {
     const adj = scale(total, fitFactor(total.kcal, budget, p.step));
     const prot = adj.protein < t.protein.min ? (t.protein.min - adj.protein) / t.protein.min : adj.protein > t.protein.max ? (adj.protein - t.protein.max) / t.protein.max : 0;
-    s += p.score.protein * prot + p.score.fiber * Math.max(0, (t.fiber - adj.fiber) / t.fiber);
+    const wProt = isLongDay(ctx, dt) ? p.score.proteinLong ?? p.score.protein : p.score.protein; // jour long : les gros repas poussent les protéines au-dessus du maximum
+    s += wProt * prot + p.score.fiber * Math.max(0, (t.fiber - adj.fiber) / t.fiber);
   }
   return s;
 }
@@ -106,12 +110,12 @@ function scoreDay(ctx, dt, picked, budget) {
  */
 export function drawDay(ctx, dt, seed, state, { budget = null, salmon = false, legume = false } = {}) {
   const { config } = ctx;
-  const slots = slotsFor(config, dt);
+  const slots = slotsFor(ctx, dt);
   const fixed = isFixedType(config, dt.id);
   const rng = mulberry32(seed);
-  const names = optionalSlots(config, dt);
+  const names = optionalSlots(ctx, dt);
   const last = config.planner.optionalLast;
-  const opt = names.length && last ? { names, order: last.priority.filter((n) => names.includes(n)), goal: budget ?? ctx.reference?.[dt.id] ?? null, tol: last.tol } : null;
+  const opt = names.length && last ? { names, order: last.priority.filter((n) => names.includes(n)), goal: goalOf(ctx, dt, budget), tol: last.tol } : null;
   for (const lv of LEVELS) {
     const needs = lv.needs.filter((n) => (n === 'salmon' ? salmon : legume && !fixed));
     let best = null;

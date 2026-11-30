@@ -28,7 +28,6 @@ export function sanitizeFilters(raw, { config, foodIds } = {}) {
   return {
     q: typeof raw.q === 'string' ? raw.q.slice(0, 200) : '',
     categories: strs(raw.categories, config?.categories),
-    contexts: strs(raw.contexts, config?.contexts),
     foods: strs(raw.foods, foodIds),
     foodTypes: strs(raw.foodTypes, config?.foodTypes),
     densities: strs(raw.densities, config?.densityLevels.map((l) => l.id)),
@@ -44,7 +43,7 @@ export function sanitizeFilters(raw, { config, foodIds } = {}) {
 
 /** Nombre de filtres actifs (recherche, chaque groupe de pastilles, chaque curseur) : le tri n'en fait pas partie. */
 export function activeFilterCount(f) {
-  const groups = ['categories', 'contexts', 'foods', 'foodTypes', 'densities', 'tags', 'origins'];
+  const groups = ['categories', 'foods', 'foodTypes', 'densities', 'tags', 'origins'];
   const ranges = ['kcalMin', 'kcalMax', 'proteinMin', 'carbsMin', 'carbsMax', 'fiberMin', 'fiberMax', 'timeMax'];
   return (f.q && f.q.trim() ? 1 : 0) + groups.filter((g) => f[g].length).length + ranges.filter((k) => f[k] !== null && f[k] !== undefined && f[k] !== '').length;
 }

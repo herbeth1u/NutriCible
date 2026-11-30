@@ -21,7 +21,7 @@ function parseCsv(text) {
 }
 
 test('CSV : colonnes exactes et dans l\'ordre attendu', () => {
-  assert.deepEqual(CSV_COLUMNS, ['Nom', 'Origine', 'Catégorie', 'Contextes', 'Densité', 'Kcal', 'Protéines (g)', 'Glucides (g)', 'Lipides (g)', 'Fibres (g)', 'Aliments principaux', 'Tags', 'Temps (min)', 'Ingrédients', 'Préparation et variante']);
+  assert.deepEqual(CSV_COLUMNS, ['Nom', 'Origine', 'Catégorie', 'Densité', 'Kcal', 'Protéines (g)', 'Glucides (g)', 'Lipides (g)', 'Fibres (g)', 'Aliments principaux', 'Tags', 'Temps (min)', 'Ingrédients', 'Préparation et variante']);
 });
 
 test('CSV : BOM UTF-8, même nombre de colonnes sur chaque ligne, accents et emojis intacts', async () => {
@@ -42,18 +42,17 @@ test('CSV : BOM UTF-8, même nombre de colonnes sur chaque ligne, accents et emo
   assert.ok(csv.includes('\r\n'));
 });
 
-test('CSV : valeurs stables (catégories, contextes, tags, densités appartiennent aux listes)', async () => {
+test('CSV : valeurs stables (catégories, tags, densités appartiennent aux listes)', async () => {
   const w = await world();
   const parsed = parseCsv(buildCsv(w.meals).text).slice(1);
   const manual = w.config.manualTags;
   const autos = Object.values(w.config.autoTags).map((t) => t.label);
   for (const r of parsed) {
     assert.ok(w.config.categories.includes(r[2]), r[2]);
-    for (const c of r[3].split(', ')) assert.ok(w.config.contexts.includes(c), c);
-    assert.ok(w.config.densityLevels.some((l) => `${l.emoji} ${l.label}` === r[4]), r[4]);
-    for (const t of r[11].split(', ').filter(Boolean)) assert.ok(manual.includes(t) || autos.some((a) => t === a || t.startsWith(`${a} (`)), t);
+    assert.ok(w.config.densityLevels.some((l) => `${l.emoji} ${l.label}` === r[3]), r[3]);
+    for (const t of r[10].split(', ').filter(Boolean)) assert.ok(manual.includes(t) || autos.some((a) => t === a || t.startsWith(`${a} (`)), t);
     assert.ok(['Recueil', 'Perso'].includes(r[1]));
-    for (const k of [5, 6, 7, 8, 9]) assert.ok(/^\d+$/.test(r[k]), `colonne ${k} : ${r[k]}`);
+    for (const k of [4, 5, 6, 7, 8]) assert.ok(/^\d+$/.test(r[k]), `colonne ${k} : ${r[k]}`);
   }
   assert.equal(new Set(parsed.map((r) => r[0])).size, parsed.length, 'le nom est la clé stable : unique');
 });
@@ -63,12 +62,12 @@ test("CSV : kcal et macros arrondies à l'unité (entiers), cohérentes avec le 
   const parsed = parseCsv(buildCsv(w.meals).text).slice(1);
   for (const r of parsed) {
     const m = w.mealIdx.get(w.meals.find((x) => x.name === r[0]).id);
-    assert.equal(Number(r[5]), C.roundDisplay(m.totals.kcal));
-    assert.equal(Number(r[6]), C.roundDisplay(m.totals.protein));
-    assert.equal(Number(r[7]), C.roundDisplay(m.totals.carbs));
-    assert.equal(Number(r[8]), C.roundDisplay(m.totals.fat));
-    assert.equal(Number(r[9]), C.roundDisplay(m.totals.fiber));
-    for (const k of [5, 6, 7, 8, 9]) assert.match(r[k], /^\d+$/, `colonne ${k} : entier sans séparateur décimal`);
+    assert.equal(Number(r[4]), C.roundDisplay(m.totals.kcal));
+    assert.equal(Number(r[5]), C.roundDisplay(m.totals.protein));
+    assert.equal(Number(r[6]), C.roundDisplay(m.totals.carbs));
+    assert.equal(Number(r[7]), C.roundDisplay(m.totals.fat));
+    assert.equal(Number(r[8]), C.roundDisplay(m.totals.fiber));
+    for (const k of [4, 5, 6, 7, 8]) assert.match(r[k], /^\d+$/, `colonne ${k} : entier sans séparateur décimal`);
   }
 });
 
@@ -76,14 +75,14 @@ test('CSV : « Aliments principaux » sans ingrédients internes, ingrédients e
   const w = await world();
   const parsed = parseCsv(buildCsv(w.meals).text).slice(1);
   const pizza = parsed.find((r) => r[0].startsWith('Pizza maison allégée margherita'));
-  assert.ok(!/farine|levure/i.test(pizza[10]));
-  assert.match(pizza[13], /100 g de farine de blé T150\*/);
+  assert.ok(!/farine|levure/i.test(pizza[9]));
+  assert.match(pizza[12], /100 g de farine de blé T150\*/);
   const poulet = parsed.find((r) => r[0].startsWith('Poulet poêlé courgette'));
-  assert.ok(poulet[13].split('\n').includes('180 g de filet de poulet entier (cru)*'));
-  assert.ok(poulet[13].split('\n').includes("10 g d'huile d'olive*"));
-  assert.ok(poulet[13].split('\n').includes('300 ml de thé bio froid et jus de citron'));
-  assert.match(poulet[14], /^Préparation : .*\nVariante : /s);
-  assert.match(parsed.find((r) => r[0].startsWith('Cheat meal buffet'))[13], /macros estimées/);
+  assert.ok(poulet[12].split('\n').includes('180 g de filet de poulet entier (cru)*'));
+  assert.ok(poulet[12].split('\n').includes("10 g d'huile d'olive*"));
+  assert.ok(poulet[12].split('\n').includes('300 ml de thé bio froid et jus de citron'));
+  assert.match(poulet[13], /^Préparation : .*\nVariante : /s);
+  assert.match(parsed.find((r) => r[0].startsWith('Cheat meal buffet'))[12], /macros estimées/);
 });
 
 test('CSV : échappement (guillemets doublés, retours à la ligne, virgules) et ligne par ingrédient', () => {
@@ -92,7 +91,7 @@ test('CSV : échappement (guillemets doublés, retours à la ligne, virgules) et
   assert.equal(csvEscape('dit "oui"'), '"dit ""oui"""');
   assert.equal(csvEscape('l1\nl2'), '"l1\nl2"');
   const meal = {
-    name: 'Test "guillemets", virgule', origin: 'perso', category: 'Dîner', contexts: ['Sortie courte', 'Jour de repos'],
+    name: 'Test "guillemets", virgule', origin: 'perso', category: 'Dîner',
     density: { emoji: '🟡', label: 'Modéré' }, totals: { kcal: 604, protein: 30.4, carbs: 50.5, fat: 10, fiber: 4 },
     mainFoods: ['A', 'B'], tags: ['Chaud'], time: null, prep: 'Étape 1.\nÉtape 2.', variant: 'Autre.', lines: [], cheat: null,
   };
@@ -100,12 +99,11 @@ test('CSV : échappement (guillemets doublés, retours à la ligne, virgules) et
   const rows = parseCsv(text);
   assert.equal(rows[1][0], 'Test "guillemets", virgule');
   assert.equal(rows[1][1], 'Perso');
-  assert.equal(rows[1][3], 'Sortie courte, Jour de repos');
-  assert.equal(rows[1][5], '604');
-  assert.equal(rows[1][6], '30');
-  assert.equal(rows[1][7], '51');
-  assert.equal(rows[1][12], '');
-  assert.equal(rows[1][14], 'Préparation : Étape 1.\nÉtape 2.\nVariante : Autre.');
+  assert.equal(rows[1][4], '604');
+  assert.equal(rows[1][5], '30');
+  assert.equal(rows[1][6], '51');
+  assert.equal(rows[1][11], '');
+  assert.equal(rows[1][13], 'Préparation : Étape 1.\nÉtape 2.\nVariante : Autre.');
   assert.equal(rows[1].length, CSV_COLUMNS.length);
 });
 

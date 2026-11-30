@@ -33,7 +33,7 @@ test('contrainte impossible : quatre jours de cheat meal pour deux repas → ils
   assert.equal(new Set(cheats).size, 2, 'les deux cheat meals servent, deux fois chacun');
   assert.ok(!codes(view).includes('repeat'), 'plus d\'information « repeat » : une répétition est normale');
   assert.ok(!codes(view).includes('repeat-cap'), 'deux fois chacun : sous le plafond');
-  assert.ok(view.days.every((d) => d.items.length === P.slotsFor(w.config, d.dayType).length), 'aucun jour vide : la répétition est préférée au créneau vide');
+  assert.ok(view.days.every((d) => d.items.length >= P.slotsFor(ctx, d.dayType).length - P.optionalSlots(ctx, d.dayType).length), 'aucun jour vide : la répétition est préférée au créneau vide');
 });
 
 test('contrainte impossible : sept jours de cheat meal pour deux repas → au-delà du plafond, information « repeat-cap »', async () => {
@@ -45,7 +45,7 @@ test('contrainte impossible : sept jours de cheat meal pour deux repas → au-de
   assert.ok(view.days.every((d) => d.items.length === 1));
 });
 
-test('sept jours de sortie longue : assez de repas dans la cascade de contextes, variété tenue sans avertissement', async () => {
+test('sept jours de sortie longue : assez de repas sous les seuils numériques et leur relâchement, variété tenue sans avertissement', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
   for (const seed of [2, 3, 4, 5]) {
@@ -64,7 +64,7 @@ test('contrainte impossible : sans saumon dans le recueil → avertissement, le 
   const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 6 }));
   assert.ok(codes(view).includes('salmon'));
   assert.equal(view.days.length, 7);
-  assert.ok(view.days.every((d) => d.items.length === P.slotsFor(w.config, d.dayType).length));
+  assert.ok(view.days.every((d) => d.items.length >= P.slotsFor(ctx, d.dayType).length - P.optionalSlots(ctx, d.dayType).length));
 });
 
 test('contrainte impossible : sans légumineuses → un seul avertissement, de semaine (pas un par jour)', async () => {

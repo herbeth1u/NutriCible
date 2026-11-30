@@ -8,6 +8,7 @@ import { baseFilter, canLegume, canSalmon, emptyState, poolFor, stateOf } from '
 import { drawDay } from './draw.js';
 import { clonePlan, planBudgets } from './budget.js';
 import { tuneDayInPlan } from './tune.js';
+import { balanceWeekMacros } from './week-macros.js';
 
 /**
  * Génère une semaine. `dayTypes` : types de journée de chaque jour (par défaut ceux de la semaine type).
@@ -38,13 +39,15 @@ export function generateWeek(ctx, { seed = 1, dayTypes = null } = {}) {
   const able = open.filter((i) => canLegume(ctx, dts[i], none));
   const legumeDays = new Set(sample(legumeRng, able, legumeNeeded));
   if (legumeDays.size < legumeNeeded) for (const i of sample(legumeRng, open.filter((i) => !legumeDays.has(i)), legumeNeeded - legumeDays.size)) legumeDays.add(i);
-  const tight = (i) => Math.min(...slotsFor(config, dts[i]).filter((sl) => !optionalSlots(config, dts[i]).includes(sl)).map((sl) => poolFor(ctx, dts[i], sl, baseFilter(ctx, none)).length));
+  const tight = (i) => Math.min(...slotsFor(ctx, dts[i]).filter((sl) => !optionalSlots(ctx, dts[i]).includes(sl)).map((sl) => poolFor(ctx, dts[i], sl, baseFilter(ctx, none)).length));
   const order = [...open].sort((a, b) => (a === salmonDay ? -1 : b === salmonDay ? 1 : 0) || tight(a) - tight(b) || a - b);
   for (const i of order) {
     plan.days[i].meals = drawDay(ctx, dts[i], plan.days[i].seed, stateOf(ctx, plan, i), { budget: budgets?.[i] ?? null, salmon: i === salmonDay, legume: legumeDays.has(i) });
   }
   // Retouche des quantités : une fois tous les jours tirés. Les jours fixes n'ont pas de budget (aucune retouche).
   for (const i of order) tuneDayInPlan(ctx, plan, i, budgets?.[i] ?? null);
+  // Seconde passe : bilan des macros de la semaine (le manque restant est affiché, jamais caché).
+  balanceWeekMacros(ctx, plan, budgets);
   return plan;
 }
 

@@ -38,6 +38,6 @@ test('format 6 : un months invalide est ignoré sans rejeter l\'aliment ni la re
   assert.equal('melon' in r.foodEdits, false, 'une retouche sans clé valide disparaît');
 });
 
-test('format 6 : un fichier de format 7 est refusé', () => {
-  assert.match(parseBackup(JSON.stringify({ app: APP, format: 7, data: {} })).error, /version plus récente/);
+test('format 7 : un fichier de format 8 est refusé', () => {
+  assert.match(parseBackup(JSON.stringify({ app: APP, format: 8, data: {} })).error, /version plus récente/);
 });

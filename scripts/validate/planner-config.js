@@ -1,24 +1,16 @@
-// scripts/validate/planner-config.js : config.planner, structure du tirage (créneaux, contextes, règles dures, variété, créneaux optionnels, tentatives).
+// scripts/validate/planner-config.js : config.planner, structure du tirage (seuils sur les calories actives, règles dures, variété, créneaux optionnels, tentatives).
 // Entrées : config, les listes de config.json, les identifiants d'aliments et le collecteur d'erreurs.
 // Sorties : checkPlannerConfig (suite : planner-tuning.js).
 import { isNum, isObj } from './values.js';
 
-export function checkPlannerConfig(config, { cats, ctxs, mtags, ftypes, dayTypes, foodIds }, { err }) {
+/** Catégories des créneaux du Planificateur (src/planner/rules.js, `SLOT`) et créneaux optionnels dont `optionalLast.priority` fixe l'ordre. */
+const SLOT_CATEGORIES = ['Petit-déjeuner', 'Déjeuner', 'Dîner', 'Collation', 'Récupération', "Pendant l'effort", 'Repas plaisir'];
+const OPTIONAL = ['Collation', "Pendant l'effort"];
+
+export function checkPlannerConfig(config, { cats, mtags, ftypes, dayTypes, foodIds }, { err }) {
   const pl = config.planner;
   const dayTypeIds = dayTypes.map((d) => d.id);
-  const outingIds = (config.outings ?? []).map((o) => o.id);
-  for (const key of ['rest', 'outing']) if (!pl.slots?.[key]) err(`config.planner.slots : liste « ${key} » manquante`);
-  for (const [key, list] of Object.entries(pl.slots ?? {})) {
-    if (key !== 'rest' && key !== 'outing' && !dayTypeIds.includes(key)) err(`config.planner.slots : « ${key} » n'est ni « rest », ni « outing », ni un type de journée`);
-    if (!Array.isArray(list) || !list.length) err(`config.planner.slots.${key} : liste vide`);
-    for (const c of list ?? []) if (!cats.includes(c)) err(`config.planner.slots.${key} : catégorie « ${c} » inconnue`);
-  }
-  for (const id of dayTypeIds) {
-    const list = pl.contexts?.[id];
-    if (!Array.isArray(list) || !list.length) err(`config.planner.contexts : contextes manquants pour le type de journée « ${id} »`);
-    for (const c of list ?? []) if (!ctxs.includes(c)) err(`config.planner.contexts.${id} : contexte « ${c} » inconnu`);
-  }
-  for (const id of Object.keys(pl.contexts ?? {})) if (!dayTypeIds.includes(id)) err(`config.planner.contexts : type de journée « ${id} » inconnu`);
+  for (const c of SLOT_CATEGORIES) if (!cats.includes(c)) err(`config.categories : catégorie « ${c} » manquante (créneau du Planificateur)`);
   for (const id of pl.fixedDayTypes ?? []) if (!dayTypeIds.includes(id)) err(`config.planner.fixedDayTypes : type de journée « ${id} » inconnu`);
   const r = pl.rules ?? {};
   if (!ftypes.includes(r.legumeType)) err(`config.planner.rules.legumeType : type d'aliment « ${r.legumeType} » inconnu`);
@@ -30,7 +22,7 @@ export function checkPlannerConfig(config, { cats, ctxs, mtags, ftypes, dayTypes
     if (!Array.isArray(list)) { err(`config.planner.rules.${label} : liste attendue`); continue; }
     for (const id of list) if (!foodIds.has(id)) err(`config.planner.rules.${label} : aliment « ${id} » inconnu`);
   }
-  for (const o of r.milkCocoa?.outings ?? []) if (!outingIds.includes(o)) err(`config.planner.rules.milkCocoa.outings : sortie « ${o} » inconnue`);
+  if (!isNum(r.milkCocoa?.fromActive) || r.milkCocoa.fromActive < 0) err('config.planner.rules.milkCocoa.fromActive : nombre positif ou nul attendu (kcal actives)');
   const va = pl.variety;
   if (!isObj(va)) err('config.planner.variety : bloc { maxPerMeal, minDistinctShare, reuseWeight, ingredientAffinity } manquant');
   else {
@@ -39,28 +31,41 @@ export function checkPlannerConfig(config, { cats, ctxs, mtags, ftypes, dayTypes
     if (!isNum(va.reuseWeight) || va.reuseWeight <= 0) err('config.planner.variety.reuseWeight : nombre strictement positif attendu');
     if (!isNum(va.ingredientAffinity) || va.ingredientAffinity < 0) err('config.planner.variety.ingredientAffinity : nombre positif ou nul attendu');
   }
-  const op = pl.optional;
-  if (!isObj(op)) err('config.planner.optional : bloc { créneau: "all" ou liste de sorties } manquant');
-  else {
-    const planned = new Set(Object.values(pl.slots ?? {}).flat());
-    for (const [slot, rule] of Object.entries(op)) {
-      if (!planned.has(slot)) err(`config.planner.optional : créneau « ${slot} » absent de config.planner.slots`);
-      if (rule === 'all') continue;
-      if (!Array.isArray(rule) || !rule.length) err(`config.planner.optional.${slot} : « all » ou liste non vide de sorties attendue`);
-      else for (const o of rule) if (!outingIds.includes(o)) err(`config.planner.optional.${slot} : sortie « ${o} » inconnue`);
-    }
-  }
   const ol = pl.optionalLast;
   if (!isObj(ol)) err('config.planner.optionalLast : bloc { tol, priority } manquant');
   else {
     if (!isNum(ol.tol) || ol.tol < 0 || ol.tol > 1) err('config.planner.optionalLast.tol : nombre entre 0 et 1 attendu');
-    const names = Object.keys(isObj(op) ? op : {});
     const order = Array.isArray(ol.priority) ? ol.priority : null;
-    if (!order || order.length !== new Set(order).size || order.length !== names.length || !names.every((n) => order.includes(n))) {
-      err('config.planner.optionalLast.priority : liste des créneaux de config.planner.optional, une fois chacun, attendue');
+    if (!order || order.length !== new Set(order).size || order.length !== OPTIONAL.length || !OPTIONAL.every((n) => order.includes(n))) {
+      err(`config.planner.optionalLast.priority : les créneaux optionnels (${OPTIONAL.join(', ')}), une fois chacun, attendus`);
     }
   }
+  if (!isNum(pl.fallbackRestKcal) || pl.fallbackRestKcal <= 0) err('config.planner.fallbackRestKcal : nombre strictement positif attendu (kcal)');
+  checkActivity(pl.activity, pl.tune?.bounds, err);
   if (!Number.isInteger(pl.attempts) || pl.attempts < 1) err('config.planner.attempts : entier ≥ 1 attendu');
   if (!isNum(pl.floor) || pl.floor <= 0 || pl.floor > 1) err('config.planner.floor : entre 0 (exclu) et 1 attendu');
   if (!isNum(pl.step) || pl.step <= 0 || pl.step > 0.5) err('config.planner.step : entre 0 (exclu) et 0,5 attendu');
+}
+
+/** Seuils de la sélection par calories actives (`planner.activity`). `bounds` : bornes de retouche de `planner.tune` (peut manquer : signalé ailleurs). */
+function checkActivity(act, bounds, err) {
+  if (!isObj(act)) { err('config.planner.activity : bloc { effort, recovery, longFrom, bigMealMinKcal } manquant'); return; }
+  const { effort: e, recovery: r } = act;
+  if (!isObj(e) || !isNum(e.optionalFrom) || e.optionalFrom < 0) err('config.planner.activity.effort.optionalFrom : nombre positif ou nul attendu');
+  else if (!isNum(e.requiredFrom) || e.requiredFrom < e.optionalFrom) err('config.planner.activity.effort.requiredFrom : nombre ≥ optionalFrom attendu');
+  if (isObj(e)) {
+    if (!isNum(e.share) || e.share <= 0 || e.share > 2) err('config.planner.activity.effort.share : nombre entre 0 (exclu) et 2 attendu');
+    if (!Number.isInteger(e.candidates) || e.candidates < 1) err('config.planner.activity.effort.candidates : entier ≥ 1 attendu');
+  }
+  if (!isObj(r)) err('config.planner.activity.recovery : bloc { carbShare, minCarbs, minProteinPerKg, tweak } manquant');
+  else {
+    if (!isNum(r.carbShare) || r.carbShare <= 0 || r.carbShare > 1) err('config.planner.activity.recovery.carbShare : nombre entre 0 (exclu) et 1 attendu');
+    if (!isNum(r.minCarbs) || r.minCarbs <= 0) err('config.planner.activity.recovery.minCarbs : nombre strictement positif attendu (g)');
+    if (!isNum(r.minProteinPerKg) || r.minProteinPerKg < 0) err('config.planner.activity.recovery.minProteinPerKg : nombre positif ou nul attendu');
+    const t = r.tweak;
+    const ok = isObj(t) && isNum(t.min) && isNum(t.max) && t.min > 0 && t.min <= 1 && t.max >= 1 && (!isObj(bounds) || (bounds.min <= t.min && t.max <= bounds.max));
+    if (!ok) err('config.planner.activity.recovery.tweak : { min, max } attendu, avec bounds.min ≤ min ≤ 1 ≤ max ≤ bounds.max');
+  }
+  if (!isNum(act.longFrom) || act.longFrom <= 0) err('config.planner.activity.longFrom : nombre strictement positif attendu (kcal actives)');
+  if (!isNum(act.bigMealMinKcal) || act.bigMealMinKcal <= 0) err('config.planner.activity.bigMealMinKcal : nombre strictement positif attendu (kcal)');
 }

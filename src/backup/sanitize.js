@@ -33,7 +33,7 @@ export function sanitizeProfile(p) {
 export function sanitizeMeal(m) {
   if (!isObj(m) || !str(m.id) || !str(m.name)) return null;
   return {
-    id: m.id, name: m.name, category: str(m.category), contexts: strs(m.contexts), tags: strs(m.tags),
+    id: m.id, name: m.name, category: str(m.category), tags: strs(m.tags),
     time: num(m.time), notes: str(m.notes), prep: str(m.prep), variant: str(m.variant),
     items: pairs(m.items), internal: pairs(m.internal),
   };

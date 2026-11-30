@@ -57,7 +57,7 @@ export default {
         <div class="sub-ctl">
           <input type="search" v-model="query" class="sub-search" placeholder="Rechercher dans tous les repas…" aria-label="Rechercher dans tous les repas">
         </div>
-        <p class="muted small">{{ q ? 'Résultats de la recherche, toutes catégories et tous contextes (⚠ : règle non tenue, ℹ : à savoir) :' : 'Repas proches, qui respectent les règles de la semaine (ℹ : déjà dans la semaine) :' }}</p>
+        <p class="muted small">{{ q ? 'Résultats de la recherche, toutes catégories (⚠ : règle non tenue, ℹ : à savoir) :' : 'Repas proches, qui respectent les règles de la semaine (ℹ : déjà dans la semaine) :' }}</p>
         <p class="sr-only" role="status">{{ count }}</p>
         <ul v-if="rows.length" class="sublist">
           <li v-for="r in rows" :key="r.meal.id">

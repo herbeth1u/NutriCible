@@ -15,15 +15,16 @@ const PROFILES = {
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
 const codes = (view) => view.warnings.map((x) => x.code);
 
-test('créneaux : un repas par créneau du type de journée, dans l\'ordre, avec la bonne catégorie et un contexte accepté', async () => {
+test('créneaux : un repas par créneau du type de journée (calories actives), dans l\'ordre, avec la bonne catégorie', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
   const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 11 }));
   for (const d of view.days) {
-    assert.deepEqual(d.items.map((it) => it.slot), P.slotsFor(w.config, d.dayType), d.label);
+    const planned = P.slotsFor(ctx, d.dayType);
+    assert.deepEqual(d.items.map((it) => it.slot), planned.filter((s) => d.items.some((it) => it.slot === s)), d.label); // créneaux optionnels omis exceptés, ordre conservé
+    for (const s of planned.filter((x) => !P.optionalSlots(ctx, d.dayType).includes(x))) assert.ok(d.items.some((it) => it.slot === s), `${d.label} : « ${s} » obligatoire`);
     for (const it of d.items) {
       assert.equal(it.meal.category, it.slot, d.label);
-      assert.ok(it.meal.contexts.some((c) => P.contextsFor(w.config, d.dayType).includes(c)), `${d.label} : ${it.id}`);
     }
   }
   const byId = Object.fromEntries(view.days.map((d) => [d.dayType.id, d.items.map((it) => it.slot)]));
@@ -100,7 +101,7 @@ test('sans profil : le planning se génère (repas choisis près de la journée 
   assert.equal(view.week.balance, null);
   assert.equal(view.week.expenditure, null);
   assert.equal(view.week.status, null);
-  for (const d of view.days.filter((x) => !x.fixed)) assert.ok(Math.abs(d.totals.kcal / ctx.reference[d.dayType.id] - 1) < 0.25, `${d.label} proche de la journée type`);
+  for (const d of view.days.filter((x) => !x.fixed)) assert.ok(Math.abs(d.totals.kcal / (w.config.planner.fallbackRestKcal + P.activeOf(ctx, d.dayType)) - 1) < 0.25, `${d.label} proche du repos générique + calories actives`);
 });
 
 test('plusieurs tirages, le meilleur est gardé : un jour tiré est plus proche de son budget que la moyenne des tirages', async () => {

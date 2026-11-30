@@ -18,7 +18,7 @@ test('filtres : ET entre groupes, OU au sein d\'un groupe', async () => {
   assert.ok(f({ foodTypes: ['Légumineuses'] }).every((m) => m.lines.some((l) => l.food?.type === 'Légumineuses')));
   assert.ok(f({ densities: ['leger'] }).every((m) => m.density.id === 'leger'));
   assert.ok(f({ origins: ['Perso'] }).length === 0);
-  assert.ok(f({ contexts: ['Petit-déjeuner de sortie longue'] }).length >= 5);
+  assert.ok(f({ tags: ['OK avant effort'] }).length >= 5);
   assert.ok(f({ tags: ['Saisonnier'] }).every((m) => m.seasons.length > 0));
   assert.ok(f({ tags: ['Saisonnier'] }).length >= 5);
 });
@@ -32,7 +32,7 @@ test('filtres numériques : kcal, protéines, glucides, fibres, temps', async ()
   assert.ok(f({ fiberMin: 15 }).every((m) => C.roundDisplay(m.totals.fiber) >= 15));
   assert.ok(f({ carbsMin: 80, carbsMax: 100 }).every((m) => C.roundDisplay(m.totals.carbs) >= 80 && C.roundDisplay(m.totals.carbs) <= 100));
   // la comparaison porte sur la valeur affichée : 504,4 kcal s'affiche « 504 », donc passe un filtre « min 504 » mais pas « min 505 »
-  const probe = { id: 'probe', name: 'probe', category: 'Déjeuner', contexts: [], tags: [], lines: [], origin: 'Recueil', time: 0, density: { id: 'x' }, totals: { kcal: 504.4, protein: 24.6, carbs: 0, fat: 0, fiber: 6.4 } };
+  const probe = { id: 'probe', name: 'probe', category: 'Déjeuner', tags: [], lines: [], origin: 'Recueil', time: 0, density: { id: 'x' }, totals: { kcal: 504.4, protein: 24.6, carbs: 0, fat: 0, fiber: 6.4 } };
   const g = (o) => C.filterMeals([probe], { ...C.defaultFilters(), ...o }).length;
   assert.equal(g({ kcalMin: 504 }), 1);
   assert.equal(g({ kcalMin: 505 }), 0);

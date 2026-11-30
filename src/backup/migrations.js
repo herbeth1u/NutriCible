@@ -1,6 +1,6 @@
 // src/backup/migrations.js — format courant de la sauvegarde, migrations successives et migration des données du stockage local.
 // Entrées : des données ou un fichier lus (forme quelconque), un accès clé-valeur au stockage pour migrateLocal.
-// Sorties : FORMAT, MIGRATIONS, RAW_REFERENCE, toRawReference, migrateData, migrate, STORED_KEYS, migrateLocal.
+// Sorties : FORMAT, MIGRATIONS, RAW_REFERENCE, toRawReference, dropMealContexts, migrateData, migrate, STORED_KEYS, migrateLocal.
 // Pour faire évoluer le format : incrémenter FORMAT et ajouter une migration (n → n+1) dans MIGRATIONS.
 
 import { isObj, num } from './sanitize.js';
@@ -14,7 +14,9 @@ import { isObj, num } from './sanitize.js';
 // de cru et quantités en cru dans les repas perso, les modifications de valeurs d'un aliment du recueil et les retouches (voir RAW_REFERENCE, migration 4 → 5).
 // Format 6 : champ `months` (fenêtre de mois) des aliments perso et des retouches d'aliments, absent des fichiers de format 5 : aucune transformation (migration 5 → 6).
 // Un fichier de format 6 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu en perdant les fenêtres.
-export const FORMAT = 6;
+// Format 7 : fin des catégories de repas : le champ `contexts` des repas perso disparaît (migration 6 → 7, `dropMealContexts`) ; rien d'autre ne change.
+// Un fichier de format 7 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu avec des repas sans contexte.
+export const FORMAT = 7;
 
 /** Migrations successives : MIGRATIONS[n] transforme les données du format n vers n + 1. */
 export const MIGRATIONS = {
@@ -24,7 +26,15 @@ export const MIGRATIONS = {
   3: (d) => d, // format 4 : retouches de quantités, plan.days[].tweaks et day.items[].tweaks, absentes des fichiers de format 3 : aucune retouche
   4: (d) => toRawReference(d), // format 5 : référence « cru » pour les aliments du recueil qui étaient en « cuit » (quantités et valeurs à convertir)
   5: (d) => d, // format 6 : champ months des aliments et des retouches, absent des fichiers de format 5 : aucune transformation
+  6: (d) => dropMealContexts(d), // format 7 : plus de contextes sur les repas perso
 };
+
+// ------------------------------------------------------------------ format 7 : plus de contextes de repas
+/** Migration 6 → 7, sur des données non relues (forme quelconque) : retire `contexts` de chaque repas perso ; tout le reste passe tel quel. */
+export function dropMealContexts(d) {
+  if (!isObj(d) || !Array.isArray(d.meals)) return d;
+  return { ...d, meals: d.meals.map((m) => { if (!isObj(m) || !('contexts' in m)) return m; const { contexts, ...rest } = m; return rest; }) };
+}
 
 // ------------------------------------------------------------------ format 5 : référence « cru »
 /**
