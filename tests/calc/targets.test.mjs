@@ -100,5 +100,56 @@ test('dayTotals : resolved passe avant l\'index, sans resolved le résultat est 
   assert.equal(flat(C.fmtPct(1.4)), '+40 %');
   assert.equal(flat(C.fmtPct(0.75)), '-25 %');
   assert.equal(flat(C.fmtPct(1)), '0 %');
-  assert.ok(C.fmtPct(1.4).includes(' %'));
+  assert.ok(C.fmtPct(1.4).includes(' %'));
+});
+
+test('lipides en g/kg : 1,1 au repos, interpolés jusqu\'à 750 kcal actives, 1,0 au-delà', async () => {
+  const { config } = await world();
+  const f = (a) => C.fatPerKg(a, config.calc);
+  assert.equal(f(0), 1.1);
+  near(assert, f(375), 1.05);
+  assert.equal(f(750), 1.0);
+  assert.equal(f(1500), 1.0);
+  near(assert, f(150), 1.1 - 0.1 * 0.2);
+  for (const bad of [-50, NaN, undefined, null, '375']) assert.equal(f(bad), 1.1, `${bad} lu comme 0`);
+});
+
+test('dayTarget : mêmes cibles que targetFor pour un jour sans bonus (profil fictif)', async () => {
+  const { config } = await world();
+  const by = Object.fromEntries(config.dayTypes.map((d) => [d.id, d]));
+  for (const [id, active, fatPerKg] of [['repos', 0, 1.1], ['moyenne', 1125, 1.0], ['longue', 1500, 1.0]]) {
+    const old = C.targetFor(by[id], FICTIVE, config);
+    const t = C.dayTarget({ active, cheat: false }, FICTIVE, config);
+    for (const k of ['rest', 'active', 'expenditure', 'kcal', 'fat', 'carbs', 'carbsPerKg', 'fiber']) near(assert, t[k], old[k], 1e-9);
+    for (const k of ['min', 'max', 'mid']) near(assert, t.protein[k], old.protein[k], 1e-9);
+    near(assert, t.fat, fatPerKg * 75);
+    assert.equal(t.demand, t.expenditure);
+  }
+  const rest = C.dayTarget({ active: 0, cheat: false }, FICTIVE, config);
+  near(assert, rest.kcal, 2076);
+  near(assert, rest.carbs, (2076 - 4 * 123.75 - 9 * 82.5) / 4);
+  const t = C.dayTarget({ active: 375, cheat: false }, { ...FICTIVE, restingKcal: 1800 }, config);
+  near(assert, t.rest, 1800);
+  near(assert, t.expenditure, 1800 + 375);
+  near(assert, t.fat, 75 * 1.05);
+  near(assert, C.dayTarget({ active: 2000, cheat: false }, FICTIVE, config).expenditure, 2076 + 2000);
+});
+
+test('dayTarget : budget donné, jour de cheat meal, entrées invalides, profil incomplet', async () => {
+  const { config } = await world();
+  const budget = C.dayTarget({ active: 375, cheat: false }, FICTIVE, config, 2300);
+  assert.equal(budget.kcal, 2300);
+  near(assert, budget.demand, 2076 + 375);
+  near(assert, budget.carbs, (2300 - 4 * 123.75 - 9 * 75 * 1.05) / 4);
+  near(assert, budget.fiber, 14 * 2.3);
+  assert.equal(C.dayTarget({ active: 375, cheat: false }, FICTIVE, config, null).kcal, budget.demand, 'kcal null : la demande');
+  const lowCarbs = C.dayTarget({ active: 0, cheat: false }, FICTIVE, config, 500);
+  assert.equal(lowCarbs.carbs, 0, 'glucides jamais négatifs');
+  assert.equal(C.dayTarget({ active: 0, cheat: true }, FICTIVE, config).kcal, 3000, 'demande plancher du cheat meal');
+  near(assert, C.dayTarget({ active: 1500, cheat: true }, FICTIVE, config).demand, 2076 + 1500);
+  assert.equal(C.dayTarget({ active: 0, cheat: true, cheatKcal: 3400 }, FICTIVE, config).demand, 3400);
+  assert.equal(C.dayTarget({ active: 0, cheat: 'oui' }, FICTIVE, config).demand, 2076, 'cheat : booléen strict');
+  for (const bad of [-100, NaN, undefined]) assert.equal(C.dayTarget({ active: bad, cheat: false }, FICTIVE, config).active, 0);
+  assert.equal(C.dayTarget({ active: 375, cheat: false }, C.emptyProfile(), config), null);
+  assert.equal(C.dayTarget({ active: 375, cheat: false }, { ...FICTIVE, weightKg: null }, config), null);
 });
