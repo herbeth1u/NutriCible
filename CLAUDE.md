@@ -40,6 +40,7 @@ python -m http.server 8000      # interface en local (les modules ES refusent fi
 ## Méthode de travail avec git (intégration GitHub native de Claude)
 
 - Toujours `git push`, jamais le connecteur (`push_files`) : attacher le dépôt en écriture, cloner (`--depth 1`), travailler sur une branche `claude/<sujet>`, committer, `git push -u origin claude/<sujet>`, puis ouvrir la PR. L'utilisateur autorise ce push d'office dès qu'il demande de travailler sur NutriCible.
+- Ouvrir la PR en REST : `gh api repos/herbeth1u/NutriCible/pulls -f title=… -f head=claude/<sujet> -f base=main -F body=@fichier` (corps écrit dans un fichier, sur le modèle de `.github/pull_request_template.md`). Ni `create_pull_request` du connecteur (erreur 400), ni `gh pr create` (GraphQL indisponible).
 - Le proxy refuse la suppression d'une branche distante (403) : ne pas pousser de branche jetable inutile.
 - Chercher avec `git grep`, lire le seul fichier utile ; fichier hors plafond : le découper d'abord, dans un commit séparé.
 - Une PR par sujet, fusionnée par l'utilisateur.

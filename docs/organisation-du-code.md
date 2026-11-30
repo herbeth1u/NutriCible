@@ -83,6 +83,7 @@ Les règles 2 et 6 ne sont pas contrôlées par un test : elles se relisent en P
 ## Travailler avec git
 
 - Passer par `git push` (intégration GitHub native de Claude), pas par le connecteur (`push_files`, `create_or_update_file`) : dépôt attaché en écriture, clone `--depth 1`, branche `claude/<sujet>`, `git push -u origin claude/<sujet>`, puis PR.
+- Ouvrir la PR avec l'API REST : `gh api repos/herbeth1u/NutriCible/pulls -f title=… -f head=claude/<sujet> -f base=main -F body=@fichier`. `create_pull_request` du connecteur échoue (erreur 400, en-tête manquant) et `gh pr create` aussi (GraphQL indisponible dans les sessions Claude). Un `--draft` s'obtient avec `-F draft=true`.
 - Chercher avec `git grep`, puis lire le seul fichier utile.
 - Fichier hors plafond à modifier : le découper d'abord, dans un commit séparé, puis faire la modification.
 - Le proxy de l'intégration refuse la suppression d'une branche distante (403) ; `.github/workflows/` peut être refusé faute du droit « workflow ».
