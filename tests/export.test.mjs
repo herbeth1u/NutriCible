@@ -77,7 +77,7 @@ test('CSV : « Aliments principaux » sans ingrédients internes, ingrédients e
   const pizza = parsed.find((r) => r[0].startsWith('Pizza maison allégée margherita'));
   assert.ok(!/farine|levure/i.test(pizza[9]));
   assert.match(pizza[12], /100 g de farine de blé T150\*/);
-  const poulet = parsed.find((r) => r[0].startsWith('Poulet poêlué courgette'));
+  const poulet = parsed.find((r) => r[0].startsWith('Poulet poêlé courgette'));
   assert.ok(poulet[12].split('\n').includes('180 g de filet de poulet entier (cru)*'));
   assert.ok(poulet[12].split('\n').includes("10 g d'huile d'olive*"));
   assert.ok(poulet[12].split('\n').includes('300 ml de thé bio froid et jus de citron'));
