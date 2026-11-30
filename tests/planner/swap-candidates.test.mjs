@@ -52,28 +52,24 @@ test('replacePlanMealAt : par rang (deux fois le même repas dans un jour), sans
   assert.equal(P.replacePlanMealAt(plan, 0, 0, plan.days[0].meals[0][1]), plan);
 });
 
-test('swapCandidates : jamais de lait + cacao un jour sans sortie moyenne ou longue', async () => {
+test('swapCandidates : lait + cacao seulement dès milkCocoa.fromActive kcal actives (seuil lu dans la config)', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
-  const plan = P.generateWeek(ctx, { seed: SEED });
-  const lundi = plan.days[0];
-  assert.equal(lundi.dayType, 'courte');
-  const at = slotIndex(plan, 0, 'Récupération');
-  const accepted = P.contextsFor(w.config, P.dayTypeOf(w.config, lundi.dayType));
   const milkCocoa = w.meals.filter((m) => P.hasMilkCocoa(m, w.config));
-  // sans la règle, ces repas passeraient par leurs contextes : le test est donc bien celui de la règle
-  assert.ok(milkCocoa.some((m) => m.category === 'Récupération' && m.contexts.some((c) => accepted.includes(c))));
-  const cands = idsOf(P.swapCandidates(ctx, plan, 0, at));
-  assert.ok(cands.length > 0);
-  for (const m of milkCocoa) assert.ok(!cands.includes(m.id), `${m.name} proposé un jour de sortie courte`);
-  // tous les jours de toutes les semaines : jamais proposé là où le type de journée ne l'autorise pas
-  for (const seed of [1, 2, 3, 4, 5, 6]) {
-    const p = P.generateWeek(ctx, { seed });
-    p.days.forEach((d, di) => {
-      if (P.milkCocoaAllowed(w.config, P.dayTypeOf(w.config, d.dayType))) return;
-      d.meals.forEach((_, mi) => assert.ok(P.swapCandidates(ctx, p, di, mi).every((m) => !P.hasMilkCocoa(m, w.config)), `${d.label} : lait + cacao proposé`));
-    });
-  }
+  assert.ok(milkCocoa.some((m) => m.category === 'Récupération'));
+  const plan = P.generateWeek(ctx, { seed: SEED, dayTypes: Array(7).fill('moyenne') }); // 1 125 kcal actives : récupération, lait + cacao permis
+  const at = slotIndex(plan, 0, 'Récupération');
+  assert.ok(at >= 0);
+  assert.ok(idsOf(P.swapCandidates(ctx, plan, 0, at)).some((id) => milkCocoa.some((m) => m.id === id)), 'sous le seuil par défaut (750), lait + cacao est proposé');
+  // seuil relevé au-dessus des 1 125 kcal actives du jour : aucun lait + cacao, sur aucun créneau, et la pastille le dit
+  const strict = { ...ctx, config: { ...w.config, planner: { ...w.config.planner, rules: { ...w.config.planner.rules, milkCocoa: { ...w.config.planner.rules.milkCocoa, fromActive: 1400 } } } } };
+  for (let mi = 0; mi < plan.days[0].meals.length; mi += 1) assert.ok(P.swapCandidates(strict, plan, 0, mi).every((m) => !P.hasMilkCocoa(m, w.config)), `créneau ${mi} : lait + cacao proposé`);
+  const issues = P.swapIssues(strict, plan, 0, at, milkCocoa.find((m) => m.category === 'Récupération'));
+  assert.ok(issues.some((x) => x.code === 'milk-cocoa' && x.level === 'warn' && /kcal actives/.test(x.label)));
+  // la sortie longue (1 500) passe le seuil relevé
+  const longue = P.generateWeek(strict, { seed: SEED, dayTypes: Array(7).fill('longue') });
+  assert.ok(P.milkCocoaAllowed(strict, P.dayTypeOf(w.config, 'longue')));
+  assert.ok(P.swapCandidates(strict, longue, 0, slotIndex(longue, 0, 'Récupération')).some((m) => P.hasMilkCocoa(m, w.config)));
 });
 
 test('swapCandidates : jamais un second repas d\'abats ; le repas remplacé n\'est pas compté dans le quota', async () => {
@@ -81,9 +77,9 @@ test('swapCandidates : jamais un second repas d\'abats ; le repas remplacé n\'e
   const ctx = plannerCtx(w);
   const offal = (m) => P.isOffal(m, w.config);
   const { plan, day: offalDay, index: at } = weekWithOffal(w, ctx);
-  // un autre dîner de la semaine : le quota est atteint, aucun repas d'abats (alors que leurs contextes conviendraient)
+  // un autre dîner de la semaine : le quota est atteint, aucun repas d'abats
   const din = slotIndex(plan, 1, 'Dîner');
-  assert.ok(w.meals.some((m) => offal(m) && m.contexts.some((c) => P.contextsFor(w.config, P.dayTypeOf(w.config, plan.days[1].dayType)).includes(c))));
+  assert.ok(w.meals.some((m) => offal(m) && m.category === 'Dîner'), 'sans le quota, des repas d\'abats conviendraient au créneau');
   assert.deepEqual(P.swapCandidates(ctx, plan, 1, din).filter(offal), []);
   // le repas d'abats lui-même : on peut le remplacer par un autre repas d'abats (le sien ne compte pas)
   assert.ok(P.swapCandidates(ctx, plan, offalDay, at).some(offal));
