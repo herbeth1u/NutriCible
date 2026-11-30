@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rankMealSwaps, swapDelta, swapDistance } from '../src/swap.js';
-import { contextsFor, dayTypeOf, generateWeek, swapCandidates } from '../src/planner.js';
+import { generateWeek, swapCandidates } from '../src/planner.js';
 import { FICTIVE, FICTIVE_F, near, plannerCtx, world } from './helpers.mjs';
 
 // Repas fictifs minimaux : seuls les champs lus par swap.js (identifiant, nom, totaux, lignes, tags) sont renseignés.
@@ -110,7 +110,6 @@ test('suggestions : seule la catégorie du créneau, jamais le repas actuel, tri
           assert.ok(rows.length <= limit, where);
           assert.ok(rows.every((r) => r.meal.category === slot), `${where} : autre catégorie`);
           assert.ok(rows.every((r) => r.meal.id !== id), `${where} : repas actuel`);
-          assert.ok(rows.every((r) => r.meal.contexts.some((c) => contextsFor(w.config, dayTypeOf(w.config, d.dayType)).includes(c))), `${where} : contexte`);
           for (let i = 1; i < rows.length; i += 1) assert.ok(rows[i - 1].distance <= rows[i].distance, `${where} : tri`);
           checked += rows.length;
         });

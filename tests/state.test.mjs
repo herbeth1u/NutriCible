@@ -6,6 +6,7 @@ import * as P from '../src/planner.js';
 import { clampFactor, clampOwn, effectiveFactor, emptyDay, itemsFromPlanDay, sanitizeDay, withGlobal, withMeal, withOwn, withoutOwn } from '../src/day.js';
 import { tweakedMeal, tweakLimits } from '../src/tweaks.js';
 import { TAB_IDS, activeFilterCount, sanitizeFilters, sanitizeFoodFilters, sanitizeTab } from '../src/prefs.js';
+import { REMOVED_MEAL_KEYS } from '../scripts/validate/values.js';
 import { FICTIVE, FICTIVE_F, near, plannerCtx, tuneCtx, world } from './helpers.mjs';
 
 const TYPES = ['repos', 'courte', 'moyenne', 'longue'];
@@ -55,13 +56,13 @@ test('filtres : relecture sûre (valeurs inconnues retirées, nombres et tris va
   const w = await world();
   const ctx = { config: w.config, foodIds: [...w.foodIdx.keys()] };
   const dirty = {
-    q: 'oeufs', categories: ['Dîner', 'Brunch', 3], contexts: ['Sortie courte', 'Jour de fête'], foods: ['saumon', 'aliment-supprimé'],
+    q: 'oeufs', categories: ['Dîner', 'Brunch', 3], ...Object.fromEntries(REMOVED_MEAL_KEYS.map((k) => [k, ['Sortie courte']])), foods: ['saumon', 'aliment-supprimé'],
     foodTypes: ['Légumes', 'Gâteaux'], densities: ['leger', 'enorme'], tags: ['Abats', 'Saisonnier', 'Inconnu'], origins: ['Perso', 'Autre'],
     kcalMin: 300, kcalMax: -5, proteinMin: '40', carbsMin: null, fiberMax: 8, timeMax: 20, sort: 'prix', dir: 5,
   };
   const f = sanitizeFilters(dirty, ctx);
   assert.deepEqual(f.categories, ['Dîner']);
-  assert.deepEqual(f.contexts, ['Sortie courte']);
+  for (const k of REMOVED_MEAL_KEYS) assert.ok(!(k in f), `filtre « ${k} » d'une version précédente : retiré à la relecture`);
   assert.deepEqual(f.foods, ['saumon']);
   assert.deepEqual(f.foodTypes, ['Légumes']);
   assert.deepEqual(f.densities, ['leger']);
