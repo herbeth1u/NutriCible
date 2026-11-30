@@ -1,6 +1,6 @@
 // src/calc/profile.js — profil vide, dépense énergétique et cibles par type de journée (Mifflin-St Jeor).
-// Entrées : le profil saisi dans l'interface (jamais de valeur personnelle par défaut), config.calc, config.outings, config.dayTypes.
-// Sorties : emptyProfile, profileStatus, bmr, restKcal, activeKcal, targetFor, allTargets.
+// Entrées : le profil saisi dans l'interface (jamais de valeur personnelle par défaut), config.calc, config.cheat, config.outings, config.dayTypes.
+// Sorties : emptyProfile, profileStatus, bmr, restKcal, activeKcal, targetFor, allTargets, fatPerKg, dayTarget.
 
 // ---------------------------------------------------------------- profil et cibles
 // Aucune valeur personnelle dans le projet : le profil est saisi dans l'interface et vide par défaut.
@@ -58,4 +58,32 @@ export function allTargets(p, config) {
   const out = {};
   for (const d of config.dayTypes) out[d.id] = targetFor(d, p, config);
   return out;
+}
+
+/** Lipides en g/kg : calc.fatPerKg.rest à 0 kcal actives, décroissant linéairement jusqu'à calc.fatPerKg.active à fullAt, puis constant. */
+export function fatPerKg(active, calc) {
+  const { rest, active: full, fullAt } = calc.fatPerKg;
+  const a = typeof active === 'number' && Number.isFinite(active) && active > 0 ? active : 0;
+  return a >= fullAt ? full : rest + ((full - rest) * a) / fullAt;
+}
+
+/**
+ * Cible d'un jour { active, cheat, cheatKcal? } (null tant que le profil est incomplet).
+ * `kcal` : énergie visée si on la donne (budget du jour dans une semaine), sinon la demande du jour sans équilibrage.
+ * Protéines : fourchette en g/kg ; lipides : fatPerKg(active) × poids ; glucides : complément calorique ; fibres : par 1 000 kcal visées.
+ */
+export function dayTarget(day, p, config, kcal = null) {
+  if (!profileStatus(p).complete) return null;
+  const c = config.calc;
+  const rest = restKcal(p, c);
+  const active = typeof day.active === 'number' && Number.isFinite(day.active) && day.active > 0 ? day.active : 0;
+  const expenditure = rest + active;
+  const cheatKcal = typeof day.cheatKcal === 'number' && Number.isFinite(day.cheatKcal) && day.cheatKcal >= 0 ? day.cheatKcal : config.cheat.kcal;
+  const demand = day.cheat === true ? Math.max(cheatKcal, expenditure) : expenditure;
+  const target = kcal ?? demand;
+  const protein = { min: c.protein.minPerKg * p.weightKg, max: c.protein.maxPerKg * p.weightKg };
+  protein.mid = (protein.min + protein.max) / 2;
+  const fat = fatPerKg(active, c) * p.weightKg;
+  const carbs = Math.max(0, (target - protein.mid * 4 - fat * 9) / 4);
+  return { rest, active, expenditure, demand, kcal: target, protein, fat, carbs, carbsPerKg: carbs / p.weightKg, fiber: (c.fiberPer1000kcal * target) / 1000 };
 }
