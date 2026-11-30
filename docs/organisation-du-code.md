@@ -1,6 +1,6 @@
 # Organisation du code
 
-Règles de taille et de découpage du dépôt. Raison d'être : le connecteur GitHub renvoie un fichier **en entier** à chaque modification ; un petit fichier rend une correction peu coûteuse et garde le contexte court.
+Règles de taille et de découpage du dépôt. Raison d'être : un fichier se relit **en entier** à chaque modification ; un petit fichier rend une correction peu coûteuse et garde le contexte court.
 
 ## État du dépôt
 
@@ -80,10 +80,10 @@ Les règles 2 et 6 ne sont pas contrôlées par un test : elles se relisent en P
 - Importer les sous-modules directement, pas une façade ; vérifier qu'aucun cycle n'apparaît.
 - Aucune donnée personnelle : règle n° 1 de `CLAUDE.md`.
 
-## Travailler avec le connecteur GitHub
+## Travailler avec git
 
-- Chercher avec `search_code`, puis lire le seul fichier utile avec `get_file_contents`.
-- Ne jamais renvoyer un fichier hors plafond : `push_files` et `create_or_update_file` exigent son contenu complet.
+- Passer par `git push` (intégration GitHub native de Claude), pas par le connecteur (`push_files`, `create_or_update_file`) : dépôt attaché en écriture, clone `--depth 1`, branche `claude/<sujet>`, `git push -u origin claude/<sujet>`, puis PR.
+- Chercher avec `git grep`, puis lire le seul fichier utile.
 - Fichier hors plafond à modifier : le découper d'abord, dans un commit séparé, puis faire la modification.
-- Tout passe par les outils `mcp__github__*` (`create_branch`, `push_files`, `create_pull_request`) ; le `git push` est refusé, et le connecteur ne peut pas écrire dans `.github/workflows/`.
-- Le connecteur ne sait pas renommer : un fichier découpé est une suite de créations et une suppression. `git blame` repart de zéro ; le message de PR cite le fichier d'origine.
+- Le proxy de l'intégration refuse la suppression d'une branche distante (403) ; `.github/workflows/` peut être refusé faute du droit « workflow ».
+- Découper un fichier avec `git mv` quand c'est possible : l'historique (`git blame`) suit le fichier d'origine ; sinon le message de PR le cite.
