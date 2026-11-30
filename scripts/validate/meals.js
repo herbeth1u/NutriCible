@@ -1,10 +1,10 @@
-// scripts/validate/meals.js : repas du recueil (identifiants, noms, catégories, contextes, tags, lignes d'aliments, cheat meal).
+// scripts/validate/meals.js : repas du recueil (identifiants, noms, catégories, tags, lignes d'aliments, cheat meal).
 // Entrées : meals, les listes de config.json, les identifiants d'aliments et d'ingrédients internes, le collecteur d'erreurs.
 // Sorties : checkMeals, qui rend la liste et les identifiants des repas.
-import { MACROS, STORED_TOTAL_KEYS, SLUG, isNum } from './values.js';
+import { MACROS, REMOVED_MEAL_KEYS, STORED_TOTAL_KEYS, SLUG, isNum } from './values.js';
 
 /** @returns {{mealList, mealIds}} */
-export function checkMeals({ meals }, { cats, ctxs, mtags, foodIds, internalIds }, { err }) {
+export function checkMeals({ meals }, { cats, mtags, foodIds, internalIds }, { err }) {
   // --- repas
   const mealList = meals.meals ?? [];
   const mealIds = new Set();
@@ -19,8 +19,7 @@ export function checkMeals({ meals }, { cats, ctxs, mtags, foodIds, internalIds 
     if (mealNames.has(nk)) err(`${where} : nom « ${m.name} » en double`);
     mealNames.add(nk);
     if (!cats.includes(m.category)) err(`${where} : catégorie « ${m.category} » inconnue`);
-    if (!Array.isArray(m.contexts) || !m.contexts.length) err(`${where} : au moins un contexte attendu`);
-    for (const c of m.contexts ?? []) if (!ctxs.includes(c)) err(`${where} : contexte « ${c} » inconnu`);
+    for (const k of REMOVED_MEAL_KEYS) if (k in m) err(`${where} : champ « ${k} » supprimé (le Planificateur lit les calories actives et les apports du repas)`);
     for (const t of m.tags ?? []) if (!mtags.includes(t)) err(`${where} : tag manuel « ${t} » inconnu`);
     for (const k of STORED_TOTAL_KEYS) if (k in m) err(`${where} : total stocké interdit (« ${k} ») : tout est calculé à la volée`);
     if (m.time !== undefined && (!isNum(m.time) || m.time < 0)) err(`${where} : temps invalide`);

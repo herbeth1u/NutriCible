@@ -1,9 +1,11 @@
 // scripts/validate/values.js : prédicats de valeurs et constantes partagés par les contrôles de data/.
 // Entrées : aucune.
-// Sorties : MACROS, STORED_TOTAL_KEYS, SLUG, isNum, isObj, dup.
+// Sorties : MACROS, STORED_TOTAL_KEYS, REMOVED_MEAL_KEYS, SLUG, isNum, isObj, dup.
 
 export const MACROS = ['kcal', 'protein', 'carbs', 'fat', 'fiber'];
 export const STORED_TOTAL_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fiber', 'totals', 'total', 'macros'];
+/** Champs supprimés des repas (format 7) : leur présence dans le recueil est une erreur. */
+export const REMOVED_MEAL_KEYS = ['contexts'];
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
