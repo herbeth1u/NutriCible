@@ -4,13 +4,16 @@
 
 import { zero } from '../calc.js';
 import { tweakLimits } from '../tweaks.js';
-import { dayTypeOf, isFixedType, mealIndex } from './rules.js';
+import { SLOT, dayTypeOf, isFixedType, mealIndex } from './rules.js';
 
 /** Réglages de la retouche, ou null quand elle est désactivée (`enabled` faux ou bloc absent). Seule lecture de `enabled` ; `bounds` et `major` : `tweakLimits`. */
 export const tuneOpts = (config) => {
   const t = tweakLimits(config);
   return t?.enabled ? t : null;
 };
+
+/** Cibles du jour relevées de `add` grammes (macro absente : inchangée). */
+const biased = (t, add = {}) => ({ ...t, protein: { ...t.protein, min: t.protein.min + (add.protein ?? 0), max: t.protein.max + (add.protein ?? 0) }, carbs: t.carbs + (add.carbs ?? 0), fat: t.fat + (add.fat ?? 0), fiber: t.fiber + (add.fiber ?? 0) });
 
 /**
  * Retouche de quantités d'un jour (descente par pas, déterministe, pure) : à chaque tour, le pas d'une seule ligne qui réduit le plus le coût
@@ -19,14 +22,18 @@ export const tuneOpts = (config) => {
  * @param {object} ctx contexte du planificateur (`config`, `targets`) @param {{id:string}} dt type de journée
  * @param {{slot:string, meal:object|null}[]} items repas résolus du jour entier (quantités de la recette, repas non retirés)
  * @param {number|null} budget kcal du jour (`planBudgets`)
+ * @param {{add?:{protein?:number, carbs?:number, fat?:number, fiber?:number}, weight?:object}|null} bias seconde passe du bilan hebdomadaire (`week-macros.js`) : `add` = grammes ajoutés
+ * aux cibles du jour (protéines : minimum et maximum), `weight` = coefficient multiplicateur du poids d'une macro dans le coût
  * @returns {[string, string, number, string, number][]} [créneau, idRepas, ligne, idAliment, grammes] (vide s'il n'y a rien à retoucher)
  */
-export function tuneDay(ctx, dt, items, budget) {
+export function tuneDay(ctx, dt, items, budget, bias = null) {
   const { config } = ctx;
   const t = tuneOpts(config);
-  const target = ctx.targets?.[dt.id] ?? null;
+  const base = ctx.targets?.[dt.id] ?? null;
+  const target = base && bias ? biased(base, bias.add) : base;
   if (!t || !target || !(budget > 0) || isFixedType(config, dt.id)) return [];
   const excluded = new Set(t.excludeCategories);
+  const recoveryBounds = config.planner.activity?.recovery?.tweak;
   const tot = zero(); // totaux du jour à facteur de portion 1 : repas incomplets exclus, repas cheat inclus
   const levers = [];
   for (const { slot, meal } of items) {
@@ -37,11 +44,12 @@ export function tuneDay(ctx, dt, items, budget) {
       const rule = l.kind === 'food' && l.food && !l.missing && l.qty > 0 ? t.types[l.food.type] : null;
       if (!rule) return;
       const per = Object.fromEntries(Object.keys(tot).map((k) => [k, l.macros[k] / l.qty])); // macros par gramme, depuis la ligne
-      levers.push({ slot, meal, line, foodId: l.id, q0: l.qty, q: l.qty, per, lo: l.qty * rule.min, hi: l.qty * rule.max, step: rule.step });
+      const bounds = meal.category === SLOT.recovery && recoveryBounds ? recoveryBounds : rule; // le repas de récupération a ses propres bornes
+      levers.push({ slot, meal, line, foodId: l.id, q0: l.qty, q: l.qty, per, lo: l.qty * bounds.min, hi: l.qty * bounds.max, step: rule.step });
     });
   }
   if (!levers.length) return [];
-  const w = t.weights;
+  const w = bias?.weight ? Object.fromEntries(Object.entries(t.weights).map(([k, v]) => [k, v * (bias.weight[k] ?? 1)])) : t.weights;
   const rel = (v, ref) => (ref > 0 ? v / ref : 0); // une cible nulle (glucides au plancher) ne pénalise pas
   const cost = (x, reg) => {
     const prot = x.protein < target.protein.min ? (target.protein.min - x.protein) / target.protein.min
@@ -87,13 +95,13 @@ export function tuneDay(ctx, dt, items, budget) {
  * Calcule et enregistre la retouche du jour `index` (`day.tweaks`, clé absente s'il n'y en a pas). Ne fait rien quand la retouche est
  * désactivée. Appelée APRÈS le tirage : elle ne le modifie jamais. `budget` : celui du jour (`planBudgets`), null sans profil.
  */
-export function tuneDayInPlan(ctx, plan, index, budget) {
+export function tuneDayInPlan(ctx, plan, index, budget, bias = null) {
   if (!tuneOpts(ctx.config)) return;
   const day = plan.days[index];
   const dt = dayTypeOf(ctx.config, day.dayType);
   if (!dt) return;
   const idx = mealIndex(ctx);
-  const tweaks = tuneDay(ctx, dt, day.meals.map(([slot, id]) => ({ slot, meal: idx.get(id) ?? null })), budget);
+  const tweaks = tuneDay(ctx, dt, day.meals.map(([slot, id]) => ({ slot, meal: idx.get(id) ?? null })), budget, bias);
   if (tweaks.length) day.tweaks = tweaks; else delete day.tweaks;
 }
 

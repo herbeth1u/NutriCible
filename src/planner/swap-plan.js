@@ -2,19 +2,19 @@
 // Entrées : `ctx`, un planning, l'index du jour et du repas ; le classement des candidats est dans src/swap.js.
 // Sorties : swapCandidates, swapIssues, replacePlanMealAt.
 
+import { fmtKcal } from '../calc.js';
 import { MONTH_NAMES, isMonth, mealInSeason } from '../season.js';
-import { contextsFor, dayTypeOf, hasMilkCocoa, isOffal, milkCocoaAllowed } from './rules.js';
+import { dayTypeOf, hasMilkCocoa, isFixedType, isOffal, milkCocoaAllowed } from './rules.js';
 import { stateOf } from './pool.js';
 import { clonePlan } from './budget.js';
 import { dropTweaksOf } from './tune.js';
 
 // Fenêtre « Remplacer un repas » (src/swap.js classe les repas par proximité) : on garde le créneau, le reste du jour est recalculé
-// par `viewPlan`. Les règles sont celles du tirage (`flagsOf`, `milkCocoaAllowed`, `contextsFor`, `stateOf`) : aucune n'est redéfinie.
+// par `viewPlan`. Les règles sont celles du tirage (`flagsOf`, `milkCocoaAllowed`, `stateOf`) : aucune n'est redéfinie.
 const SWAP_LABELS = {
   used: 'déjà dans la semaine', // information (niveau « info ») : réutiliser les ingrédients d'un repas déjà prévu est un avantage
   category: 'autre catégorie',
-  context: 'contexte inadapté',
-  'milk-cocoa': 'lait + cacao réservés aux sorties moyenne et longue',
+  'milk-cocoa': 'lait + cacao réservés aux jours de {fromActive} kcal actives ou plus', // `{fromActive}` : seuil de la config, remplacé à l'affichage
 };
 const ordinal = (n) => (n === 1 ? '1er' : `${n}e`);
 
@@ -35,9 +35,8 @@ function swapProblems(ctx, { slot, dt, state, month }, meal) {
   const out = [];
   const add = (code, label = SWAP_LABELS[code], level = 'warn') => out.push({ code, label, level });
   if (state.used.has(meal.id)) add('used', SWAP_LABELS.used, 'info');
-  if (meal.category !== slot) add('category');
-  if (!meal.contexts.some((c) => contextsFor(config, dt).includes(c))) add('context');
-  if (hasMilkCocoa(meal, config) && !milkCocoaAllowed(config, dt)) add('milk-cocoa');
+  if (meal.category !== slot || !!meal.cheat !== isFixedType(config, dt.id)) add('category'); // un jour fixe ne prend que des blocs cheat meal, comme le tirage
+  if (hasMilkCocoa(meal, config) && !milkCocoaAllowed(ctx, dt)) add('milk-cocoa', SWAP_LABELS['milk-cocoa'].replace('{fromActive}', fmtKcal(rules.milkCocoa.fromActive)));
   if (isOffal(meal, config) && state.offal >= rules.maxOffalPerWeek) add('offal', `${ordinal(rules.maxOffalPerWeek + 1)} repas d'abats`);
   if (!mealInSeason(meal, month)) add('season', `hors saison en ${MONTH_NAMES[month - 1]}`); // pas de libellé fixe : il contient le mois du planning
   return out;
@@ -45,8 +44,7 @@ function swapProblems(ctx, { slot, dt, state, month }, meal) {
 
 /**
  * Suggestions pour remplacer le repas n° `mealIndex` du jour `dayIndex` : repas complets de la catégorie du créneau (sur un jour fixe,
- * les blocs cheat meal : eux seuls ont le contexte du jour), avec un contexte accepté par le type de jour (n'importe lequel, sans la cascade), qui tiennent
- * lait + cacao, le quota d'abats (sans compter le repas remplacé) et la saison du planning (`plan.month`). Un repas déjà présent ailleurs dans la semaine est proposé (information
+ * les blocs cheat meal seulement), qui tiennent les règles dures : lait + cacao, le quota d'abats (sans compter le repas remplacé) et la saison du planning (`plan.month`). Un repas déjà présent ailleurs dans la semaine est proposé (information
  * `used`, pas une règle) ; le repas actuel est exclu.
  * Ni classement ni limite : voir `rankMealSwaps` (src/swap.js).
  */
@@ -58,7 +56,7 @@ export function swapCandidates(ctx, plan, dayIndex, mealIndex) {
 
 /**
  * Pastilles d'un repas proposé : [{ code, label, level }]. Niveau `info` : `used` (déjà dans la semaine, plutôt un avantage). Niveau `warn` :
- * `category`, `context`, `milk-cocoa`, `offal` (quota d'abats dépassé) et `season` (hors saison au mois du planning). Choisir un repas signalé est permis : `auditPlan` affiche
+ * `category`, `milk-cocoa`, `offal` (quota d'abats dépassé) et `season` (hors saison au mois du planning). Choisir un repas signalé est permis : `auditPlan` affiche
  * ensuite le même message dans le planning (`repeat-cap` en information, les autres en avertissement).
  */
 export function swapIssues(ctx, plan, dayIndex, mealIndex, meal) {
