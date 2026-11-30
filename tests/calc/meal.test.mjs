@@ -105,7 +105,7 @@ test('withQuantities : lignes et totaux égaux à resolveMeal sur une définitio
     assert.equal(t.tuned, true);
     assert.deepEqual(t.tweaks.map((x) => x.line), [...q.keys()].sort((a, b) => a - b));
     for (const x of t.tweaks) assert.deepEqual([x.foodId, x.base, x.qty], [m.lines[x.line].id, m.lines[x.line].qty, q.get(x.line)]);
-    for (const k of ['id', 'name', 'category', 'tags', 'density', 'seasons', 'contexts', 'def']) assert.deepEqual(t[k], m[k], k);
+    for (const k of ['id', 'name', 'category', 'tags', 'density', 'seasons', 'def']) assert.deepEqual(t[k], m[k], k);
     assert.equal(m.tuned, undefined, 'le repas d\'origine n\'est pas modifié');
   }
 });

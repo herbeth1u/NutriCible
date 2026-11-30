@@ -1,13 +1,12 @@
-// tests/data/coverage.test.mjs : couverture du recueil (repas par catégorie, contextes, aliments utilisés) et journées types.
-// Déplacé tel quel de tests/data.test.mjs (lot 6) : aucun titre ni aucune assertion ne change.
+// tests/data/coverage.test.mjs : couverture du recueil (repas par catégorie, aliments utilisés) et journées types.
+// Déplacé de tests/data.test.mjs (lot 6) ; lot 2 : plus de contextes, la couverture se vérifie par catégorie.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { world } from '../helpers.mjs';
 
-test('couverture : au moins 8 repas par catégorie, tous les contextes et tous les aliments utilisés', async () => {
+test('couverture : au moins 8 repas par catégorie et tous les aliments utilisés', async () => {
   const w = await world();
   for (const c of w.config.categories) assert.ok(w.meals.filter((m) => m.category === c).length >= 8, c);
-  for (const c of w.config.contexts) assert.ok(w.meals.some((m) => m.contexts.includes(c)), `contexte ${c}`);
   const used = new Set(w.meals.flatMap((m) => m.lines.map((l) => l.id)));
   const unused = [...w.foodIdx.keys()].filter((id) => !used.has(id));
   assert.deepEqual(unused, [], 'aliments jamais utilisés');

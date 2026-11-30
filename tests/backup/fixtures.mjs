@@ -2,7 +2,7 @@
 import { emptyUser } from '../../src/backup.js';
 
 export const food = (id, name, kcal = 100) => ({ id, name, type: 'Autres', state: 'tel quel', unit: 'g', per100: { kcal, protein: 5, carbs: 10, fat: 2, fiber: 1 }, estimated: false });
-export const meal = (id, name, items = [['banane', 100]]) => ({ id, name, category: 'Collation', contexts: ['Jour de repos'], tags: [], time: 5, notes: '', prep: 'p', variant: 'v', items, internal: [] });
+export const meal = (id, name, items = [['banane', 100]]) => ({ id, name, category: 'Collation', tags: [], time: 5, notes: '', prep: 'p', variant: 'v', items, internal: [] });
 export const user = (o = {}) => ({ ...emptyUser(), ...o });
 export const day = (items = [{ meal: 'col-fb-noix-miel', base: 1 }, { meal: 'perso-m1', base: 0.75, own: 1.5 }], o = {}) => ({ dayType: 'courte', global: 1.15, items, ...o });
 export const WEEK = ['j-repos', 'j-courte', 'j-moyenne', 'j-longue', 'j-dimanche', 'j-veille-longue', 'j-cheat'];

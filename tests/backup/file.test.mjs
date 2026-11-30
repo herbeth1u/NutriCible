@@ -41,7 +41,7 @@ test('sauvegarde : un aliment perso ⇄ à l\'état de référence « surgelé �
   assert.deepEqual(r.data.foods[0], frozen);
   assert.equal(r.data.foods[1].coef, 0.75);
   assert.equal(r.data.foods[1].weigh, 'cru', 'pesée par défaut : le côté cru de l\'état surgelé');
-  assert.equal(FORMAT, 6, 'format courant');
+  assert.equal(FORMAT, 7, 'format courant');
 });
 
 test('sauvegarde : le fichier est identifié et nommé avec la date', () => {
@@ -59,9 +59,9 @@ test('restauration : fichiers invalides refusés avec un message clair', () => {
 });
 
 test('format courant : le fichier contient « Ma journée », le planning et la semaine type', () => {
-  assert.equal(FORMAT, 6);
+  assert.equal(FORMAT, 7);
   const f = JSON.parse(serialize(user({ day: day(), plan: plan(), week: WEEK })));
-  assert.equal(f.format, 6);
+  assert.equal(f.format, 7);
   assert.deepEqual(f.data.day, day());
   assert.deepEqual(f.data.plan, plan());
   assert.deepEqual(f.data.week, WEEK);
@@ -116,7 +116,7 @@ test('format 4 : un fichier de format supérieur est refusé, retouches mal form
 });
 
 test('planning : month conservé par la sauvegarde (aller-retour) ; un planning de format 6 sans month est lu avec month: null', () => {
-  assert.equal(FORMAT, 6, 'le champ month est facultatif : le format de sauvegarde ne change pas');
+  assert.ok(FORMAT >= 6, "le champ month est facultatif : il n'a pas fait changer le format de sauvegarde");
   const u = user({ profile: { ...FICTIVE }, plan: plan({ month: 7 }) });
   const r = parseBackup(serialize(u, new Date('2026-11-29T10:00:00Z')));
   assert.equal(r.ok, true);
