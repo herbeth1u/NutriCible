@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadAssembled } from '../src/data-loader.js';
 import { checkPrivacy } from './validate/privacy.js';
 import { checkConfig } from './validate/config.js';
+import { checkBalanceConfig } from './validate/balance-config.js';
 import { checkFoods } from './validate/foods.js';
 import { checkMeals } from './validate/meals.js';
 import { checkDays } from './validate/days.js';
@@ -27,6 +28,7 @@ export function validateData({ foods, internal, meals, days, config }) {
 
   checkPrivacy({ foods, 'internal-ingredients': internal, meals, days, config }, out);
   const lists = checkConfig(config, out);
+  checkBalanceConfig(config, out);
   const { internalIds, foodList, foodIds } = checkFoods({ foods, internal, config }, lists, out);
   const { mealList, mealIds } = checkMeals({ meals }, { ...lists, foodIds, internalIds }, out);
   checkDays({ days }, lists, mealIds, out);
