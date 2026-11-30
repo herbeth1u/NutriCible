@@ -72,8 +72,8 @@ test('règles dures : tenues pour 60 graines et tous les profils fictifs, sans a
       const plan = P.generateWeek(ctx, { seed });
       const view = P.viewPlan(ctx, plan);
       const where = `${name}, graine ${seed}`;
-      // seul avertissement toléré : le plancher de 90 % (cheat meal trop copieux pour un petit gabarit), qui n'est pas une règle alimentaire
-      assert.deepEqual(view.warnings.filter((x) => x.code !== 'floor'), [], where);
+      // seuls avertissements tolérés : le plancher de 90 % (cheat meal trop copieux pour un petit gabarit) et le manque de macros de la semaine (« macro-week », toujours affiché) : ni l'un ni l'autre n'est une règle alimentaire
+      assert.deepEqual(view.warnings.filter((x) => !['floor', 'macro-week'].includes(x.code)), [], where);
       assert.equal(plan.days.length, 7, where);
       // variété : plafond par repas, jamais deux fois le même jour, plancher de repas distincts hors cheat meal (voir aussi les tests « variété »)
       assertVariety(plan, w.config, where);
