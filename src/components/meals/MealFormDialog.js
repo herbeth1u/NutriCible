@@ -18,7 +18,7 @@ export default {
   emits: ['close'],
   setup(props, { emit }) {
     const cfg = S.config;
-    const d = reactive({ id: props.draft.id ?? null, name: props.draft.name, category: props.draft.category || 'Dîner', contexts: [...props.draft.contexts], tags: [...props.draft.tags], time: props.draft.time ?? null, notes: props.draft.notes ?? '', prep: props.draft.prep ?? '', variant: props.draft.variant ?? '' });
+    const d = reactive({ id: props.draft.id ?? null, name: props.draft.name, category: props.draft.category || 'Dîner', tags: [...props.draft.tags], time: props.draft.time ?? null, notes: props.draft.notes ?? '', prep: props.draft.prep ?? '', variant: props.draft.variant ?? '' });
     const lines = reactive(props.draft.items.map(([id, g]) => ({ id, g })));
     const internal = reactive(props.draft.internal.map(([id, g]) => ({ id, g })));
     const disp = reactive({});
@@ -88,9 +88,6 @@ export default {
           <label>Catégorie <select v-model="d.category"><option v-for="c in cfg.categories" :key="c" :value="c">{{ c }}</option></select></label>
           <label>Temps de préparation (min) <input type="number" min="0" step="1" v-model="d.time"></label>
         </div>
-        <fieldset class="pills"><legend>Contextes</legend>
-          <button v-for="c in cfg.contexts" :key="c" type="button" class="pill" :class="{ on: d.contexts.includes(c) }" :aria-pressed="d.contexts.includes(c)" @click="toggle(d.contexts, c)">{{ c }}</button>
-        </fieldset>
         <fieldset class="pills"><legend>Tags manuels</legend>
           <button v-for="t in cfg.manualTags" :key="t" type="button" class="pill" :class="{ on: d.tags.includes(t) }" :aria-pressed="d.tags.includes(t)" @click="toggle(d.tags, t)">{{ t }}</button>
         </fieldset>
