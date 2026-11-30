@@ -55,8 +55,12 @@
     "protein": { "minPerKg": 1.5, "maxPerKg": 1.8 },
     "fiberPer1000kcal": 14,
     "kcalPerGram": { "protein": 4, "carbs": 4, "fat": 9, "fiber": 2 },
-    "kcalWarningRatio": 0.15
+    "kcalWarningRatio": 0.15,
+    "fatPerKg": { "rest": 1.1, "active": 1.0, "fullAt": 750 }
   },
+  "cheat": { "kcal": 3000, "completeFrom": 100 },
+  "balance": { "cutCap": 0.2, "eveBonus": { "rate": 0.1, "fromActive": 1000, "maxKcal": 250 } },
+  "activity": { "shortcuts": [0, 375, 1125, 1500], "max": 6000, "step": 10 },
   "densityLevels": [
     { "id": "leger", "emoji": "🟢", "label": "Léger" },
     { "id": "modere", "emoji": "🟡", "label": "Modéré" },
