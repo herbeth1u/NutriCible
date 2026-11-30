@@ -23,7 +23,7 @@ export function restoreMealAt(ctx, plan, dayIndex, removedIndex) {
   const day = next.days[dayIndex];
   const [entry] = day.removed.splice(removedIndex, 1);
   const dt = dayTypeOf(ctx.config, day.dayType);
-  const order = dt ? slotsFor(ctx.config, dt) : [];
+  const order = dt ? slotsFor(ctx, dt) : [];
   const rank = (slot) => { const i = order.indexOf(slot); return i < 0 ? order.length : i; };
   const at = day.meals.findIndex(([slot]) => rank(slot) > rank(entry[0]));
   day.meals.splice(at < 0 ? day.meals.length : at, 0, entry);
