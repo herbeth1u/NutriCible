@@ -100,7 +100,7 @@ test('dayTotals : resolved passe avant l\'index, sans resolved le résultat est 
   assert.equal(flat(C.fmtPct(1.4)), '+40 %');
   assert.equal(flat(C.fmtPct(0.75)), '-25 %');
   assert.equal(flat(C.fmtPct(1)), '0 %');
-  assert.ok(C.fmtPct(1.4).includes(' %'));
+  assert.ok(C.fmtPct(1.4).includes(' %'));
 });
 
 test('lipides en g/kg : 1,1 au repos, interpolés jusqu\'à 750 kcal actives, 1,0 au-delà', async () => {
