@@ -2,7 +2,7 @@
 // ATTENTION : les tests utilisent exclusivement des profils FICTIFS.
 import { loadData } from '../scripts/validate-data.mjs';
 import { allTargets, buildFoodIndex, resolveMeal } from '../src/calc.js';
-import { referenceKcal, weekTypes } from '../src/planner.js';
+import { weekTypes } from '../src/planner.js';
 
 /** Profil fictif (aucune personne réelle). */
 export const FICTIVE = { sex: 'M', age: 30, heightCm: 180, weightKg: 75, weightMinKg: null, weightMaxKg: null, restingKcal: null, longActiveKcal: null };
@@ -10,6 +10,9 @@ export const FICTIVE_F = { sex: 'F', age: 40, heightCm: 165, weightKg: 60, weigh
 /** Deux variantes fictives, sans valeur « au repos » saisie (repos = métabolisme de base × 1,2) : léger (52 kg) et lourd (95 kg). */
 export const FICTIVE_LEGER = { sex: 'F', age: 40, heightCm: 160, weightKg: 52, weightMinKg: null, weightMaxKg: null, restingKcal: null, longActiveKcal: null };
 export const FICTIVE_LOURD = { sex: 'M', age: 25, heightCm: 190, weightKg: 95, weightMinKg: null, weightMaxKg: null, restingKcal: null, longActiveKcal: null };
+
+/** Avertissements d'un planning hors « macro-week » : le manque de macros de la semaine est un avertissement d'information, jamais masqué (lot 2). */
+export const rulesWarnings = (view) => view.warnings.filter((x) => x.code !== 'macro-week');
 
 export const near = (assert, a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 
@@ -26,7 +29,7 @@ export async function world(overrides = {}) {
 
 /** Contexte du planificateur (profil fictif ; `profile: null` = profil vide, sans cibles). `meals` : repas à utiliser à la place de ceux du recueil. */
 export function plannerCtx(w, profile = FICTIVE, { meals = w.meals } = {}) {
-  return { meals, mealIdx: new Map(meals.map((m) => [m.id, m])), config: w.config, targets: profile ? allTargets(profile, w.config) : null, week: weekTypes(w.days.week, w.days.days), reference: referenceKcal(w.days.days, w.mealIdx) };
+  return { meals, mealIdx: new Map(meals.map((m) => [m.id, m])), config: w.config, targets: profile ? allTargets(profile, w.config) : null, week: weekTypes(w.days.week, w.days.days) };
 }
 
 /** Même contexte, retouche des quantités active (`true`) ou désactivée (`false`, comportement d'avant le lot) ; `null` retire le bloc `planner.tune`. */
