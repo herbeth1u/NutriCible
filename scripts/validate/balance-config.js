@@ -10,7 +10,7 @@ function finite(obj, path, err) {
   return v;
 }
 
-/** Contrôle les paramètres du calcul du budget de la semaine (src/calc/balance.js) et des raccourcis de calories actives. */
+/** Contrôle les paramètres du calcul du budget de la semaine (src/calc/balance.js). */
 export function checkBalanceConfig(config, { err }) {
   for (const [key, block] of [['cheat', config.cheat], ['balance', config.balance], ['balance.eveBonus', config.balance?.eveBonus], ['activity', config.activity], ['calc.fatPerKg', config.calc?.fatPerKg]]) {
     if (!isObj(block)) err(`config : bloc « ${key} » manquant`);
@@ -35,8 +35,5 @@ export function checkBalanceConfig(config, { err }) {
   if (fromActive !== undefined && fromActive <= 0) err('config : balance.eveBonus.fromActive doit être > 0');
   if (maxKcal !== undefined && maxKcal <= 0) err('config : balance.eveBonus.maxKcal doit être > 0');
   if (fullAt !== undefined && fullAt <= 0) err('config : calc.fatPerKg.fullAt doit être > 0');
-
-  const shortcuts = config.activity?.shortcuts;
-  if (!Array.isArray(shortcuts) || shortcuts.length !== 4) err('config : activity.shortcuts doit contenir 4 valeurs');
-  else if (max !== undefined && !shortcuts.every((v) => Number.isInteger(v) && v >= 0 && v <= max)) err(`config : activity.shortcuts doit contenir 4 entiers de 0 à ${max}`);
+  if (max !== undefined && max <= 0) err('config : activity.max doit être > 0');
 }

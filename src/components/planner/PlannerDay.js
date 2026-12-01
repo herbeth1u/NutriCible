@@ -40,7 +40,7 @@ export default {
       if (S.addPlanDayToMyDay(d.index)) S.toast(`${d.label} ajouté à Ma journée.`);
     };
     return {
-      activity, shortcuts: S.activityShortcuts, consume, setActive, adjust, adjusted, toMyDayDisabled, warnings, sign, sheet, toMyDay,
+      activity, consume, setActive, adjust, adjusted, toMyDayDisabled, warnings, sign, sheet, toMyDay,
       setDayAdjust: S.setPlanDayAdjust, realign: (d) => S.realignPlanDay(d.index),
       swapMeal: (d, i) => S.openDialog('mealSwap', { dayIndex: d.index, mealIndex: i }), removeMeal: (d, i) => S.removePlanMeal(d.index, i), restoreMeal: (d, j) => S.restorePlanMeal(d.index, j),
       dayResetLabel: (d) => `Remettre l'ajustement du ${d.label} à ×1`, n2: (v) => C.fmtNum(v, 2),
@@ -55,7 +55,7 @@ export default {
         <h3 class="card-title" :id="'plan-h-' + d.index">{{ d.label }}</h3>
         <label class="plan-cheat"><input type="checkbox" role="switch" :checked="d.cheat" :aria-label="'Cheat meal du ' + d.label" @change="setCheat(d, $event)"> Cheat meal</label>
       </div>
-      <active-kcal-field class="plan-active" :model-value="d.active" :label="'Calories actives du ' + d.label.toLowerCase() + ' (kcal)'" :id-prefix="'plan-active-' + d.index" :shortcuts="shortcuts" :max="activity.max" :step="activity.step" @update:model-value="setActive(d, $event)" />
+      <active-kcal-field class="plan-active" :model-value="d.active" :label="'Calories actives du ' + d.label.toLowerCase() + ' (kcal)'" :id-prefix="'plan-active-' + d.index" :max="activity.max" :step="activity.step" @update:model-value="setActive(d, $event)" />
       <ul v-if="warnings(d.label).length" class="plan-warn" role="status"><li v-for="w in warnings(d.label)" :key="w.code + w.text" class="notice warn">⚠ {{ w.text }}</li></ul>
       <ul v-if="warnings(d.label, 'info').length" class="plan-warn" role="status"><li v-for="w in warnings(d.label, 'info')" :key="w.code + w.text" class="notice info">ℹ {{ w.text }}</li></ul>
       <div class="table-wrap"><table class="daytable">

@@ -4,7 +4,7 @@
 
 // ---------------------------------------------------------------- profil et cibles
 // Aucune valeur personnelle dans le projet : le profil est saisi dans l'interface et vide par défaut.
-export const emptyProfile = () => ({ sex: '', age: null, heightCm: null, weightKg: null, weightMinKg: null, weightMaxKg: null, restingKcal: null, activeShortcuts: [null, null, null, null] });
+export const emptyProfile = () => ({ sex: '', age: null, heightCm: null, weightKg: null, weightMinKg: null, weightMaxKg: null, restingKcal: null });
 
 const pos = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
 

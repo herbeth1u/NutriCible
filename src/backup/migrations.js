@@ -17,7 +17,7 @@ import { isObj, num } from './sanitize.js';
 // Format 7 : fin des catégories de repas : le champ `contexts` des repas perso disparaît (migration 6 → 7, `dropMealContexts`) ; rien d'autre ne change.
 // Un fichier de format 7 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu avec des repas sans contexte.
 // Format 8 : nouveau modèle de journée : un jour porte { active, cheat } (calories actives et case cheat meal) au lieu d'un type de journée
-// (semaine type `week`, « Ma journée » `day`, planning `plan` en version 2, profil `activeShortcuts` à la place de `longActiveKcal` : migration 7 → 8, `toActiveCheat`).
+// (semaine type `week`, « Ma journée » `day`, planning `plan` en version 2, profil sans `longActiveKcal` : migration 7 → 8, `toActiveCheat`).
 // Un fichier de format 8 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu avec des journées sans type.
 export const FORMAT = 8;
 
@@ -30,7 +30,7 @@ export const MIGRATIONS = {
   4: (d) => toRawReference(d), // format 5 : référence « cru » pour les aliments du recueil qui étaient en « cuit » (quantités et valeurs à convertir)
   5: (d) => d, // format 6 : champ months des aliments et des retouches, absent des fichiers de format 5 : aucune transformation
   6: (d) => dropMealContexts(d), // format 7 : plus de contextes sur les repas perso
-  7: (d) => toActiveCheat(d), // format 8 : jour { active, cheat } (semaine, « Ma journée », planning v2) et raccourcis de calories actives du profil
+  7: (d) => toActiveCheat(d), // format 8 : jour { active, cheat } (semaine, « Ma journée », planning v2) et `longActiveKcal` retiré du profil
 };
 
 // ------------------------------------------------------------------ format 8 : jour { active, cheat }
@@ -77,7 +77,7 @@ function withActiveCheat(o, long, fallback) {
  * - week : 7 identifiants `j-<type>` → 7 { active, cheat } (identifiant inconnu : entrée d'origine du même rang) ; null reste null ;
  * - day : `dayType` → `active`, `cheat` ; null reste null ;
  * - plan : chaque `days[].dayType` → `active`, `cheat` (type inconnu : 375 sans cheat), `v` = 2 ; graines, repas, retraits et retouches inchangés ;
- * - profile : `longActiveKcal` → `activeShortcuts` [null, null, null, longActiveKcal] (tous null s'il est absent ou nul), `longActiveKcal` supprimé.
+ * - profile : `longActiveKcal` supprimé (il ne sert qu'à convertir les jours de sortie longue).
  */
 export function toActiveCheat(d) {
   if (!isObj(d)) return d;
@@ -89,9 +89,9 @@ export function toActiveCheat(d) {
     out.plan = { ...d.plan, v: 2 };
     if (Array.isArray(d.plan.days)) out.plan.days = d.plan.days.map((day) => (isObj(day) && own(day, 'dayType') ? withActiveCheat(day, long, { active: 375, cheat: false }) : day));
   }
-  if (isObj(d.profile) && (own(d.profile, 'longActiveKcal') || !own(d.profile, 'activeShortcuts'))) {
+  if (isObj(d.profile) && own(d.profile, 'longActiveKcal')) {
     const { longActiveKcal, ...rest } = d.profile;
-    out.profile = { ...rest, activeShortcuts: Array.isArray(d.profile.activeShortcuts) ? d.profile.activeShortcuts : [null, null, null, pos(longActiveKcal) ? longActiveKcal : null] };
+    out.profile = rest;
   }
   return out;
 }

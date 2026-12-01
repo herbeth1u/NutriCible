@@ -4,7 +4,7 @@
 // (le domaine GitHub Pages est partagé entre dépôts) ; tout accès au stockage est protégé par try/catch (l'appli reste utilisable en mémoire).
 export { PREFIX } from './store/storage.js';
 export { state } from './store/state.js';
-export { activityShortcuts, clockMonth, config, dayRows, dayTarget, dayTotals, deletedFoods, foodIdx, foods, foodTypes, internalIdx, mealDefs, mealIdx, meals, monthSelected, planMonthNote, plannerCtx, planView, profile, profileStatus, refreshClockMonth, resolveCtx, usage, week, weekCustom, weekPlan, weekTargets } from './store/derived.js';
+export { clockMonth, config, dayRows, dayTarget, dayTotals, deletedFoods, foodIdx, foods, foodTypes, internalIdx, mealDefs, mealIdx, meals, monthSelected, planMonthNote, plannerCtx, planView, profile, profileStatus, refreshClockMonth, resolveCtx, usage, week, weekCustom, weekPlan, weekTargets } from './store/derived.js';
 export { closeAllDialogs, closeDialog, copyText, copyWithToast, cycleTheme, downloadFile, openDialog, pushDialog, replaceDialog, setTab, toast } from './store/ui.js';
 export { resetWeek, saveProfile, setMonth, setWeekDay } from './store/settings.js';
 export { deleteMeal, duplicateDraft, duplicateMeal, editMeal, findIdentical, mealNames, openMealSheet, saveMeal, startSubstitution, substitutionDraft, uniqueMealName } from './store/meals.js';

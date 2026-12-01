@@ -34,7 +34,7 @@ puis ouvre http://localhost:8000/.
 
 ### Premier lancement
 
-1. Ouvre **Mon profil** (en-tête) et renseigne sexe, âge, taille, poids. Facultatif : fourchette de poids cible, dépense « au repos » de ta montre Garmin (utilisée telle quelle, sans facteur d'activité), quatre raccourcis de calories actives (par défaut 0, 375, 1 125 et 1 500 kcal).
+1. Ouvre **Mon profil** (en-tête) et renseigne sexe, âge, taille, poids. Facultatif : fourchette de poids cible, dépense « au repos » de ta montre Garmin (utilisée telle quelle, sans facteur d'activité).
 2. Tant que le profil est vide, un bandeau t'invite à le renseigner et les totaux restent affichés sans comparaison à une cible.
 3. Parcours les onglets : **Repas**, **Planificateur**, **Cibles et hypothèses**, **Substitutions et ajustements**, **Aliments**. Le panneau **Ma journée** reste accessible depuis tous les onglets.
 4. Tes filtres et tris de l'onglet Repas, ceux de l'onglet Aliments, l'onglet actif et « Ma journée » sont retrouvés quand tu reviens sur la page (un compteur indique les filtres actifs).
@@ -55,7 +55,7 @@ Le nom d'un repas ouvre sa fiche complète ; le bouton **⇄** d'une ligne d'ing
 
 ### Calories actives
 
-Un jour porte un nombre de **calories actives** (total du récapitulatif Garmin, marche comprise), jamais une catégorie : tu le règles avec un champ, un curseur ou l'un des quatre raccourcis (valeurs modifiables dans Mon profil).
+Un jour porte un nombre de **calories actives** (total du récapitulatif Garmin, marche comprise), jamais une catégorie : tu le règles avec un champ ou un curseur.
 
 ## Mes données et la sauvegarde
 

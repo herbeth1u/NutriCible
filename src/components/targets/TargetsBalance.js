@@ -1,6 +1,6 @@
-// src/components/targets/TargetsBalance.js — bilan de la semaine type : calories actives (champ, curseur, raccourcis) et cheat meal (case) de chaque jour,
+// src/components/targets/TargetsBalance.js — bilan de la semaine type : calories actives (champ et curseur) et cheat meal (case) de chaque jour,
 // puis, avec un profil complet, dépense, demande, coupe, bonus et budget ; surplus de la semaine, part remboursée et part non remboursée (en alerte si elle est > 0).
-// Entrées : S.week, S.weekPlan (enveloppe de balanceWeek), S.activityShortcuts. Sorties : actions du store (setWeekDay, resetWeek). Aucun calcul ici.
+// Entrées : S.week, S.weekPlan (enveloppe de balanceWeek). Sorties : actions du store (setWeekDay, resetWeek). Aucun calcul ici.
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
 import ActiveKcalField from '../common/ActiveKcalField.js';
@@ -14,7 +14,7 @@ export default {
     // Bonus d'un jour : reçu en +, repris en − (les deux quand une grosse sortie suit une autre grosse sortie) ; « 0 » sans bonus.
     const bonusText = (r) => [r.bonus > 0 && '+' + C.fmtKcal(r.bonus), r.take > 0 && '−' + C.fmtKcal(r.take)].filter(Boolean).join(' ') || '0';
     return {
-      cfg, week: S.week, plan: S.weekPlan, custom: S.weekCustom, resetWeek: S.resetWeek, shortcuts: S.activityShortcuts, consume, bonusText,
+      cfg, week: S.week, plan: S.weekPlan, custom: S.weekCustom, resetWeek: S.resetWeek, consume, bonusText,
       setActive: (i, v) => S.setWeekDay(i, { active: v }), setCheat: (i, e) => S.setWeekDay(i, { cheat: e.target.checked }),
       cut: (r) => (r.cut > 0 ? '−' + C.fmtKcal(r.cut) : '0'), kcal: C.fmtKcal,
     };
@@ -30,7 +30,7 @@ export default {
             <template v-if="plan"><th scope="col">Dépense</th><th scope="col">Demande</th><th scope="col">Coupe</th><th scope="col">Bonus (reçu +, repris −)</th><th scope="col">Budget</th></template></tr></thead>
           <tbody>
             <tr v-for="(w, i) in week" :key="w.label"><th scope="row">{{ w.label }}</th>
-              <td><active-kcal-field compact :model-value="w.active" :label="'Calories actives du ' + w.label.toLowerCase() + ' (kcal)'" :id-prefix="'week-active-' + i" :shortcuts="shortcuts" :max="cfg.activity.max" :step="cfg.activity.step" @update:model-value="setActive(i, $event)" /></td>
+              <td><active-kcal-field compact :model-value="w.active" :label="'Calories actives du ' + w.label.toLowerCase() + ' (kcal)'" :id-prefix="'week-active-' + i" :max="cfg.activity.max" :step="cfg.activity.step" @update:model-value="setActive(i, $event)" /></td>
               <td><label><input type="checkbox" :checked="w.cheat" :aria-label="'Cheat meal du ' + w.label.toLowerCase()" @change="setCheat(i, $event)"> <span class="sr-only">Cheat meal</span></label></td>
               <template v-if="plan">
                 <td>{{ kcal(plan.rows[i].expenditure) }}</td><td>{{ kcal(plan.rows[i].demand) }}</td><td>{{ cut(plan.rows[i]) }}</td><td>{{ bonusText(plan.rows[i]) }}</td><td><b>{{ kcal(plan.rows[i].budget) }}</b></td>

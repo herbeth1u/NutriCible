@@ -71,15 +71,11 @@ export function mergeBackup(current, incoming, strategy = 'keep', reserved = {})
     const mapped = Object.fromEntries(Object.entries(map).map(([k, v]) => [k, remap(v)]));
     user.replacements[mealId] = strategy === 'keep' ? { ...mapped, ...(user.replacements[mealId] ?? {}) } : { ...(user.replacements[mealId] ?? {}), ...mapped };
   }
-  // Profil champ par champ ; les 4 raccourcis de calories actives (`activeShortcuts`) se fusionnent un par un, avec la même règle.
+  // Profil champ par champ : une valeur de la sauvegarde remplit un champ vide, et remplace le champ rempli sauf en stratégie « keep ».
   const mergeField = (target, k, v) => {
     const empty = target[k] === null || target[k] === '';
     if (v !== null && v !== '' && (empty || strategy !== 'keep')) target[k] = v;
   };
-  for (const [k, v] of Object.entries(incoming.profile)) {
-    if (k !== 'activeShortcuts') { mergeField(user.profile, k, v); continue; }
-    user.profile.activeShortcuts = [...(user.profile.activeShortcuts ?? [null, null, null, null])];
-    v.forEach((x, i) => mergeField(user.profile.activeShortcuts, i, x));
-  }
+  for (const [k, v] of Object.entries(incoming.profile)) mergeField(user.profile, k, v);
   return { user, report };
 }

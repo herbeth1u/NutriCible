@@ -40,14 +40,12 @@
 .dayrow-meta .dens { font-size: .85rem; }
 .modal-body .badges { margin-top: 0; align-items: center; }
 
-/* --- calories actives : champ, curseur et raccourcis (common/ActiveKcalField) ; `.compact` : cellule de tableau */
+/* --- calories actives : champ et curseur (common/ActiveKcalField) ; `.compact` : cellule de tableau */
 .active-field { display: grid; gap: .3rem; min-width: 0; white-space: normal; }
 .active-label { font-weight: 600; font-size: .92rem; }
 .active-inputs { display: flex; flex-wrap: wrap; gap: .4rem .7rem; align-items: center; }
 .active-inputs input[type="number"] { width: 6.5rem; flex: 0 0 auto; }
 .active-inputs input[type="range"] { flex: 1 1 8rem; min-width: 7rem; }
-.active-shortcuts { flex-wrap: wrap; justify-self: start; max-width: 100%; }
-.active-shortcuts button { min-height: 2.1rem; }
 .active-note { min-height: 1.1em; }
 .active-field.compact { min-width: 15rem; }
 .active-field.compact .active-note:empty { display: none; }

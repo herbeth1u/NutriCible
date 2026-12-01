@@ -1,19 +1,9 @@
-// src/activity.js — calories actives d'un jour : valeurs des 4 raccourcis et lecture bornée d'une saisie. Fonctions pures, aucune logique de calcul nouvelle
+// src/activity.js — calories actives d'un jour : lecture bornée d'une saisie et message de correction. Fonctions pures, aucune logique de calcul nouvelle
 // (la lecture d'un nombre de calories actives est celle de src/day.js ; le budget vient de src/calc/balance.js).
-// Entrées : le profil (`activeShortcuts`) et la config (`activity`). Sorties : shortcutValues, clampActive, activityNote.
+// Entrées : la config (`activity`). Sorties : clampActive, activityNote.
 
 import { fmtKcal } from './calc.js';
 import { readActiveInput } from './day.js';
-
-const SHORTCUTS = 4;
-const isValue = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
-
-/**
- * Les 4 valeurs des raccourcis du curseur : celle du profil (`profile.activeShortcuts[k]`) quand elle est un nombre positif ou nul,
- * sinon celle de la config (`config.activity.shortcuts[k]`). Un profil absent ou sans raccourcis donne les valeurs par défaut.
- * @returns {number[]}
- */
-export const shortcutValues = (profile, config) => Array.from({ length: SHORTCUTS }, (_, k) => (isValue(profile?.activeShortcuts?.[k]) ? profile.activeShortcuts[k] : config.activity.shortcuts[k]));
 
 /**
  * Calories actives lues dans une saisie : entier de 0 à `config.activity.max`. Vide, négatif ou non numérique : 0 ; au-delà du maximum : le maximum ; jamais refusé.

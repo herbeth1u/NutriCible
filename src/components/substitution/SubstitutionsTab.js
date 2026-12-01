@@ -24,7 +24,7 @@ export default {
     const act = reactive({ kcal: 0 });
     // Dépense du jour = repos + calories actives saisies (le composant les borne à 0 … activity.max) ; cibles de macros sans équilibrage de semaine.
     const today = computed(() => (S.profile.value ? C.dayTarget({ active: clampActive(act.kcal, S.config.value), cheat: false }, S.profile.value, S.config.value) : null));
-    return { sub, sorted, base, openFood, act, today, shortcuts: S.activityShortcuts, status: S.profileStatus, cfg: S.config, kcal: C.fmtKcal, g: C.fmtG, q: C.fmtQty, p: C.fmtPer100, n: C.fmtNum, profile: () => S.openDialog('profile') };
+    return { sub, sorted, base, openFood, act, today, status: S.profileStatus, cfg: S.config, kcal: C.fmtKcal, g: C.fmtG, q: C.fmtQty, p: C.fmtPer100, n: C.fmtNum, profile: () => S.openDialog('profile') };
   },
   template: `
     <section aria-labelledby="t-subs">
@@ -52,7 +52,7 @@ export default {
       <h3>Lire mes calories actives Garmin</h3>
       <p class="muted">Saisis le <b>total actif du jour</b> de ta montre (marche comprise) : l'application en déduit la dépense du jour et les cibles de macros correspondantes, sans équilibrage de la semaine.</p>
       <div class="box form">
-        <active-kcal-field v-model="act.kcal" label="Calories actives du jour (kcal)" id-prefix="subs-active" :shortcuts="shortcuts" :max="cfg.activity.max" :step="cfg.activity.step" />
+        <active-kcal-field v-model="act.kcal" label="Calories actives du jour (kcal)" id-prefix="subs-active" :max="cfg.activity.max" :step="cfg.activity.step" />
         <template v-if="today">
           <p aria-live="polite">Dépense du jour : <b>{{ kcal(today.expenditure) }} kcal</b> (hors entraînement {{ kcal(today.rest) }} + calories actives {{ kcal(today.active) }}).</p>
           <p>Cibles de macros : protéines <b>{{ g(today.protein.min) }}–{{ g(today.protein.max) }} g</b>, glucides <b>{{ g(today.carbs) }} g</b>, lipides <b>{{ g(today.fat) }} g</b>, fibres <b>{{ g(today.fiber) }} g</b>.</p>

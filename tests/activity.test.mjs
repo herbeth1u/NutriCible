@@ -1,31 +1,10 @@
-// tests/activity.test.mjs : src/activity.js, les calories actives d'un jour (valeurs des raccourcis, lecture bornée d'une saisie, message de correction).
+// tests/activity.test.mjs : src/activity.js, les calories actives d'un jour (lecture bornée d'une saisie, message de correction).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activityNote, clampActive, shortcutValues } from '../src/activity.js';
+import { activityNote, clampActive } from '../src/activity.js';
 import { FICTIVE, world } from './helpers.mjs';
 
-const CONFIG = { activity: { shortcuts: [0, 375, 1125, 1500], max: 6000, step: 10 } };
-
-test('shortcutValues : sans profil ou sans raccourcis, les 4 valeurs par défaut de la configuration', async () => {
-  const { config } = await world();
-  assert.deepEqual(shortcutValues(null, config), config.activity.shortcuts);
-  assert.deepEqual(shortcutValues(undefined, CONFIG), [0, 375, 1125, 1500]);
-  assert.deepEqual(shortcutValues(FICTIVE, config), config.activity.shortcuts, 'profil fictif : quatre null');
-  assert.deepEqual(shortcutValues({}, CONFIG), [0, 375, 1125, 1500]);
-  assert.equal(shortcutValues(FICTIVE, config).length, 4);
-});
-
-test('shortcutValues : une valeur du profil remplace celle de la configuration au même rang, y compris 0', () => {
-  assert.deepEqual(shortcutValues({ activeShortcuts: [null, 450, null, 2000] }, CONFIG), [0, 450, 1125, 2000]);
-  assert.deepEqual(shortcutValues({ activeShortcuts: [200, 0, 0, 0] }, CONFIG), [200, 0, 0, 0], '0 saisi est une valeur, pas un vide');
-  assert.deepEqual(shortcutValues({ activeShortcuts: [100, 200, 300, 400] }, CONFIG), [100, 200, 300, 400]);
-});
-
-test('shortcutValues : une valeur illisible du profil (négatif, texte, NaN) retombe sur la configuration ; liste trop courte complétée', () => {
-  assert.deepEqual(shortcutValues({ activeShortcuts: [-5, 'x', NaN, undefined] }, CONFIG), [0, 375, 1125, 1500]);
-  assert.deepEqual(shortcutValues({ activeShortcuts: [10] }, CONFIG), [10, 375, 1125, 1500]);
-  assert.deepEqual(shortcutValues({ activeShortcuts: 'oups' }, CONFIG), [0, 375, 1125, 1500]);
-});
+const CONFIG = { activity: { max: 6000, step: 10 } };
 
 test('clampActive : entier de 0 au maximum ; vide, négatif et non numérique valent 0 ; jamais refusé', () => {
   const c = (v) => clampActive(v, CONFIG);

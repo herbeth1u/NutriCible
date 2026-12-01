@@ -10,7 +10,7 @@ const sameMacros = (a, b) => { for (const k of C.MACRO_KEYS) near(assert, a[k], 
 test('profil : vide par défaut, aucune cible tant qu\'il est incomplet', async () => {
   const { config } = await world();
   const p = C.emptyProfile();
-  for (const [k, v] of Object.entries(p)) assert.ok(v === null || v === '' || (k === 'activeShortcuts' && v.length === 4 && v.every((x) => x === null)), 'aucune valeur pré-remplie');
+  for (const [k, v] of Object.entries(p)) assert.ok(v === null || v === '', 'aucune valeur pré-remplie');
   assert.equal(C.profileStatus(p).complete, false);
   assert.deepEqual(C.profileStatus(p).missing, ['poids', 'sexe', 'âge', 'taille']);
   assert.equal(C.dayTarget({ active: 0, cheat: false }, p, config), null);
