@@ -1,6 +1,6 @@
 # NutriCible
 
-Application web **statique** (sans étape de build) dont le cœur est un **recueil de repas** pour une phase de **maintien du poids** : des journées types, des cibles calculées depuis ton profil et un export CSV pour Notion.
+Application web **statique** (sans étape de build) dont le cœur est un **recueil de repas** pour une phase de **maintien du poids** : un budget calorique calculé chaque jour (calories actives, cheat meal) à partir de ton profil, des cibles de macros et un export CSV pour Notion.
 
 - Site : https://herbeth1u.github.io/NutriCible/ (voir « Mettre en ligne » plus bas)
 - Pile : JavaScript moderne en modules ES, **Vue 3** (copie vendorisée, sans build), CSS maison, tests avec `node --test`.
@@ -10,7 +10,7 @@ Application web **statique** (sans étape de build) dont le cœur est un **recue
 Le dépôt est **public**. Aucune donnée personnelle ne doit y figurer : ni dans le code, les données, la configuration, ce README, `CLAUDE.md`, les tests, les commentaires ou les messages de commit. Cela couvre l'identité, les mesures corporelles (sexe, âge, taille, poids, fourchette de poids) et les valeurs qui en découlent (métabolisme de base, dépense, calories actives de référence, cibles chiffrées).
 
 - Ces informations se saisissent dans l'interface, bouton **« Mon profil »**, et sont enregistrées **uniquement dans ton navigateur** (`localStorage`). Le profil est vide par défaut.
-- Le projet ne contient que des éléments génériques : formule de Mifflin-St Jeor, facteur 1,2, coefficients en g/kg, seuils des types de sortie.
+- Le projet ne contient que des éléments génériques : formule de Mifflin-St Jeor, facteur 1,2, coefficients en g/kg, seuils sur les calories actives.
 - `scripts/validate-data.mjs` échoue si un champ de profil apparaît dans `data/`. Les tests n'utilisent que des profils fictifs.
 - La **sauvegarde JSON** de tes données inclut ton profil : ne la publie pas et ne la dépose pas dans le dépôt (`.gitignore` exclut `nutricible-sauvegarde*.json`).
 
@@ -43,11 +43,11 @@ puis ouvre http://localhost:8000/.
 
 Un **curseur global** (×0,5 à ×2, par pas de 0,05) règle les portions de toute une journée, dans **Ma journée**. Dans « Ma journée », le dernier changement l'emporte : un facteur réglé sur un repas lui est propre ; bouger ensuite le curseur global remet tous les repas sur ce facteur.
 
-L'onglet **Cibles et hypothèses** donne un **facteur conseillé par jour** et le bilan hebdomadaire de la semaine type après ajustement (la **journée type de chaque jour est modifiable** : le choix est enregistré dans ton navigateur, le Planificateur l'utilise pour « Semaine type » et pour les nouvelles semaines, et « Rétablir la semaine type d'origine » revient à la semaine par défaut) : les journées types sont dimensionnées pour un adulte moyen, ce calcul (fait dans ton navigateur, à partir de ton profil) les ramène au maintien.
+L'onglet **Cibles et hypothèses** donne le **budget de chaque jour** de la semaine type : tu règles les **calories actives** et la case **cheat meal** de chaque jour (le choix est enregistré dans ton navigateur, le Planificateur l'utilise pour « Semaine type » et pour les nouvelles semaines, et « Rétablir la semaine type d'origine » revient à la semaine par défaut). Le calcul (fait dans ton navigateur, à partir de ton profil) répartit le surplus du cheat meal sur la semaine et affiche ce qui reste non remboursé : voir [docs/budget-de-la-semaine.md](docs/budget-de-la-semaine.md).
 
 ### Planificateur de semaine
 
-L'onglet **Planificateur** tire au sort une semaine de repas du recueil, selon le type de chaque journée : budget et facteur de portion par jour, règles alimentaires et variété, retouche des quantités, saison, remplacement d'un repas, liste de courses. Mode d'emploi complet : [docs/utilisation/planificateur.md](docs/utilisation/planificateur.md).
+L'onglet **Planificateur** tire au sort une semaine de repas du recueil, selon les calories actives et le cheat meal de chaque jour : budget et facteur de portion par jour, règles alimentaires et variété, retouche des quantités, saison, remplacement d'un repas, liste de courses. Mode d'emploi complet : [docs/utilisation/planificateur.md](docs/utilisation/planificateur.md).
 
 ### Fiche repas et substitution
 
@@ -55,13 +55,13 @@ Le nom d'un repas ouvre sa fiche complète ; le bouton **⇄** d'une ligne d'ing
 
 ### Calories actives
 
-Un jour porte un nombre de **calories actives** (total du récapitulatif Garmin, marche comprise), jamais une catégorie : tu le règles avec un champ ou un curseur.
+Un jour porte un nombre de **calories actives** (total du récapitulatif Garmin, marche comprise) et une case **cheat meal** : tu règles les premières avec un champ ou un curseur, dans « Ma journée », dans la semaine type et dans le Planificateur. Hypothèses et sources : [docs/hypotheses-et-sources.md](docs/hypotheses-et-sources.md).
 
 ## Mes données et la sauvegarde
 
 Tes ajouts et modifications (profil, repas perso, aliments perso, valeurs modifiées des aliments du recueil, aliments supprimés, remplacements, « Ma journée », planning de la semaine, semaine type personnalisée) sont enregistrés dans le `localStorage` du navigateur sous des clés préfixées `nutricible:v1:` (le domaine GitHub Pages est partagé entre dépôts). Aucun total n'est stocké : tout est recalculé.
 
-La sauvegarde JSON est au **format 7** (elle contient « Ma journée », le planning avec ses retouches de quantités, la semaine type personnalisée et les fenêtres de mois des aliments) ; les sauvegardes des formats 1 à 6 se restaurent toujours (migration), sans toucher à « Ma journée », au planning ni à la semaine type quand le fichier n'en contient pas, et sans retouche de quantités. Un fichier d'une version plus récente est refusé.
+La sauvegarde JSON est au **format 8** (elle contient « Ma journée », le planning avec ses retouches de quantités, la semaine type personnalisée et les fenêtres de mois des aliments ; chaque jour porte ses calories actives et son cheat meal) ; les sauvegardes des formats 1 à 7 se restaurent toujours (migration), sans toucher à « Ma journée », au planning ni à la semaine type quand le fichier n'en contient pas, et sans retouche de quantités. Un fichier d'une version plus récente est refusé.
 
 Pour changer d'appareil ou de navigateur : **Sauvegarde → Sauvegarder mes données (JSON)**, puis **Restaurer** sur l'autre appareil (fusion avec gestion des conflits de noms, ou remplacement complet). Si le stockage du navigateur est indisponible, l'appli reste utilisable en mémoire et un bandeau l'indique.
 
@@ -71,7 +71,7 @@ Bouton **Exporter vers Notion** (en-tête) : un CSV (`nutricible-notion-AAAA-MM-
 
 - **Première fois** : dans Notion, *Importer → CSV*, puis vérifier les types de colonnes : *Nom* (titre) ; *Origine*, *Catégorie*, *Densité* (sélection) ; *Aliments principaux*, *Tags* (sélection multiple) ; *Kcal*, *Protéines (g)*, *Glucides (g)*, *Lipides (g)*, *Fibres (g)*, *Temps (min)* (nombre) ; *Ingrédients*, *Préparation et variante* (texte). Vues conseillées : tableau groupé par *Catégorie*, galerie. La page Notion peut ensuite être intégrée ailleurs avec `/embed`.
 - **Mises à jour** : importer à nouveau le CSV dans la base existante avec l'option **« Merge with CSV »** du menu de la base ; la fusion s'appuie sur la colonne *Nom*.
-- Les noms de colonnes et les valeurs de catégories et tags restent **strictement identiques** d'un export à l'autre, sinon Notion crée des doublons. *Contextes* supprimée : retirer la propriété.
+- Les noms de colonnes et les valeurs de catégories et tags restent **strictement identiques** d'un export à l'autre, sinon Notion crée des doublons. La propriété *Contextes*, supprimée de l'export, peut être retirée de la base.
 
 ## Modifier les données
 
@@ -83,8 +83,8 @@ Tout est dans `data/` (JSON avec `schemaVersion`, identifiants stables, aucun to
 | `foods/` | aliments visibles, un fichier par type (valeurs pour 100 g, état de référence, coefficient cuit ÷ cru, saison et fenêtre de mois `months`, portion usuelle) |
 | `internal-ingredients.json` | ingrédients internes des recettes, jamais affichés |
 | `meals/` | repas du recueil, un fichier par volume de catégorie : listes de couples `[identifiant d'aliment, quantité en g]` |
-| `days.json` | journées types (facteurs de portion, une seule par type de journée) et semaine type d'origine |
-| `config.json` | catégories, tags, seuils de densité, règles des tags, coefficients génériques, réglages du planificateur (`planner`) |
+| `days.json` | semaine type d'origine : 7 jours `{ label, active, cheat }` |
+| `config.json` | catégories, tags, seuils de densité, règles des tags, coefficients génériques, budget de la semaine (`cheat`, `balance`, `activity`), réglages du planificateur (`planner`) |
 
 Après toute modification : `npm run validate` puis `npm test`. Le détail des conventions (ajouter un repas, un aliment) est dans `docs/procedures.md`. Pour demander une modification à Claude, décris-la simplement (« ajoute un dîner à base de lentilles corail », « passe le seuil de densité des collations à 250 kcal ») : il modifie par petits changements ciblés et relance les tests.
 
@@ -122,13 +122,13 @@ src/main.js           démarrage
 src/vue.js            point d'entrée unique de Vue
 src/store.js          façade du store (réexporte src/store/)
 src/store/            état, valeurs dérivées, persistance préfixée, actions de l'interface, 11 modules
-src/calc/             fonctions pures, 9 modules : une seule fonction de calcul (façade : src/calc.js)
+src/calc/             fonctions pures, 10 modules (dont le budget de la semaine, `balance.js`) : une seule fonction de calcul (façade : src/calc.js)
 src/data-loader.js    assemblage des volumes de data/ d'après data/manifest.json
 src/substitute.js     substitution d'aliments (aliments proches, quantité équivalente, variante identique)
 src/swap.js           remplacement d'un seul repas du planificateur (classement des repas proches)
 src/season.js         fenêtres de mois des aliments, mois de référence du Planificateur (repas de saison)
 src/planner.js        façade du planificateur de semaine (réexporte src/planner/)
-src/planner/          planificateur de semaine, 14 modules (tirage à graine, budgets, règles, saison, ajustements, retrait et remplacement de repas, liste de courses)
+src/planner/          planificateur de semaine, 18 modules (tirage à graine, budgets, règles, jour de cheat meal, macros de la semaine, saison, ajustements, retrait et remplacement de repas, liste de courses)
 src/tweaks.js         retouches de quantités : niveaux léger et important, lecture d'un repas retouché, textes de l'infobulle
 src/notion-export.js  génération du CSV
 src/backup/           sauvegarde, restauration, migrations, 4 modules (façade : src/backup.js)

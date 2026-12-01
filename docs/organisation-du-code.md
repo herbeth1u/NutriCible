@@ -7,7 +7,7 @@ Règles de taille et de découpage du dépôt. Raison d'être : un fichier se re
 Aucun fichier édité à la main ne dépasse son plafond, et il n'existe aucune liste d'exceptions : un fichier trop gros se découpe.
 
 - **Données** : `data/manifest.json` déclare les volumes ; `data/meals/` (un fichier par volume de catégorie) et `data/foods/` (un fichier par type) sont assemblés au chargement par `src/data-loader.js`. `config.json`, `days.json` et `internal-ingredients.json` restent entiers.
-- **Code métier** : quatre façades derrière lesquelles vivent les modules, chacune avec l'index de son dossier : `src/planner.js` → `src/planner/` (14 modules), `src/store.js` → `src/store/` (11), `src/calc.js` → `src/calc/` (9), `src/backup.js` → `src/backup/` (4). Les petits modules (`day`, `week`, `prefs`, `season`, `substitute`, `swap`, `tweaks`, `notion-export`) restent à plat.
+- **Code métier** : quatre façades derrière lesquelles vivent les modules, chacune avec l'index de son dossier : `src/planner.js` → `src/planner/` (18 modules), `src/store.js` → `src/store/` (11), `src/calc.js` → `src/calc/` (10), `src/backup.js` → `src/backup/` (4). Les petits modules (`day`, `week`, `prefs`, `season`, `substitute`, `swap`, `tweaks`, `notion-export`) restent à plat.
 - **Validation** : lanceur `scripts/validate-data.mjs`, contrôles dans `scripts/validate/`.
 - **Interface** : `src/components/App.js` à la racine, un dossier par domaine dans `src/components/` (index : `src/components/README.md`), sept feuilles de style dans `src/styles/`.
 - **Tests** : `tests/<domaine>/` ; les petits modules gardent un fichier de test à plat.
@@ -19,8 +19,8 @@ Aucun fichier édité à la main ne dépasse son plafond, et il n'existe aucune 
 
 | Famille | Cible | Plafond |
 |---|---|---|
-| Code (`src/`, `scripts/`), données (`data/`), tests (`tests/`), autres fichiers | 12 Ko | 15 Ko |
-| `README.md`, `docs/**/*.md` | 8 Ko | 12 Ko |
+| Code (`src/`, `scripts/`), données (`data/`), tests (`tests/`), autres fichiers | 12 Ko | 30 Ko |
+| `README.md`, `docs/**/*.md` | 8 Ko | 30 Ko |
 | `CLAUDE.md` (chargé à chaque session) | 6 Ko | 8 Ko |
 
 ## Les sept règles

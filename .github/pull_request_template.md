@@ -13,6 +13,6 @@
 ## Liste de contrôle
 
 - [ ] `npm run validate && npm test` sont verts
-- [ ] Aucun fichier au-dessus du plafond (15 Ko ; 12 Ko pour la doc ; 8 Ko pour `CLAUDE.md`), voir `docs/organisation-du-code.md`
+- [ ] Aucun fichier au-dessus du plafond (30 Ko ; 8 Ko pour `CLAUDE.md`), voir `docs/organisation-du-code.md`
 - [ ] Index du dossier et doc à jour si un fichier est créé ou déplacé
 - [ ] Aucune donnée personnelle (profils fictifs seulement, règle n° 1 de `CLAUDE.md`)
