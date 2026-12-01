@@ -9,8 +9,6 @@ import { TAB_IDS, activeFilterCount, sanitizeFilters, sanitizeFoodFilters, sanit
 import { REMOVED_MEAL_KEYS } from '../scripts/validate/values.js';
 import { FICTIVE, FICTIVE_F, near, plannerCtx, tuneCtx, world } from './helpers.mjs';
 
-const TYPES = ['repos', 'courte', 'moyenne', 'longue'];
-
 // ------------------------------------------------------------------ « Ma journée » : facteur global et facteurs propres
 test('facteur effectif : le facteur propre l\'emporte, sinon base × global', () => {
   assert.equal(effectiveFactor({ meal: 'a', base: 1 }, 1.25), 1.25);
@@ -41,14 +39,19 @@ test('facteurs : bornes du curseur global (0,5 à 2) et du facteur propre (0,1 �
   assert.equal(clampOwn(9), 5);
 });
 
-test('« Ma journée » : relecture d\'une journée enregistrée (ancien format migré, valeurs invalides écartées)', () => {
-  const legacy = { dayType: 'courte', items: [{ meal: 'a', factor: 1.25 }, { meal: 'b', factor: -1 }, { meal: 3, factor: 1 }, null] };
-  assert.deepEqual(sanitizeDay(legacy, TYPES), { dayType: 'courte', global: 1, items: [{ meal: 'a', base: 1.25 }] });
-  const cur = { dayType: 'moyenne', global: 1.15, items: [{ meal: 'a', base: 1, own: 1.5 }, { meal: 'b', base: 0.75, own: 'x' }] };
-  assert.deepEqual(sanitizeDay(cur, TYPES), { dayType: 'moyenne', global: 1.15, items: [{ meal: 'a', base: 1, own: 1.5 }, { meal: 'b', base: 0.75 }] });
-  assert.deepEqual(sanitizeDay({ dayType: 'inconnu', global: 9, items: 'non' }, TYPES), { dayType: 'repos', global: 2, items: [] });
-  assert.deepEqual(sanitizeDay('n\'importe quoi', TYPES), emptyDay());
-  assert.deepEqual(sanitizeDay(JSON.parse(JSON.stringify(cur)), TYPES), sanitizeDay(cur, TYPES));
+test('« Ma journée » : relecture d\'une journée enregistrée (ancien format des items, valeurs invalides écartées)', () => {
+  const legacy = { active: 375, cheat: false, items: [{ meal: 'a', factor: 1.25 }, { meal: 'b', factor: -1 }, { meal: 3, factor: 1 }, null] };
+  assert.deepEqual(sanitizeDay(legacy), { active: 375, cheat: false, global: 1, items: [{ meal: 'a', base: 1.25 }] });
+  const cur = { active: 1125, cheat: true, global: 1.15, items: [{ meal: 'a', base: 1, own: 1.5 }, { meal: 'b', base: 0.75, own: 'x' }] };
+  assert.deepEqual(sanitizeDay(cur), { active: 1125, cheat: true, global: 1.15, items: [{ meal: 'a', base: 1, own: 1.5 }, { meal: 'b', base: 0.75 }] });
+  assert.deepEqual(sanitizeDay({ active: 'x', cheat: 'oui', global: 9, items: 'non' }), { active: 0, cheat: false, global: 2, items: [] }, 'active illisible : 0 ; cheat booléen strict');
+  assert.deepEqual(sanitizeDay({ active: -50, items: [] }), emptyDay(), 'négatif : 0');
+  assert.equal(sanitizeDay({ active: 375.6 }).active, 376, 'arrondi à l\'entier');
+  assert.equal(sanitizeDay({ active: 99999 }).active, 6000, 'plafond par défaut (activity.max)');
+  assert.equal(sanitizeDay({ active: 99999 }, { activeMax: 4000 }).active, 4000);
+  assert.deepEqual(sanitizeDay('n\'importe quoi'), emptyDay());
+  assert.deepEqual(emptyDay(), { active: 0, cheat: false, global: 1, items: [] });
+  assert.deepEqual(sanitizeDay(JSON.parse(JSON.stringify(cur))), sanitizeDay(cur));
 });
 
 // ------------------------------------------------------------------ filtres et préférences enregistrés
@@ -105,23 +108,23 @@ test('filtres des aliments et onglet actif : relecture sûre', async () => {
 // ------------------------------------------------------------------ « Ma journée » : retouches de quantités
 test('retouches de « Ma journée » : valides conservées, invalides et doublons écartés, plafond de 5 lignes sur la journée, clé absente quand vide', () => {
   const it = (meal, tweaks) => ({ meal, base: 1, tweaks });
-  const raw = { dayType: 'courte', global: 1, items: [
+  const raw = { active: 375, cheat: false, global: 1, items: [
     it('a', [[0, 'x', 120.456], [0, 'x', 99], [1, 'y', 80], [-1, 'x', 5], [1.5, 'x', 5], [2, '', 5], [3, 'x', 0], [4, 'x', NaN], [5, 'x', '9'], [6, 'x', 20000], 'z', [7, 'x']]),
     it('b', [[0, 'x', 10], [1, 'x', 11], [2, 'x', 12], [3, 'x', 13]]),
     it('c', [[0, 'x', 10]]),
     it('d', []),
     { meal: 'e', base: 1 },
   ] };
-  const d = sanitizeDay(raw, TYPES);
+  const d = sanitizeDay(raw);
   assert.deepEqual(d.items[0].tweaks, [[0, 'x', 120.46], [1, 'y', 80]]);
   assert.deepEqual(d.items[1].tweaks, [[0, 'x', 10], [1, 'x', 11], [2, 'x', 12]], 'au plus 5 lignes sur toute la journée');
   assert.ok(!('tweaks' in d.items[2]), '6ᵉ ligne écartée');
   assert.ok(!('tweaks' in d.items[3]), 'jamais []');
   assert.ok(!('tweaks' in d.items[4]));
-  assert.deepEqual(sanitizeDay(JSON.parse(JSON.stringify(d)), TYPES), d, 'idempotence');
-  assert.equal(sanitizeDay(raw, TYPES, { maxTweaks: 2 }).items.flatMap((x) => x.tweaks ?? []).length, 2);
-  assert.equal(sanitizeDay(raw, TYPES, { maxTweaks: undefined }).items.flatMap((x) => x.tweaks ?? []).length, 5, 'plafond de 5 par défaut');
-  assert.deepEqual(sanitizeDay({ dayType: 'courte', items: [{ meal: 'a', base: 1, tweaks: 'non' }] }, TYPES).items, [{ meal: 'a', base: 1 }]);
+  assert.deepEqual(sanitizeDay(JSON.parse(JSON.stringify(d))), d, 'idempotence');
+  assert.equal(sanitizeDay(raw, { maxTweaks: 2 }).items.flatMap((x) => x.tweaks ?? []).length, 2);
+  assert.equal(sanitizeDay(raw, { maxTweaks: undefined }).items.flatMap((x) => x.tweaks ?? []).length, 5, 'plafond de 5 par défaut');
+  assert.deepEqual(sanitizeDay({ active: 375, items: [{ meal: 'a', base: 1, tweaks: 'non' }] }).items, [{ meal: 'a', base: 1 }]);
 });
 
 test('retouches de « Ma journée » : withMeal supprime les retouches de l\'item ; withGlobal, withOwn et withoutOwn les conservent', () => {

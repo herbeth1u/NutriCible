@@ -1,191 +1,103 @@
+// tests/week.test.mjs : semaine type { label, active, cheat } (data/days.json), semaine de l'utilisateur et bilan hebdomadaire (lot 3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as C from '../src/calc.js';
-import { WEEK_LENGTH, effectiveWeek, normalizeUserWeek, weekBalance, weekBudget } from '../src/week.js';
-import { FICTIVE, FICTIVE_F, near, world } from './helpers.mjs';
+import { WEEK_LENGTH, effectiveWeek, normalizeUserWeek, weekPlan } from '../src/week.js';
+import { FICTIVE, near, world } from './helpers.mjs';
 
-const fixedOf = (w) => ({ fixedDayTypes: w.config.planner.fixedDayTypes });
-const totalOf = (w, d) => C.dayTotals(d.items.map(([meal, factor]) => ({ meal, factor })), w.mealIdx).totals;
+const LABELS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+const BASE = LABELS.map((label, i) => ({ label, active: [375, 375, 375, 375, 0, 1500, 0][i], cheat: i === 2 }));
+const mine = (over = {}) => BASE.map(({ active, cheat }, i) => ({ active, cheat, ...(over[i] ?? {}) }));
 
-test('journées types : une seule collation par journée (le goûter de 16 h), aucune le jour du cheat meal', async () => {
+test('semaine type du projet : 7 jours, lundi à dimanche, calories actives entières, un seul jour de cheat meal', async () => {
   const w = await world();
-  for (const d of w.days.days) {
-    const n = d.items.filter(([id]) => w.mealIdx.get(id).category === 'Collation').length;
-    assert.ok(n <= 1, `${d.id} : ${n} collations`);
-    assert.equal(n, d.dayType === 'cheat' ? 0 : 1, d.id);
-  }
-});
-
-test('semaine type : le lundi est un jour de sortie courte', async () => {
-  const w = await world();
-  assert.equal(w.days.week[0].label, 'Lundi');
-  assert.equal(w.days.days.find((d) => d.id === w.days.week[0].day).dayType, 'courte');
-  assert.deepEqual(w.days.week.map((x) => x.label), ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']);
-});
-
-test('journées types : proches de la cible du profil de référence fictif (±6 %), cheat meal exclu', async () => {
-  const w = await world();
-  const targets = C.allTargets(FICTIVE, w.config);
-  for (const d of w.days.days.filter((x) => x.dayType !== 'cheat')) {
-    const ratio = totalOf(w, d).kcal / targets[d.dayType].kcal;
-    assert.ok(ratio > 0.94 && ratio < 1.06, `${d.id} : ${Math.round((ratio - 1) * 100)} %`);
-  }
-});
-
-test('weekBudget : somme des budgets = somme des dépenses (maintien), journée fixe conservée', () => {
-  const rows = [
-    { expenditure: 2400, target: 2400, fixed: false, fixedKcal: 0 },
-    { expenditure: 2400, target: 2350, fixed: false, fixedKcal: 0 },
-    { expenditure: 2400, target: 2400, fixed: true, fixedKcal: 3000 },
-    { expenditure: 3500, target: 3500, fixed: false, fixedKcal: 0 },
-  ];
-  const b = weekBudget(rows);
-  near(assert, b.reduce((a, x) => a + x, 0), rows.reduce((a, r) => a + r.expenditure, 0), 1e-6);
-  assert.equal(b[2], 3000);
-  assert.ok(b[0] < 2400 && b[3] < 3500, 'les autres jours compensent le cheat meal');
-  near(assert, b[1] / b[0], 2350 / 2400, 1e-9); // au prorata des cibles
-});
-
-test('weekBudget : plancher à 90 % de la dépense, le reste est redistribué sur les autres jours', () => {
-  const rows = [
-    { expenditure: 2000, target: 1000, fixed: false, fixedKcal: 0 }, // cible très basse : le plancher s'applique
-    { expenditure: 3000, target: 3000, fixed: false, fixedKcal: 0 },
-    { expenditure: 2000, target: 2000, fixed: true, fixedKcal: 2500 },
-  ];
-  const b = weekBudget(rows);
-  assert.equal(b[0], 1800);
-  near(assert, b[1], 7000 - 2500 - 1800, 1e-6);
-  near(assert, b.reduce((a, x) => a + x, 0), 7000, 1e-6);
-  assert.equal(b[2], 2500);
-  assert.ok(weekBudget(rows, { floor: 0.5 })[0] < 1800, 'avec un plancher plus bas, la cible basse est respectée');
-});
-
-test('bilan hebdomadaire : en maintien avec les facteurs conseillés, pour des profils fictifs variés', async () => {
-  const w = await world();
-  const profiles = [
-    FICTIVE, FICTIVE_F,
-    { ...FICTIVE, age: 45, heightCm: 170, weightKg: 62 },
-    { ...FICTIVE, age: 25, heightCm: 190, weightKg: 95 },
-    { sex: '', age: null, heightCm: null, weightKg: 70, weightMinKg: null, weightMaxKg: null, restingKcal: 1650, longActiveKcal: 2200 },
-  ];
-  for (const p of profiles) {
-    const t = C.allTargets(p, w.config);
-    const rep = weekBalance(w.days.week, w.days.days, w.mealIdx, t, w.config.dayTypes, fixedOf(w));
-    assert.ok(Math.abs(rep.adjustedBalance) < 0.02 * rep.expenditure, `maintien : ${Math.round(rep.adjustedBalance)} kcal pour ${Math.round(rep.expenditure)} kcal de dépense`);
-    near(assert, rep.budgetTotal, rep.expenditure, 1e-6);
-    for (const r of rep.rows) {
-      if (r.fixed) { assert.equal(r.fit, 1); assert.equal(r.day.dayType, 'cheat'); continue; }
-      assert.ok(r.fit >= 0.5 && r.fit <= 2, `${r.label} : facteur ${r.fit}`);
-      assert.ok(r.adjusted.kcal >= 0.86 * r.target.expenditure, `${r.label} : jamais de restriction excessive`);
-      assert.ok(Math.abs(r.adjusted.kcal - r.budget) <= 0.025 * (r.adjusted.kcal / r.fit) + 1, `${r.label} : proche du budget (au plus un demi-pas de 5 % du facteur)`);
-    }
-  }
-});
-
-test('bilan hebdomadaire : la correction rapproche du maintien (le solde avec portions d\'origine peut être en surplus ou en déficit)', async () => {
-  const w = await world();
-  const heavy = { ...FICTIVE, weightKg: 95, heightCm: 190, age: 25 };
-  const light = { ...FICTIVE_F, weightKg: 52, heightCm: 160 };
-  for (const p of [heavy, light]) {
-    const rep = weekBalance(w.days.week, w.days.days, w.mealIdx, C.allTargets(p, w.config), w.config.dayTypes, fixedOf(w));
-    assert.ok(Math.abs(rep.adjustedBalance) < Math.abs(rep.balance), 'meilleur après ajustement');
-  }
-});
-
-test('bilan hebdomadaire sans profil : lignes et totaux, ni budget ni facteur', async () => {
-  const w = await world();
-  const rep = weekBalance(w.days.week, w.days.days, w.mealIdx, null, w.config.dayTypes);
-  assert.equal(rep.rows.length, 7);
-  assert.equal(rep.balance, null);
-  assert.equal(rep.adjustedBalance, null);
-  assert.ok(rep.rows.every((r) => r.budget === null && r.fit === 1));
-  assert.ok(rep.total.kcal > 14000);
-});
-
-// ------------------------------------------------------------------ semaine type modifiable
-const IDS = ['j-repos', 'j-courte', 'j-moyenne', 'j-longue', 'j-dimanche', 'j-veille-longue', 'j-cheat', 'j-veille-plaisir', 'j-lendemain-plaisir'];
-const BASE = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map((label, i) => ({ label, day: IDS[i] }));
-const dayOf = (week) => week.map((x) => x.day);
-
-test('effectiveWeek : sans choix (null ou absent), la semaine d\'origine', () => {
-  assert.deepEqual(effectiveWeek(BASE, null, IDS), BASE);
-  assert.deepEqual(effectiveWeek(BASE, undefined, IDS), BASE);
   assert.equal(WEEK_LENGTH, 7);
+  assert.deepEqual(w.days.week.map((x) => x.label), LABELS);
+  assert.deepEqual(w.days.week, BASE);
+  assert.equal(w.days.week.filter((x) => x.cheat).length, 1);
+});
+
+test('effectiveWeek : sans choix (null ou absent), la semaine d\'origine, en copie', () => {
+  assert.deepEqual(effectiveWeek(BASE, null), BASE);
+  assert.deepEqual(effectiveWeek(BASE, undefined), BASE);
+  const eff = effectiveWeek(BASE, null);
+  eff[0].active = 999;
+  assert.equal(BASE[0].active, 375, 'la semaine d\'origine n\'est pas modifiée');
 });
 
 test('effectiveWeek : le choix de l\'utilisateur l\'emporte jour par jour, les libellés restent ceux d\'origine', () => {
-  const user = ['j-longue', 'j-courte', 'j-moyenne', 'j-longue', 'j-dimanche', 'j-veille-longue', 'j-repos'];
-  const eff = effectiveWeek(BASE, user, IDS);
-  assert.deepEqual(dayOf(eff), user);
-  assert.deepEqual(eff.map((x) => x.label), BASE.map((x) => x.label));
-  assert.equal(BASE[0].day, 'j-repos', 'la semaine d\'origine n\'est pas modifiée');
+  const eff = effectiveWeek(BASE, mine({ 0: { active: 1500 }, 2: { cheat: false }, 6: { cheat: true } }));
+  assert.deepEqual(eff.map((x) => x.label), LABELS);
+  assert.deepEqual(eff.map((x) => [x.active, x.cheat]), [[1500, false], [375, false], [375, false], [375, false], [0, false], [1500, false], [0, true]]);
 });
 
-test('effectiveWeek : identifiant inconnu → repli jour par jour sur la semaine d\'origine', () => {
-  const user = ['j-longue', 'j-disparue', 'j-moyenne', 3, null, 'j-veille-longue', 'j-repos'];
-  assert.deepEqual(dayOf(effectiveWeek(BASE, user, IDS)), ['j-longue', 'j-courte', 'j-moyenne', 'j-longue', 'j-dimanche', 'j-veille-longue', 'j-repos']);
+test('effectiveWeek : entrée invalide → repli sur le jour d\'origine ; active arrondi et borné, cheat booléen strict', () => {
+  const user = [{ active: 'x' }, null, 3, { cheat: true }, { active: -40, cheat: 'oui' }, { active: 99999, cheat: true }, { active: 749.6 }];
+  const eff = effectiveWeek(BASE, user, { activeMax: 6000 });
+  assert.deepEqual(eff[0], BASE[0]);
+  assert.deepEqual(eff[1], BASE[1]);
+  assert.deepEqual(eff[2], BASE[2]);
+  assert.deepEqual(eff[3], BASE[3], 'sans calories actives numériques : l\'entrée d\'origine');
+  assert.deepEqual(eff[4], { label: 'Vendredi', active: 0, cheat: false }, 'négatif : 0 ; cheat non booléen : faux');
+  assert.deepEqual(eff[5], { label: 'Samedi', active: 6000, cheat: true }, 'plafond activity.max');
+  assert.deepEqual(eff[6], { label: 'Dimanche', active: 750, cheat: false });
 });
 
 test('effectiveWeek : une liste de longueur différente de 7, ou qui n\'est pas une liste, est ignorée', () => {
-  for (const bad of [[], ['j-longue'], IDS.slice(0, 6), IDS, 'j-longue', { 0: 'j-longue' }, 7]) assert.deepEqual(effectiveWeek(BASE, bad, IDS), BASE, JSON.stringify(bad));
+  for (const bad of [[], [{ active: 1 }], mine().slice(0, 6), [...mine(), { active: 0, cheat: false }], 'x', { 0: { active: 1 } }, 7]) assert.deepEqual(effectiveWeek(BASE, bad), BASE, JSON.stringify(bad));
 });
 
-test('normalizeUserWeek : null quand la semaine choisie est celle d\'origine, sinon la liste revalidée', () => {
-  assert.equal(normalizeUserWeek(BASE, null, IDS), null);
-  assert.equal(normalizeUserWeek(BASE, dayOf(BASE), IDS), null, 'choix égal au défaut : stocker null');
-  assert.equal(normalizeUserWeek(BASE, ['j-repos', 'j-inconnue', ...dayOf(BASE).slice(2)], IDS), null, 'l\'identifiant inconnu retombe sur le défaut');
-  assert.equal(normalizeUserWeek(BASE, IDS, IDS), null, 'longueur invalide');
-  const mine = ['j-longue', ...dayOf(BASE).slice(1)];
-  assert.deepEqual(normalizeUserWeek(BASE, mine, IDS), mine);
-  assert.deepEqual(normalizeUserWeek(BASE, ['j-longue', 'j-fantome', ...dayOf(BASE).slice(2)], IDS), mine, 'inconnu ramené à l\'origine, le reste gardé');
+test('normalizeUserWeek : null quand la semaine choisie est celle d\'origine, sinon la liste revalidée (7 { active, cheat } sans libellé)', () => {
+  assert.equal(normalizeUserWeek(BASE, null), null);
+  assert.equal(normalizeUserWeek(BASE, mine()), null, 'choix égal au défaut : stocker null');
+  assert.equal(normalizeUserWeek(BASE, [{ active: 'x' }, ...mine().slice(1)]), null, 'entrée invalide : retombe sur le défaut');
+  assert.equal(normalizeUserWeek(BASE, mine().slice(0, 5)), null, 'longueur invalide');
+  const custom = mine({ 0: { active: 1500 } });
+  assert.deepEqual(normalizeUserWeek(BASE, custom), custom);
+  assert.deepEqual(Object.keys(normalizeUserWeek(BASE, custom)[0]), ['active', 'cheat']);
+  assert.deepEqual(normalizeUserWeek(BASE, [{ active: 1500, cheat: 'x' }, ...mine().slice(1)])[0], { active: 1500, cheat: false });
 });
 
-test('effectiveWeek sur les données du projet : la semaine d\'origine de days.json (lundi = sortie courte) reste le défaut', async () => {
+test('weekPlan : null tant que le profil est incomplet', async () => {
   const w = await world();
-  assert.deepEqual(effectiveWeek(w.days.week, null, w.days.days.map((d) => d.id)), w.days.week);
+  assert.equal(weekPlan(BASE, { sex: '', age: null, heightCm: null, weightKg: null }, w.config), null);
 });
 
-test('bilan hebdomadaire d\'une semaine personnalisée : se recalcule (apports, budgets, facteurs) et reste en maintien', async () => {
+test('weekPlan : somme des budgets = somme des dépenses + surplus non remboursé, cheat meal à sa demande, jamais de coupe le jour du cheat meal', async () => {
   const w = await world();
-  const ids = w.days.days.map((d) => d.id);
-  const custom = effectiveWeek(w.days.week, ['j-repos', 'j-courte', 'j-moyenne', 'j-longue', 'j-dimanche', 'j-veille-longue', 'j-cheat'], ids);
-  const t = C.allTargets(FICTIVE, w.config);
-  const a = weekBalance(w.days.week, w.days.days, w.mealIdx, t, w.config.dayTypes, fixedOf(w));
-  const b = weekBalance(custom, w.days.days, w.mealIdx, t, w.config.dayTypes, fixedOf(w));
-  assert.deepEqual(b.rows.map((r) => r.day.id), dayOf(custom));
-  assert.notEqual(Math.round(a.total.kcal), Math.round(b.total.kcal));
-  near(assert, b.budgetTotal, b.expenditure, 1e-6);
-  assert.ok(Math.abs(b.adjustedBalance) < 0.02 * b.expenditure);
+  const wp = weekPlan(BASE, FICTIVE, w.config);
+  assert.equal(wp.rows.length, 7);
+  near(assert, wp.week.budgetTotal, wp.week.expenditureTotal + wp.week.unrepaid, 1e-6);
+  near(assert, wp.week.expenditureTotal, wp.rows.reduce((a, r) => a + r.expenditure, 0), 1e-6);
+  const cheat = wp.rows[2];
+  assert.equal(cheat.cheat, true);
+  assert.equal(cheat.demand, Math.max(w.config.cheat.kcal, cheat.expenditure));
+  assert.equal(cheat.cut, 0);
+  near(assert, cheat.budget, cheat.demand, 1e-6);
+  for (const r of wp.rows.filter((x) => !x.cheat)) assert.ok(r.cut >= 0 && r.cut <= w.config.balance.cutCap * 2076 + 1e-6, `${r.label} : coupe plafonnée`);
+  assert.equal(wp.week.unrepaid, 0, 'la semaine d\'origine est entièrement remboursée');
+  assert.ok(wp.week.surplus > 0);
+  near(assert, wp.week.repaid, wp.week.surplus, 1e-6);
 });
 
-test('weekBalance : le jour fixe vient de config.planner.fixedDayTypes — aucun jour fixe', async () => {
+test('weekPlan : une semaine personnalisée se recalcule ; sans cheat meal, aucun surplus ; deux cheat meals, plus de surplus', async () => {
   const w = await world();
-  const t = C.allTargets(FICTIVE, w.config);
-  const rep = weekBalance(w.days.week, w.days.days, w.mealIdx, t, w.config.dayTypes, { fixedDayTypes: [] });
-  assert.ok(rep.rows.every((r) => !r.fixed && r.fit >= 0.5 && r.fit <= 2), 'le cheat meal n\'est plus fixe : il a un facteur');
-  assert.ok(rep.rows.find((r) => r.day.dayType === 'cheat').fit < 1, 'le cheat meal est ramené à son budget');
-  near(assert, rep.budgetTotal, rep.expenditure, 1e-6);
-  assert.ok(Math.abs(rep.adjustedBalance) < 0.03 * rep.expenditure);
+  const none = weekPlan(effectiveWeek(BASE, mine({ 2: { cheat: false } })), FICTIVE, w.config);
+  assert.equal(none.week.surplus, 0);
+  assert.ok(none.rows.every((r) => r.cut === 0));
+  near(assert, none.week.budgetTotal, none.week.expenditureTotal, 1e-6);
+  const base = weekPlan(BASE, FICTIVE, w.config);
+  const two = weekPlan(effectiveWeek(BASE, mine({ 4: { cheat: true } })), FICTIVE, w.config);
+  assert.ok(two.week.surplus > base.week.surplus);
 });
 
-test('weekBalance : le jour fixe vient de config.planner.fixedDayTypes — deux jours fixes', async () => {
+test('weekPlan : relever les calories actives d\'un jour sans cheat meal n\'augmente jamais le surplus non remboursé', async () => {
   const w = await world();
-  const ids = w.days.days.map((d) => d.id);
-  const t = C.allTargets(FICTIVE, w.config);
-  const week = effectiveWeek(w.days.week, ['j-courte', 'j-veille-plaisir', 'j-cheat', 'j-cheat', 'j-veille-longue', 'j-longue', 'j-dimanche'], ids);
-  const rep = weekBalance(week, w.days.days, w.mealIdx, t, w.config.dayTypes, fixedOf(w));
-  const fixed = rep.rows.filter((r) => r.fixed);
-  assert.equal(fixed.length, 2);
-  for (const r of fixed) { assert.equal(r.day.dayType, 'cheat'); assert.equal(r.fit, 1); near(assert, r.budget, r.totals.kcal, 1e-6); }
-  near(assert, rep.budgetTotal, rep.expenditure, 1e-6);
-  const open = rep.rows.filter((r) => !r.fixed);
-  assert.ok(open.every((r) => r.fit >= 0.5 && r.fit <= 2 && r.adjusted.kcal >= 0.86 * r.target.expenditure));
-  // sans la liste des types fixes, rien n'est fixe : le test ne dépend pas d'un identifiant en dur
-  assert.ok(weekBalance(week, w.days.days, w.mealIdx, t, w.config.dayTypes).rows.every((r) => !r.fixed));
-});
-
-test('weekBalance sans profil : pas de jour fixe ni de budget, quelle que soit la liste des types fixes', async () => {
-  const w = await world();
-  const rep = weekBalance(w.days.week, w.days.days, w.mealIdx, null, w.config.dayTypes, fixedOf(w));
-  assert.ok(rep.rows.every((r) => r.budget === null && !r.fixed && r.fit === 1));
+  for (const i of [0, 1, 3, 4, 5, 6]) {
+    let prev = null;
+    for (const a of [0, 375, 750, 1125, 1500, 2250, 3000]) {
+      const wp = weekPlan(effectiveWeek(BASE, mine({ [i]: { active: a } })), FICTIVE, w.config);
+      if (prev !== null) assert.ok(wp.week.unrepaid <= prev + 1e-6, `jour ${i}, ${a} kcal actives : ${wp.week.unrepaid} > ${prev}`);
+      prev = wp.week.unrepaid;
+    }
+  }
 });
