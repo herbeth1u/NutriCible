@@ -27,7 +27,7 @@
 abbr[title] { text-decoration: none; cursor: help; }
 
 /* --- aliments */
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; } /* position : les textes .sr-only des cellules restent rognés par le défilement */
 table { border-collapse: collapse; width: 100%; font-size: .92rem; }
 th, td { padding: .35rem .5rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
 thead th { background: var(--surface2); position: sticky; top: 0; white-space: nowrap; }
@@ -41,5 +41,5 @@ tbody th { font-weight: 600; } tr.perso th:first-child { border-left: 4px dashed
   .foods-table { display: table; } .foods-cards { display: none; }
 }
 @media (max-width: 899px) {
-  .table-wrap { display: none; } .foods-cards { display: grid; }
+  .foods-wrap { display: none; } .foods-cards { display: grid; } /* tableau des aliments remplacé par des cartes ; les autres .table-wrap défilent */
 }

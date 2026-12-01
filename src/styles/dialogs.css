@@ -14,6 +14,7 @@
 .form label.inline { display: inline-flex; align-items: center; gap: .3rem; font-weight: 400; }
 .form input[type="number"] { max-width: 8rem; }
 .grid2 { display: grid; gap: .6rem 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.grid2 > * { min-width: 0; } .grid2 select { width: 100%; } /* une liste aux options longues ne fait pas déborder la page en 360 px */
 .grid5 { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
 .box { border: 1px solid var(--border); border-radius: 10px; padding: .6rem .8rem; background: var(--surface); }
 .box > legend, .box > summary { font-weight: 600; padding: 0 .3rem; }
