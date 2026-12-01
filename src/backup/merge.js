@@ -63,7 +63,7 @@ export function mergeBackup(current, incoming, strategy = 'keep', reserved = {})
   }
 
   // Semaine type : l'importée l'emporte quand elle est personnalisée ; en mode « garder l'existant », seulement si l'existante est celle d'origine.
-  if (incoming.week && (strategy !== 'keep' || !user.week)) user.week = [...incoming.week];
+  if (incoming.week && (strategy !== 'keep' || !user.week)) user.week = incoming.week.map((w) => ({ ...w }));
 
   for (const [id, patch] of Object.entries(incoming.foodEdits)) if (strategy !== 'keep' || !(id in user.foodEdits)) user.foodEdits[id] = patch;
   user.deletedFoods = [...new Set([...user.deletedFoods, ...incoming.deletedFoods])];
@@ -71,10 +71,15 @@ export function mergeBackup(current, incoming, strategy = 'keep', reserved = {})
     const mapped = Object.fromEntries(Object.entries(map).map(([k, v]) => [k, remap(v)]));
     user.replacements[mealId] = strategy === 'keep' ? { ...mapped, ...(user.replacements[mealId] ?? {}) } : { ...(user.replacements[mealId] ?? {}), ...mapped };
   }
+  // Profil champ par champ ; les 4 raccourcis de calories actives (`activeShortcuts`) se fusionnent un par un, avec la même règle.
+  const mergeField = (target, k, v) => {
+    const empty = target[k] === null || target[k] === '';
+    if (v !== null && v !== '' && (empty || strategy !== 'keep')) target[k] = v;
+  };
   for (const [k, v] of Object.entries(incoming.profile)) {
-    const empty = user.profile[k] === null || user.profile[k] === '';
-    const hasValue = v !== null && v !== '';
-    if (hasValue && (empty || strategy !== 'keep')) user.profile[k] = v;
+    if (k !== 'activeShortcuts') { mergeField(user.profile, k, v); continue; }
+    user.profile.activeShortcuts = [...(user.profile.activeShortcuts ?? [null, null, null, null])];
+    v.forEach((x, i) => mergeField(user.profile.activeShortcuts, i, x));
   }
   return { user, report };
 }

@@ -8,12 +8,12 @@ import { FICTIVE } from '../helpers.mjs';
 const adjustedPlan = () => plan({
   adjust: 0.9,
   days: [
-    { label: 'Lundi', dayType: 'courte', seed: 7, adjust: 1.2, meals: [['Déjeuner', 'dej-pois-casses-poulet']], removed: [['Dîner', 'perso-m1']] },
-    { label: 'Mardi', dayType: 'cheat', seed: 8, adjust: 1, meals: [], removed: [['Repas plaisir', 'pla-cheat-buffet']] },
+    { label: 'Lundi', active: 375, cheat: false, seed: 7, adjust: 1.2, meals: [['Déjeuner', 'dej-pois-casses-poulet']], removed: [['Dîner', 'perso-m1']] },
+    { label: 'Mardi', active: 375, cheat: true, seed: 8, adjust: 1, meals: [], removed: [['Repas plaisir', 'pla-cheat-buffet']] },
   ],
 });
 
-const tweakedPlan = () => plan({ days: [{ label: 'Lundi', dayType: 'courte', seed: 7, adjust: 1, meals: [['Dîner', 'perso-m1'], ['Déjeuner', 'dej-pois-casses-poulet']], removed: [['Collation', 'col-fb-noix-miel']], tweaks: [['Dîner', 'perso-m1', 0, 'perso-f1', 120.5], ['Collation', 'col-fb-noix-miel', 1, 'noix', 15]] }] });
+const tweakedPlan = () => plan({ days: [{ label: 'Lundi', active: 375, cheat: false, seed: 7, adjust: 1, meals: [['Dîner', 'perso-m1'], ['Déjeuner', 'dej-pois-casses-poulet']], removed: [['Collation', 'col-fb-noix-miel']], tweaks: [['Dîner', 'perso-m1', 0, 'perso-f1', 120.5], ['Collation', 'col-fb-noix-miel', 1, 'noix', 15]] }] });
 
 const tweakedDay = () => day([{ meal: 'col-fb-noix-miel', base: 1, tweaks: [[0, 'fromage-blanc-0', 170]] }, { meal: 'perso-m1', base: 0.75, own: 1.5 }]);
 
@@ -41,7 +41,7 @@ test('sauvegarde : un aliment perso ⇄ à l\'état de référence « surgelé �
   assert.deepEqual(r.data.foods[0], frozen);
   assert.equal(r.data.foods[1].coef, 0.75);
   assert.equal(r.data.foods[1].weigh, 'cru', 'pesée par défaut : le côté cru de l\'état surgelé');
-  assert.equal(FORMAT, 7, 'format courant');
+  assert.equal(FORMAT, 8, 'format courant');
 });
 
 test('sauvegarde : le fichier est identifié et nommé avec la date', () => {
@@ -59,9 +59,9 @@ test('restauration : fichiers invalides refusés avec un message clair', () => {
 });
 
 test('format courant : le fichier contient « Ma journée », le planning et la semaine type', () => {
-  assert.equal(FORMAT, 7);
+  assert.equal(FORMAT, 8);
   const f = JSON.parse(serialize(user({ day: day(), plan: plan(), week: WEEK })));
-  assert.equal(f.format, 7);
+  assert.equal(f.format, 8);
   assert.deepEqual(f.data.day, day());
   assert.deepEqual(f.data.plan, plan());
   assert.deepEqual(f.data.week, WEEK);

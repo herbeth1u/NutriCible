@@ -8,8 +8,8 @@ Calcul de NutriCible : fonctions pures (aucun DOM, aucun Vue, aucun stockage). `
 - `food-index.js` : index des aliments visibles, aliments composés, contrôle des kcal, unicité des noms. Exports : `recipePer100`, `buildFoodIndex`, `kcalWarning`, `nameTaken`.
 - `meal.js` : résolution d'un repas, repas retouché, impact d'une modification d'aliment. Exports : `densityOf`, `autoTags`, `resolveMeal`, `withQuantities`, `foodImpact`.
 - `filters.js` : recherche, filtres combinables et tri des repas. Exports : `defaultFilters`, `filterMeals`, `sortMeals`.
-- `totals.js` : totaux d'une journée, facteur de portion, bilan hebdomadaire. Exports : `dayTotals`, `fitFactor`, `weekReport`.
-- `profile.js` : profil vide, dépense énergétique et cibles par type de journée ou par jour `{ active, cheat }`. Exports : `emptyProfile`, `profileStatus`, `bmr`, `restKcal`, `activeKcal`, `targetFor`, `allTargets`, `fatPerKg`, `dayTarget`.
+- `totals.js` : totaux d'une journée et facteur de portion. Exports : `dayTotals`, `fitFactor`.
+- `profile.js` : profil vide, dépense énergétique et cibles d'un jour `{ active, cheat }` (raccourcis de calories actives dans `activeShortcuts`). Exports : `emptyProfile`, `profileStatus`, `bmr`, `restKcal`, `fatPerKg`, `dayTarget`.
 - `balance.js` : budget de la semaine (dépense, demande, surplus du cheat meal, coupes égales, bonus de la veille d'une grosse sortie), sans arrondi. Exports : `balanceParams`, `balanceWeek`, `consumeActive`.
 - `texts.js` : textes à copier (un repas, une journée). Exports : `mealToText`, `dayToText`.
 

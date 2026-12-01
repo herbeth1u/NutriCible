@@ -30,12 +30,12 @@ test('restauration : nettoyage des types et des clés inconnues', () => {
 });
 
 test('format 2 : relecture sûre de « Ma journée » et du planning (valeurs invalides écartées)', () => {
-  const u = sanitizeUser({ day: { dayType: 'repos', global: 9, items: [{ meal: 'a', base: 1 }, { meal: 'b', base: -1 }, null, { meal: 3 }] }, plan: { seed: 'x', days: [{ label: 'Lundi', dayType: 'courte', meals: [['Dîner', 'a'], 3] }] } });
-  assert.deepEqual(u.day, { dayType: 'repos', global: 2, items: [{ meal: 'a', base: 1 }] });
-  assert.deepEqual(u.plan, { v: 1, seed: 0, month: null, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 0, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
+  const u = sanitizeUser({ day: { active: 0, cheat: false, global: 9, items: [{ meal: 'a', base: 1 }, { meal: 'b', base: -1 }, null, { meal: 3 }] }, plan: { seed: 'x', days: [{ label: 'Lundi', active: 375, cheat: false, meals: [['Dîner', 'a'], 3] }] } });
+  assert.deepEqual(u.day, { active: 0, cheat: false, global: 2, items: [{ meal: 'a', base: 1 }] });
+  assert.deepEqual(u.plan, { v: 2, seed: 0, month: null, adjust: 1, days: [{ label: 'Lundi', active: 375, cheat: false, seed: 0, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
   assert.equal(sanitizeUser({ day: 'non', plan: { days: 'non' } }).day, null);
   assert.equal(sanitizeUser({ day: 'non', plan: { days: 'non' } }).plan, null);
-  assert.equal(sanitizeUser({ plan: { days: [{ label: 'Lundi', dayType: '' }] } }).plan, null);
+  assert.equal(sanitizeUser({ plan: { days: [{ label: 'Lundi', active: 'x' }] } }).plan, null);
 });
 
 test('format 3 : relecture sûre de la semaine type (7 chaînes, sinon null)', () => {
@@ -47,8 +47,8 @@ test('format 3 : relecture sûre de la semaine type (7 chaînes, sinon null)', (
 });
 
 test('lot D : un planning sans « adjust » ni « removed » (ancienne forme) se relit à ×1 et sans repas retiré', () => {
-  const old = { v: 1, seed: 5, days: [{ label: 'Lundi', dayType: 'courte', seed: 7, meals: [['Dîner', 'a']] }] };
-  assert.deepEqual(sanitizeUser({ plan: old }).plan, { v: 1, seed: 5, month: null, adjust: 1, days: [{ label: 'Lundi', dayType: 'courte', seed: 7, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
+  const old = { v: 2, seed: 5, days: [{ label: 'Lundi', active: 375, cheat: false, seed: 7, meals: [['Dîner', 'a']] }] };
+  assert.deepEqual(sanitizeUser({ plan: old }).plan, { v: 2, seed: 5, month: null, adjust: 1, days: [{ label: 'Lundi', active: 375, cheat: false, seed: 7, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
   const r = parseBackup(JSON.stringify({ app: APP, format: 2, data: { profile: { ...FICTIVE }, meals: [], foods: [], foodEdits: {}, deletedFoods: [], replacements: {}, day: null, plan: old } }));
   assert.equal(r.ok, true);
   assert.equal(r.data.plan.adjust, 1);
@@ -56,7 +56,7 @@ test('lot D : un planning sans « adjust » ni « removed » (ancienne forme) se
 });
 
 test('lot D : « removed » invalide ou absent d\'un planning de sauvegarde est écarté', () => {
-  const p = sanitizeUser({ plan: { days: [{ label: 'Lundi', dayType: 'courte', meals: [], removed: [['Dîner', 'a'], ['Dîner'], 3, null, [1, 'b']] }, { label: 'Mardi', dayType: 'repos', meals: [], removed: 'non' }] } }).plan;
+  const p = sanitizeUser({ plan: { days: [{ label: 'Lundi', active: 375, cheat: false, meals: [], removed: [['Dîner', 'a'], ['Dîner'], 3, null, [1, 'b']] }, { label: 'Mardi', active: 0, cheat: false, meals: [], removed: 'non' }] } }).plan;
   assert.deepEqual(p.days[0].removed, [['Dîner', 'a']]);
   assert.deepEqual(p.days[1].removed, []);
 });

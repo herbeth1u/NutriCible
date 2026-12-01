@@ -30,7 +30,7 @@ test('fusion format 2 : « garder l\'existant » ne remplace ni une journée rem
 
 test('fusion format 2 : « Ma journée » et le planning suivent les repas perso renommés ou fusionnés', () => {
   const cur = user({ meals: [meal('m1', 'Mon repas')] });
-  const inc = user({ meals: [meal('m9', 'Mon repas')], day: day([{ meal: 'm9', base: 1 }, { meal: 'col-fb-noix-miel', base: 1 }]), plan: plan({ days: [{ label: 'Lundi', dayType: 'repos', seed: 1, meals: [['Dîner', 'm9']] }] }) });
+  const inc = user({ meals: [meal('m9', 'Mon repas')], day: day([{ meal: 'm9', base: 1 }, { meal: 'col-fb-noix-miel', base: 1 }]), plan: plan({ days: [{ label: 'Lundi', active: 0, cheat: false, seed: 1, meals: [['Dîner', 'm9']] }] }) });
   const ren = mergeBackup(cur, inc, 'rename').user;
   const copy = ren.meals.find((m) => m.name === 'Mon repas (importé)');
   assert.deepEqual(ren.day.items.map((it) => it.meal), [copy.id, 'col-fb-noix-miel']);
@@ -61,7 +61,7 @@ test('fusion format 3 : « garder l\'existant » ne remplace qu\'une semaine d\'
 
 test('lot D : la fusion remappe aussi les repas retirés (repas perso renommés ou fusionnés à l\'import)', () => {
   const cur = user({ meals: [meal('m1', 'Mon repas')] });
-  const inc = user({ meals: [meal('m9', 'Mon repas')], plan: plan({ adjust: 1.1, days: [{ label: 'Lundi', dayType: 'repos', seed: 1, adjust: 0.8, meals: [['Déjeuner', 'dej-pois-casses-poulet']], removed: [['Dîner', 'm9']] }] }) });
+  const inc = user({ meals: [meal('m9', 'Mon repas')], plan: plan({ adjust: 1.1, days: [{ label: 'Lundi', active: 0, cheat: false, seed: 1, adjust: 0.8, meals: [['Déjeuner', 'dej-pois-casses-poulet']], removed: [['Dîner', 'm9']] }] }) });
   const ren = mergeBackup(cur, inc, 'rename').user;
   const copy = ren.meals.find((m) => m.name === 'Mon repas (importé)');
   assert.deepEqual(ren.plan.days[0].removed, [['Dîner', copy.id]]);
@@ -79,7 +79,7 @@ test('fusion format 4 : mealId et foodId des retouches suivent les renommages (p
   const inc = user({
     foods: [food('f9', 'Mon aliment')], meals: [meal('m9', 'Mon repas', [['f9', 100]])],
     day: day([{ meal: 'm9', base: 1, tweaks: [[0, 'f9', 120]] }, { meal: 'col-fb-noix-miel', base: 1 }]),
-    plan: plan({ days: [{ label: 'Lundi', dayType: 'repos', seed: 1, adjust: 1, meals: [['Dîner', 'm9'], ['Déjeuner', 'dej-x']], removed: [], tweaks: [['Dîner', 'm9', 0, 'f9', 120]] }, { label: 'Mardi', dayType: 'repos', seed: 2, adjust: 1, meals: [['Dîner', 'dej-y']], removed: [] }] }),
+    plan: plan({ days: [{ label: 'Lundi', active: 0, cheat: false, seed: 1, adjust: 1, meals: [['Dîner', 'm9'], ['Déjeuner', 'dej-x']], removed: [], tweaks: [['Dîner', 'm9', 0, 'f9', 120]] }, { label: 'Mardi', active: 0, cheat: false, seed: 2, adjust: 1, meals: [['Dîner', 'dej-y']], removed: [] }] }),
   });
   const ren = mergeBackup(cur, inc, 'rename').user;
   const mealCopy = ren.meals.find((m) => m.name === 'Mon repas (importé)');
@@ -97,7 +97,7 @@ test('fusion format 4 : mealId et foodId des retouches suivent les renommages (p
 test('fusion format 4 : « garder l\'existant » rabat le repas importé sur l\'existant ; la retouche est conservée dans les données mais ignorée à la lecture', async () => {
   const { usableTweaks, tweakLimits } = await import('../../src/tweaks.js');
   const cur = user({ meals: [meal('m1', 'Mon repas', [['banane', 100]])] });
-  const inc = user({ meals: [meal('m9', 'Mon repas', [['kiwi', 100]])], plan: plan({ days: [{ label: 'Lundi', dayType: 'repos', seed: 1, adjust: 1, meals: [['Dîner', 'm9']], removed: [], tweaks: [['Dîner', 'm9', 0, 'kiwi', 120]] }] }) });
+  const inc = user({ meals: [meal('m9', 'Mon repas', [['kiwi', 100]])], plan: plan({ days: [{ label: 'Lundi', active: 0, cheat: false, seed: 1, adjust: 1, meals: [['Dîner', 'm9']], removed: [], tweaks: [['Dîner', 'm9', 0, 'kiwi', 120]] }] }) });
   const keep = mergeBackup(cur, inc, 'keep').user;
   assert.deepEqual(keep.plan.days[0].meals, [['Dîner', 'm1']]);
   assert.deepEqual(keep.plan.days[0].tweaks, [['Dîner', 'm1', 0, 'kiwi', 120]], 'conservée dans les données');

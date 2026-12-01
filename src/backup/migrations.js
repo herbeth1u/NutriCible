@@ -1,6 +1,6 @@
 // src/backup/migrations.js — format courant de la sauvegarde, migrations successives et migration des données du stockage local.
 // Entrées : des données ou un fichier lus (forme quelconque), un accès clé-valeur au stockage pour migrateLocal.
-// Sorties : FORMAT, MIGRATIONS, RAW_REFERENCE, toRawReference, dropMealContexts, migrateData, migrate, STORED_KEYS, migrateLocal.
+// Sorties : FORMAT, MIGRATIONS, RAW_REFERENCE, toRawReference, dropMealContexts, DAY_TABLE, toActiveCheat, migrateData, migrate, STORED_KEYS, migrateLocal.
 // Pour faire évoluer le format : incrémenter FORMAT et ajouter une migration (n → n+1) dans MIGRATIONS.
 
 import { isObj, num } from './sanitize.js';
@@ -16,7 +16,10 @@ import { isObj, num } from './sanitize.js';
 // Un fichier de format 6 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu en perdant les fenêtres.
 // Format 7 : fin des catégories de repas : le champ `contexts` des repas perso disparaît (migration 6 → 7, `dropMealContexts`) ; rien d'autre ne change.
 // Un fichier de format 7 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu avec des repas sans contexte.
-export const FORMAT = 7;
+// Format 8 : nouveau modèle de journée : un jour porte { active, cheat } (calories actives et case cheat meal) au lieu d'un type de journée
+// (semaine type `week`, « Ma journée » `day`, planning `plan` en version 2, profil `activeShortcuts` à la place de `longActiveKcal` : migration 7 → 8, `toActiveCheat`).
+// Un fichier de format 8 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu avec des journées sans type.
+export const FORMAT = 8;
 
 /** Migrations successives : MIGRATIONS[n] transforme les données du format n vers n + 1. */
 export const MIGRATIONS = {
@@ -27,7 +30,71 @@ export const MIGRATIONS = {
   4: (d) => toRawReference(d), // format 5 : référence « cru » pour les aliments du recueil qui étaient en « cuit » (quantités et valeurs à convertir)
   5: (d) => d, // format 6 : champ months des aliments et des retouches, absent des fichiers de format 5 : aucune transformation
   6: (d) => dropMealContexts(d), // format 7 : plus de contextes sur les repas perso
+  7: (d) => toActiveCheat(d), // format 8 : jour { active, cheat } (semaine, « Ma journée », planning v2) et raccourcis de calories actives du profil
 };
+
+// ------------------------------------------------------------------ format 8 : jour { active, cheat }
+/**
+ * Table de conversion figée type de journée → { active, cheat } (migration 7 → 8). Elle ne dépend pas de config.json, qui changera : les types de
+ * journée n'existent plus après cette migration. `longue` : calories actives du profil (`longActiveKcal`) s'il est > 0, sinon LONG_DEFAULT.
+ */
+export const DAY_TABLE = Object.freeze({
+  repos: { active: 0, cheat: false },
+  courte: { active: 375, cheat: false },
+  moyenne: { active: 1125, cheat: false },
+  longue: null, // calories actives du profil
+  dimanche: { active: 0, cheat: false },
+  'veille-longue': { active: 0, cheat: false },
+  cheat: { active: 375, cheat: true },
+  'veille-plaisir': { active: 375, cheat: false },
+  'lendemain-plaisir': { active: 375, cheat: false },
+});
+const LONG_DEFAULT = 1500;
+/** Semaine type d'origine au moment du passage (data/days.json du lot 3) : repli d'un identifiant inconnu, au même rang. */
+const DEFAULT_WEEK = Object.freeze([
+  { active: 375, cheat: false }, { active: 375, cheat: false }, { active: 375, cheat: true }, { active: 375, cheat: false },
+  { active: 0, cheat: false }, { active: 1500, cheat: false }, { active: 0, cheat: false },
+]);
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const pos = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+/** { active, cheat } d'un type de journée (`long` : calories actives de la sortie longue) ; `fallback` quand le type est inconnu. */
+function dayOf(type, long, fallback) {
+  if (typeof type !== 'string' || !own(DAY_TABLE, type)) return { ...fallback };
+  return DAY_TABLE[type] === null ? { active: long, cheat: false } : { ...DAY_TABLE[type] };
+}
+
+/** Remplace la clé `dayType` d'un objet par `active` et `cheat`, à la même place (l'ordre des autres clés ne change pas). */
+function withActiveCheat(o, long, fallback) {
+  const { active, cheat } = dayOf(o.dayType, long, fallback);
+  const out = {};
+  for (const [k, v] of Object.entries(o)) { if (k === 'dayType') { out.active = active; out.cheat = cheat; } else out[k] = v; }
+  return out;
+}
+
+/**
+ * Migration 7 → 8, sur des données non relues (forme quelconque), selon DAY_TABLE : ne touche que ce qu'elle reconnaît ; idempotente.
+ * - week : 7 identifiants `j-<type>` → 7 { active, cheat } (identifiant inconnu : entrée d'origine du même rang) ; null reste null ;
+ * - day : `dayType` → `active`, `cheat` ; null reste null ;
+ * - plan : chaque `days[].dayType` → `active`, `cheat` (type inconnu : 375 sans cheat), `v` = 2 ; graines, repas, retraits et retouches inchangés ;
+ * - profile : `longActiveKcal` → `activeShortcuts` [null, null, null, longActiveKcal] (tous null s'il est absent ou nul), `longActiveKcal` supprimé.
+ */
+export function toActiveCheat(d) {
+  if (!isObj(d)) return d;
+  const out = { ...d };
+  const long = isObj(d.profile) && pos(d.profile.longActiveKcal) ? d.profile.longActiveKcal : LONG_DEFAULT;
+  if (Array.isArray(d.week)) out.week = d.week.map((w, i) => (typeof w === 'string' ? dayOf(w.startsWith('j-') ? w.slice(2) : w, long, DEFAULT_WEEK[i] ?? DEFAULT_WEEK[0]) : w));
+  if (isObj(d.day) && own(d.day, 'dayType')) out.day = withActiveCheat(d.day, long, { active: 0, cheat: false });
+  if (isObj(d.plan)) {
+    out.plan = { ...d.plan, v: 2 };
+    if (Array.isArray(d.plan.days)) out.plan.days = d.plan.days.map((day) => (isObj(day) && own(day, 'dayType') ? withActiveCheat(day, long, { active: 375, cheat: false }) : day));
+  }
+  if (isObj(d.profile) && (own(d.profile, 'longActiveKcal') || !own(d.profile, 'activeShortcuts'))) {
+    const { longActiveKcal, ...rest } = d.profile;
+    out.profile = { ...rest, activeShortcuts: Array.isArray(d.profile.activeShortcuts) ? d.profile.activeShortcuts : [null, null, null, pos(longActiveKcal) ? longActiveKcal : null] };
+  }
+  return out;
+}
 
 // ------------------------------------------------------------------ format 7 : plus de contextes de repas
 /** Migration 6 → 7, sur des données non relues (forme quelconque) : retire `contexts` de chaque repas perso ; tout le reste passe tel quel. */
