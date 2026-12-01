@@ -22,15 +22,11 @@ const cleanPortion = (p) => (isObj(p) && str(p.label) && num(p.g) > 0 ? { label:
 /** Clés autorisées dans la modification d'un aliment du recueil. */
 export const EDIT_KEYS = ['name', 'type', 'season', 'months', 'per100', 'coef', 'weigh', 'portion', 'note', 'estimated'];
 
-/** Raccourcis du curseur de calories actives : exactement 4 entiers de 0 à SHORTCUT_MAX, ou null (valeur par défaut de la config). */
-const SHORTCUT_MAX = 20000;
-const cleanShortcuts = (v) => Array.from({ length: 4 }, (_, k) => (Array.isArray(v) && num(v[k]) !== null && v[k] >= 0 ? Math.min(SHORTCUT_MAX, Math.round(v[k])) : null));
-
 export function sanitizeProfile(p) {
   if (!isObj(p)) return emptyProfile();
   return {
     sex: p.sex === 'M' || p.sex === 'F' ? p.sex : '', age: num(p.age), heightCm: num(p.heightCm), weightKg: num(p.weightKg),
-    weightMinKg: num(p.weightMinKg), weightMaxKg: num(p.weightMaxKg), restingKcal: num(p.restingKcal), activeShortcuts: cleanShortcuts(p.activeShortcuts),
+    weightMinKg: num(p.weightMinKg), weightMaxKg: num(p.weightMaxKg), restingKcal: num(p.restingKcal),
   };
 }
 

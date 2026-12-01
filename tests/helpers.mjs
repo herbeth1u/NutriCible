@@ -5,11 +5,11 @@ import { buildFoodIndex, profileStatus, resolveMeal } from '../src/calc.js';
 import { effectiveWeek } from '../src/week.js';
 
 /** Profil fictif (aucune personne réelle). */
-export const FICTIVE = { sex: 'M', age: 30, heightCm: 180, weightKg: 75, weightMinKg: null, weightMaxKg: null, restingKcal: null, activeShortcuts: [null, null, null, null] };
-export const FICTIVE_F = { sex: 'F', age: 40, heightCm: 165, weightKg: 60, weightMinKg: null, weightMaxKg: null, restingKcal: null, activeShortcuts: [null, null, null, null] };
+export const FICTIVE = { sex: 'M', age: 30, heightCm: 180, weightKg: 75, weightMinKg: null, weightMaxKg: null, restingKcal: null };
+export const FICTIVE_F = { sex: 'F', age: 40, heightCm: 165, weightKg: 60, weightMinKg: null, weightMaxKg: null, restingKcal: null };
 /** Deux variantes fictives, sans valeur « au repos » saisie (repos = métabolisme de base × 1,2) : léger (52 kg) et lourd (95 kg). */
-export const FICTIVE_LEGER = { sex: 'F', age: 40, heightCm: 160, weightKg: 52, weightMinKg: null, weightMaxKg: null, restingKcal: null, activeShortcuts: [null, null, null, null] };
-export const FICTIVE_LOURD = { sex: 'M', age: 25, heightCm: 190, weightKg: 95, weightMinKg: null, weightMaxKg: null, restingKcal: null, activeShortcuts: [null, null, null, null] };
+export const FICTIVE_LEGER = { sex: 'F', age: 40, heightCm: 160, weightKg: 52, weightMinKg: null, weightMaxKg: null, restingKcal: null };
+export const FICTIVE_LOURD = { sex: 'M', age: 25, heightCm: 190, weightKg: 95, weightMinKg: null, weightMaxKg: null, restingKcal: null };
 
 /** Informations de budget (lot 3) : le bonus de la veille d'une grosse sortie et sa reprise, affichés par le planificateur sans être une règle non tenue. */
 export const BUDGET_INFO = ['bonus', 'bonus-take'];

@@ -3,11 +3,12 @@
 import { computed, reactive } from '../../vue.js';
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
-import { readActive } from '../../day.js';
+import { clampActive } from '../../activity.js';
+import ActiveKcalField from '../common/ActiveKcalField.js';
 import SubstitutePanel from './SubstitutePanel.js';
 
 export default {
-  components: { SubstitutePanel },
+  components: { ActiveKcalField, SubstitutePanel },
   setup() {
     const sub = reactive({ id: '', qty: 100 });
     const sorted = computed(() => [...S.foods.value].sort((a, b) => a.name.localeCompare(b.name, 'fr')));
@@ -20,14 +21,10 @@ export default {
       S.setTab('foods');
     };
 
-    const act = reactive({ kcal: null });
-    // Calories actives saisies : entier borné à 0 … activity.max (vide ou négatif : aucune lecture) ; dépense du jour = repos + calories actives, cibles sans équilibrage de semaine.
-    const active = computed(() => (act.kcal === null || act.kcal === '' || !(+act.kcal >= 0) ? null : readActive(+act.kcal, S.config.value.activity.max)));
-    const today = computed(() => {
-      if (active.value === null || !S.profile.value) return null;
-      return C.dayTarget({ active: active.value, cheat: false }, S.profile.value, S.config.value);
-    });
-    return { sub, sorted, base, openFood, act, active, today, status: S.profileStatus, cfg: S.config, kcal: C.fmtKcal, g: C.fmtG, q: C.fmtQty, p: C.fmtPer100, n: C.fmtNum, profile: () => S.openDialog('profile') };
+    const act = reactive({ kcal: 0 });
+    // Dépense du jour = repos + calories actives saisies (le composant les borne à 0 … activity.max) ; cibles de macros sans équilibrage de semaine.
+    const today = computed(() => (S.profile.value ? C.dayTarget({ active: clampActive(act.kcal, S.config.value), cheat: false }, S.profile.value, S.config.value) : null));
+    return { sub, sorted, base, openFood, act, today, status: S.profileStatus, cfg: S.config, kcal: C.fmtKcal, g: C.fmtG, q: C.fmtQty, p: C.fmtPer100, n: C.fmtNum, profile: () => S.openDialog('profile') };
   },
   template: `
     <section aria-labelledby="t-subs">
@@ -55,12 +52,12 @@ export default {
       <h3>Lire mes calories actives Garmin</h3>
       <p class="muted">Saisis le <b>total actif du jour</b> de ta montre (marche comprise) : l'application en déduit la dépense du jour et les cibles de macros correspondantes, sans équilibrage de la semaine.</p>
       <div class="box form">
-        <label>Calories actives du jour (kcal) <input type="number" min="0" :max="cfg.activity.max" :step="cfg.activity.step" v-model="act.kcal"></label>
-        <template v-if="active !== null && today">
+        <active-kcal-field v-model="act.kcal" label="Calories actives du jour (kcal)" id-prefix="subs-active" :max="cfg.activity.max" :step="cfg.activity.step" />
+        <template v-if="today">
           <p aria-live="polite">Dépense du jour : <b>{{ kcal(today.expenditure) }} kcal</b> (hors entraînement {{ kcal(today.rest) }} + calories actives {{ kcal(today.active) }}).</p>
           <p>Cibles de macros : protéines <b>{{ g(today.protein.min) }}–{{ g(today.protein.max) }} g</b>, glucides <b>{{ g(today.carbs) }} g</b>, lipides <b>{{ g(today.fat) }} g</b>, fibres <b>{{ g(today.fiber) }} g</b>.</p>
         </template>
-        <p v-else-if="active !== null && !status.complete" class="muted small">Renseigne <button type="button" class="linklike" @click="profile">Mon profil</button> pour obtenir la dépense et les cibles du jour.</p>
+        <p v-else class="muted small">Renseigne <button type="button" class="linklike" @click="profile">Mon profil</button> pour obtenir la dépense et les cibles du jour.</p>
       </div>
     </section>`,
 };

@@ -7,6 +7,10 @@
 .plan-day .daytable td { white-space: nowrap; }
 .plan-day .daytable th { text-align: left; }
 .plan-meta { margin: .4rem 0 0; }
+.plan-active { margin: .5rem 0; }
+.plan-cheat { display: inline-flex; gap: .4rem; align-items: center; }
+.plan-info { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .15rem .9rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.plan-info .unrepaid { grid-column: 1 / -1; }
 .plan-day .daytable td.plan-x { width: 1%; text-align: right; }
 .plan-day .daytable td.plan-x .icon { padding-inline: .4rem; }
 .plan-removed { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .3rem; font-size: .92rem; }

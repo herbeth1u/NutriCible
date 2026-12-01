@@ -9,7 +9,7 @@ const PROFILES = {
   femme: FICTIVE_F,
   léger: { ...FICTIVE_F, weightKg: 52, heightCm: 160 },
   lourd: { ...FICTIVE, weightKg: 95, heightCm: 190, age: 25 },
-  'dépense saisie': { sex: '', age: null, heightCm: null, weightKg: 70, weightMinKg: null, weightMaxKg: null, restingKcal: 1650, activeShortcuts: [null, null, null, null] },
+  'dépense saisie': { sex: '', age: null, heightCm: null, weightKg: 70, weightMinKg: null, weightMaxKg: null, restingKcal: 1650 },
   'sans profil': null,
 };
 

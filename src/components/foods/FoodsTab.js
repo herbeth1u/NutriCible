@@ -80,7 +80,7 @@ export default {
       </details>
       <p role="status" aria-live="polite"><b>{{ rows.length }}</b> aliments sur {{ total }} · valeurs pour 100 g (100 ml pour les liquides) · * valeur estimée</p>
 
-      <div class="table-wrap">
+      <div class="table-wrap foods-wrap">
         <table class="foods-table">
           <thead><tr>
             <th v-for="c in COLS" :key="c[0]" scope="col" :aria-sort="ariaSort(c[0])"><button type="button" class="linklike" @click="sortBy(c[0])">{{ c[1] }}{{ arrow(c[0]) }}</button></th>

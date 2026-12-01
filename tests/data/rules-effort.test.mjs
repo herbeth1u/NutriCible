@@ -48,5 +48,4 @@ test('règle : plus de types de journée ni de sorties dans la config ; la semai
   for (const k of ['fixedDayTypes', 'floor']) assert.equal(w.config.planner[k], undefined, `config.planner.${k} supprimé`);
   const text = JSON.stringify([w.days, w.config]);
   assert.ok(!/sortie (courte|moyenne|longue|légère|facile|intense)/i.test(text), 'aucun vocabulaire de type de sortie en dehors des repas');
-  assert.deepEqual(w.config.activity.shortcuts, [0, 375, 1125, 1500]);
 });

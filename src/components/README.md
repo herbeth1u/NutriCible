@@ -3,13 +3,13 @@
 Composants Vue de l'interface (objets avec `template`, compilés dans le navigateur). Un dossier par domaine ; `App.js` reste à la racine : c'est la coque (en-tête, onglets, pile de boîtes de dialogue), importée par `src/main.js`.
 
 - `App.js` : coque de l'application ; seul fichier qui connaît tous les onglets et toutes les boîtes de dialogue.
-- `common/` : composants partagés par plusieurs domaines (`Modal`, `Bar`, `Pills`, `TweakMark`, `FoodPicker`) ; index : `src/components/common/README.md`.
+- `common/` : composants partagés par plusieurs domaines (`Modal`, `Bar`, `Pills`, `TweakMark`, `ActiveKcalField`, `FoodPicker`) ; index : `src/components/common/README.md`.
 - `meals/` : onglet Repas, carte et détail d'un repas, boîtes de dialogue de repas (8 fichiers) ; index : `src/components/meals/README.md`.
 - `planner/` : onglet Planificateur en 4 composants ; index : `src/components/planner/README.md`.
 - `foods/` : onglet Aliments et ses deux boîtes de dialogue (`FoodsTab`, `FoodFormDialog`, `FoodDeleteDialog`).
 - `substitution/` : onglet Substitutions et ajustements, panneau et boîte de dialogue de substitution (`SubstitutionsTab`, `SubstitutePanel`, `SubstituteDialog`).
 - `day/` : panneau « Ma journée » (`MyDayPanel`).
-- `targets/` : onglet Cibles et hypothèses et boîte de dialogue « Mon profil » (`TargetsTab`, `ProfileDialog`).
+- `targets/` : onglet Cibles et hypothèses et boîte de dialogue « Mon profil » (`TargetsTab`, `TargetsBalance`, `ProfileDialog`).
 - `backup/` : boîtes de dialogue d'export Notion et de sauvegarde JSON (`ExportDialog`, `BackupDialog`).
 
 ## Règles d'import

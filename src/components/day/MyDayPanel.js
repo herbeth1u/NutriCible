@@ -2,24 +2,23 @@
 // Les totaux suivent automatiquement toute modification d'aliment ou de profil (rien n'est stocké).
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
+import ActiveKcalField from '../common/ActiveKcalField.js';
 import Bar from '../common/Bar.js';
 import IngredientList from '../meals/IngredientList.js';
 import TweakMark from '../common/TweakMark.js';
 
 export default {
-  components: { Bar, IngredientList, TweakMark },
+  components: { ActiveKcalField, Bar, IngredientList, TweakMark },
   setup() {
     const d = S.state.day;
     const copy = () => S.copyWithToast(C.dayToText(`Calories actives : ${C.fmtKcal(d.active)} kcal${d.cheat ? ' · cheat meal' : ''}`, S.dayRows.value, S.dayTotals.value, S.dayTarget.value), 'Journée copiée.');
-    return { d, rows: S.dayRows, totals: S.dayTotals, target: S.dayTarget, status: S.profileStatus, activity: S.config.value.activity, setActive: (e) => S.setMyDayActive(e.target.value === '' ? 0 : Number(e.target.value)), setCheat: (e) => S.setMyDayCheat(e.target.checked), factors: S.config.value.portionFactors, kcal: C.fmtKcal, g: C.fmtG, n: (v) => C.fmtNum(v, v % 1 ? 2 : 0), remove: S.removeFromDay, sheet: (r) => S.openMealSheet(r.meal.id, r.index), substitute: (r, e) => S.startSubstitution(r.meal, e.index, { where: 'day', index: r.index, mealId: r.meal.id }, r.factor), setFactor: S.setDayFactor, release: S.releaseDayFactor, setGlobal: S.setDayGlobal, clear: S.clearDay, copy, profile: () => S.openDialog('profile'), close: () => { S.state.ui.dayOpen = false; }, config: S.config };
+    return { d, rows: S.dayRows, totals: S.dayTotals, target: S.dayTarget, status: S.profileStatus, activity: S.config.value.activity, setActive: S.setMyDayActive, setCheat: (e) => S.setMyDayCheat(e.target.checked), factors: S.config.value.portionFactors, kcal: C.fmtKcal, g: C.fmtG, n: (v) => C.fmtNum(v, v % 1 ? 2 : 0), remove: S.removeFromDay, sheet: (r) => S.openMealSheet(r.meal.id, r.index), substitute: (r, e) => S.startSubstitution(r.meal, e.index, { where: 'day', index: r.index, mealId: r.meal.id }, r.factor), setFactor: S.setDayFactor, release: S.releaseDayFactor, setGlobal: S.setDayGlobal, clear: S.clearDay, copy, profile: () => S.openDialog('profile'), close: () => { S.state.ui.dayOpen = false; }, config: S.config };
   },
   template: `
     <aside class="myday" aria-labelledby="myday-h">
       <div class="myday-head"><h2 id="myday-h">Ma journée</h2><button type="button" class="icon only-mobile" @click="close" aria-label="Fermer Ma journée">✕</button></div>
-      <label>Calories actives du jour (kcal) : total du récapitulatif Garmin, marche comprise
-        <input type="number" inputmode="numeric" min="0" :max="activity.max" :step="activity.step" :value="d.active" @change="setActive">
-      </label>
-      <label class="inline"><input type="checkbox" :checked="d.cheat" @change="setCheat"> Cheat meal</label>
+      <active-kcal-field :model-value="d.active" label="Calories actives du jour (kcal)" id-prefix="myday-active" :max="activity.max" :step="activity.step" @update:model-value="setActive" />
+      <label class="inline"><input type="checkbox" :checked="d.cheat" aria-label="Cheat meal du jour" @change="setCheat"> Cheat meal</label>
       <p v-if="!status.complete" class="notice small">Renseigne <button type="button" class="linklike" @click="profile">Mon profil</button> pour comparer à ta cible (il manque : {{ status.missing.join(', ') }}).</p>
       <div v-if="rows.length" class="globalfactor">
         <label>Portions de toute la journée <b>×{{ n(d.global) }}</b>

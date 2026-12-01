@@ -49,6 +49,6 @@ test('textes à copier : repas et journée', async () => {
   assert.match(txt, /Préparation :/);
   assert.match(txt, /\* valeur estimée/);
   const m = w.mealIdx.get('col-dattes-amandes');
-  const day = C.dayToText('Jour de repos', [{ meal: m, factor: 1.25 }], m.totals, null);
+  const day = C.dayToText('Calories actives : 0 kcal', [{ meal: m, factor: 1.25 }], m.totals, null);
   assert.match(day, /×1,25/);
 });

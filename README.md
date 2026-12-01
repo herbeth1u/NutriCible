@@ -34,7 +34,7 @@ puis ouvre http://localhost:8000/.
 
 ### Premier lancement
 
-1. Ouvre **Mon profil** (en-tête) et renseigne sexe, âge, taille, poids. Facultatif : fourchette de poids cible, dépense « au repos » de ta montre Garmin (utilisée telle quelle, sans facteur d'activité), calories actives d'une sortie longue de référence (par défaut le seuil bas, 1 500 kcal).
+1. Ouvre **Mon profil** (en-tête) et renseigne sexe, âge, taille, poids. Facultatif : fourchette de poids cible, dépense « au repos » de ta montre Garmin (utilisée telle quelle, sans facteur d'activité).
 2. Tant que le profil est vide, un bandeau t'invite à le renseigner et les totaux restent affichés sans comparaison à une cible.
 3. Parcours les onglets : **Repas**, **Planificateur**, **Cibles et hypothèses**, **Substitutions et ajustements**, **Aliments**. Le panneau **Ma journée** reste accessible depuis tous les onglets.
 4. Tes filtres et tris de l'onglet Repas, ceux de l'onglet Aliments, l'onglet actif et « Ma journée » sont retrouvés quand tu reviens sur la page (un compteur indique les filtres actifs).
@@ -53,9 +53,9 @@ L'onglet **Planificateur** tire au sort une semaine de repas du recueil, selon l
 
 Le nom d'un repas ouvre sa fiche complète ; le bouton **⇄** d'une ligne d'ingrédient propose des aliments proches avec la quantité équivalente et produit un repas perso. Détail : [docs/utilisation/fiche-repas-et-substitution.md](docs/utilisation/fiche-repas-et-substitution.md).
 
-### Vocabulaire des sorties
+### Calories actives
 
-Trois termes seulement, d'après les **calories actives** de la montre : **sortie courte** (0 à 749 kcal), **sortie moyenne** (750 à 1 499 kcal), **sortie longue** (1 500 kcal ou plus).
+Un jour porte un nombre de **calories actives** (total du récapitulatif Garmin, marche comprise), jamais une catégorie : tu le règles avec un champ ou un curseur.
 
 ## Mes données et la sauvegarde
 

@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { APP, FORMAT, MIGRATIONS, emptyUser, migrate, migrateLocal, parseBackup, serialize } from '../../src/backup.js';
 import { DAY_TABLE, toActiveCheat } from '../../src/backup/migrations.js';
+import { sanitizeProfile } from '../../src/backup/sanitize.js';
 import { meal, user } from './fixtures.mjs';
 import { FICTIVE } from '../helpers.mjs';
 
@@ -42,9 +43,8 @@ test('format 8 : « longue » vaut les calories actives de référence du profil
     assert.equal(r.week[3].active, want, 'semaine');
     assert.equal(r.plan.days[0].active, want, 'planning');
   }
-  assert.deepEqual(at(2000).profile.activeShortcuts, [null, null, null, 2000]);
-  assert.deepEqual(at(null).profile.activeShortcuts, [null, null, null, null]);
   assert.ok(!('longActiveKcal' in at(2000).profile));
+  assert.ok(!('activeShortcuts' in at(2000).profile), 'plus de raccourcis dans le profil');
 });
 
 test('format 8 : semaine type personnalisée → 7 { active, cheat } ; identifiant inconnu : entrée d\'origine du même rang ; null reste null', () => {
@@ -92,7 +92,7 @@ test('format 8 : une sauvegarde de chaque format 1 à 7 s\'importe au format 8, 
     assert.equal(r.ok, true, `format ${f}`);
     assert.deepEqual(r.data.meals.map((m) => m.id), ['perso-m1'], `format ${f} : repas perso`);
     assert.equal(r.data.profile.age, FICTIVE.age);
-    assert.deepEqual(r.data.profile.activeShortcuts, [null, null, null, f >= 3 ? 1800 : null], `format ${f}`);
+    assert.ok(!('activeShortcuts' in r.data.profile), `format ${f} : plus de raccourcis`);
     assert.ok(!('longActiveKcal' in r.data.profile));
     if (data.day) {
       assert.equal(typeof r.data.day.active, 'number', `format ${f} : jour`);
@@ -128,10 +128,11 @@ test('format 8 : la migration est idempotente, un fichier réexporté est au for
   assert.deepEqual(again.data.plan, r.data.plan, 'un fichier de format 8 passe sans conversion');
 });
 
-test('format 8 : un jour déjà au nouveau format et des raccourcis déjà présents ne sont pas touchés', () => {
+test('format 8 : un jour déjà au nouveau format reste intact, et les anciens raccourcis du profil sont ignorés à la lecture', () => {
   const d = { profile: { ...profile7(null), activeShortcuts: [0, 300, 900, 2500] }, day: { active: 900, cheat: true, global: 1, items: [] }, plan: { v: 2, seed: 1, days: [{ label: 'Lundi', active: 900, cheat: true, seed: 1, meals: [] }] } };
   const r = toActiveCheat(d);
-  assert.deepEqual(r.profile.activeShortcuts, [0, 300, 900, 2500]);
+  assert.deepEqual(r.profile.activeShortcuts, [0, 300, 900, 2500], 'la migration ne touche pas à un profil qui n\'a pas longActiveKcal');
+  assert.ok(!('activeShortcuts' in sanitizeProfile(r.profile)), 'la lecture les ignore');
   assert.deepEqual(r.day, d.day);
   assert.deepEqual(r.plan.days, d.plan.days);
 });
@@ -151,7 +152,7 @@ test('format 8 : stockage local d\'un navigateur au format 7 : « profil », sem
   const kv = { get: (k) => (store.has(k) ? structuredClone(store.get(k)) : undefined), set: (k, v) => store.set(k, v) };
   assert.equal(migrateLocal(kv), 7);
   assert.equal(store.get('dataFormat'), 8);
-  assert.deepEqual(store.get('profile').activeShortcuts, [null, null, null, 2000]);
+  assert.ok(!('longActiveKcal' in store.get('profile')) && !('activeShortcuts' in store.get('profile')));
   assert.equal(store.get('week')[3].active, 2000);
   assert.deepEqual([store.get('day').active, store.get('day').cheat], [1125, false]);
   assert.equal(store.get('plan').v, 2);
@@ -165,6 +166,6 @@ test('format 8 : stockage local d\'un navigateur au format 7 : « profil », sem
 test('format 8 : un utilisateur vide s\'exporte au format 8 avec ses raccourcis vides', () => {
   const out = JSON.parse(serialize(user(), new Date('2026-11-29T10:00:00Z')));
   assert.equal(out.format, 8);
-  assert.deepEqual(out.data.profile.activeShortcuts, [null, null, null, null]);
-  assert.deepEqual(emptyUser().profile.activeShortcuts, [null, null, null, null]);
+  assert.ok(!('activeShortcuts' in out.data.profile));
+  assert.ok(!('activeShortcuts' in emptyUser().profile));
 });

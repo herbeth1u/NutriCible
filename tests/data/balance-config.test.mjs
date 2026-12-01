@@ -16,7 +16,7 @@ test('config du budget de la semaine : valeurs du dépôt valides, une erreur pa
   assert.deepEqual(errorsOf(() => {}), [], 'config du dépôt');
   assert.deepEqual(w.config.cheat, { kcal: 3000, completeFrom: 100 });
   assert.deepEqual(w.config.balance, { cutCap: 0.2, eveBonus: { rate: 0.1, fromActive: 1000, maxKcal: 250 } });
-  assert.deepEqual(w.config.activity, { shortcuts: [0, 375, 1125, 1500], max: 6000, step: 10 });
+  assert.deepEqual(w.config.activity, { max: 6000, step: 10 });
   assert.deepEqual(w.config.calc.fatPerKg, { rest: 1.1, active: 1.0, fullAt: 750 });
 
   // blocs absents
@@ -51,13 +51,5 @@ test('config du budget de la semaine : valeurs du dépôt valides, une erreur pa
   assert.deepEqual(errorsOf((c) => { c.balance.cutCap = 0; c.balance.eveBonus.rate = 1; c.cheat.completeFrom = 0; }), []);
   assert.deepEqual(errorsOf((c) => { c.balance.cutCap = 1; c.balance.eveBonus.rate = 0; }), []);
 
-  // raccourcis : 4 entiers de 0 à max
-  bad((c) => { c.activity.shortcuts = [0, 375, 1125]; }, /shortcuts doit contenir 4 valeurs/);
-  bad((c) => { c.activity.shortcuts = [0, 375, 1125, 1500, 2000]; }, /shortcuts doit contenir 4 valeurs/);
-  bad((c) => { delete c.activity.shortcuts; }, /shortcuts doit contenir 4 valeurs/);
-  bad((c) => { c.activity.shortcuts = [0, 375.5, 1125, 1500]; }, /4 entiers de 0 à 6000/);
-  bad((c) => { c.activity.shortcuts = [-1, 375, 1125, 1500]; }, /4 entiers de 0 à 6000/);
-  bad((c) => { c.activity.shortcuts = [0, 375, 1125, 6001]; }, /4 entiers de 0 à 6000/);
-  bad((c) => { c.activity.shortcuts = [0, '375', 1125, 1500]; }, /4 entiers de 0 à 6000/);
-  assert.deepEqual(errorsOf((c) => { c.activity.shortcuts = [0, 6000, 6000, 0]; }), [], 'bornes incluses, ordre libre');
+  bad((c) => { c.activity.max = 0; }, /activity\.max doit être > 0/);
 });

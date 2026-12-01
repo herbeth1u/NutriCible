@@ -53,8 +53,8 @@ export function auditPlan(ctx, days, week = null) {
       warn(where, 'kcal-gap', `Budget de ${fmtKcal(d.budget)} kcal hors de portée avec ces repas (portions limitées à ×${fmtNum(d.factor, 2)}) : écart de ${fmtKcal(d.delta)} kcal.`);
     }
     // Bonus de la veille d'une grosse sortie : information (il déplace des kcal entre deux jours, le total de la semaine ne change pas).
-    if (d.bonus > 0) warn(where, 'bonus', `+${fmtKcal(d.bonus)} kcal de bonus : la veille d'une grosse sortie (repris le jour de la sortie).`, 'info');
-    if (d.take > 0) warn(where, 'bonus-take', `−${fmtKcal(d.take)} kcal repris sur ce jour pour le bonus de la veille.`, 'info');
+    if (d.bonus > 0) warn(where, 'bonus', `+${fmtKcal(d.bonus)} kcal de bonus : le jour précède une grosse sortie (repris le jour de la sortie).`, 'info');
+    if (d.take > 0) warn(where, 'bonus-take', `−${fmtKcal(d.take)} kcal repris sur ce jour pour le bonus du jour précédent.`, 'info');
   }
   // Variété : une répétition est normale (achats et cuisson par lots) tant qu'elle reste sous le plafond et le budget de la semaine.
   for (const [id, labels] of seen) {
