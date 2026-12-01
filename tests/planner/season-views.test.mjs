@@ -109,7 +109,7 @@ test('sanitizePlan : month valide conservé ; 13, 0, 2.5, \'5\', null ou absent 
   assert.equal(plan.month, 11);
   assert.deepEqual(P.sanitizePlan(JSON.parse(JSON.stringify(plan))), plan);
   assert.equal(JSON.stringify(P.sanitizePlan(JSON.parse(JSON.stringify(plan)))), JSON.stringify(plan), 'même ordre de clés');
-  const day = { label: 'Lundi', dayType: 'courte', seed: 1, meals: [] };
+  const day = { label: 'Lundi', active: 375, cheat: false, seed: 1, meals: [] };
   for (const month of [1, 7, 12]) assert.equal(P.sanitizePlan({ days: [day], month }).month, month);
   for (const month of [13, 0, 2.5, '5', null, undefined, NaN, -1, [], {}]) assert.equal(P.sanitizePlan({ days: [day], month }).month, null, String(month));
   assert.equal(P.sanitizePlan({ days: [day] }).month, null, 'absent');

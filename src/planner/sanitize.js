@@ -1,8 +1,9 @@
 // src/planner/sanitize.js — relecture d'un planning enregistré (stockage du navigateur ou sauvegarde JSON).
-// Entrées : une valeur brute et les types de journée, plages d'ajustement et plafond de retouches de la config.
+// Entrées : une valeur brute et les plages d'ajustement, plafond de retouches et plafond de calories actives de la config.
 // Sorties : sanitizePlan (planning revalidé, ou null si la structure est inutilisable).
 
 import { DEFAULT_MAX_TWEAKS } from '../tweaks.js';
+import { DEFAULT_ACTIVE_MAX, readActive } from '../day.js';
 import { isMonth } from '../season.js';
 import { PLAN_VERSION } from './rules.js';
 import { uint } from './rng.js';
@@ -37,23 +38,23 @@ function cleanTweaks(list, pairs, max) {
 }
 
 /**
- * Relit un planning enregistré (stockage du navigateur ou sauvegarde JSON) : types, listes et graines revalidés ; null si
- * la structure est inutilisable. Les repas sont gardés tels quels : un repas supprimé depuis est signalé par `viewPlan`.
+ * Relit un planning enregistré (stockage du navigateur ou sauvegarde JSON) : calories actives (entier borné à 0 … `activeMax`), cheat meal (booléen
+ * strict), listes et graines revalidés ; null si la structure est inutilisable (dont un jour sans calories actives numériques : un planning
+ * de version 1, avec des types de journée, est converti par la migration 7 → 8 avant cette lecture). Les repas sont gardés tels quels : un repas supprimé depuis est signalé par `viewPlan`.
  * Un planning enregistré sans `adjust` ni `removed` (ancienne forme) se relit avec `adjust: 1` et `removed: []`.
  * `adjust` (config.planner.adjust) borne les ajustements aux plages de la config ; sans lui (lecture d'une sauvegarde avant le
  * chargement de la config), seuls les nombres strictement positifs sont gardés et la plage est revalidée au chargement.
  * `maxTweaks` (config.planner.tune.maxTweaks) : plafond de retouches par jour, 5 par défaut avant le chargement de la config.
- * @param {any} raw @param {{dayTypeIds?: string[], adjust?: object, maxTweaks?: number}} [opts]
+ * @param {any} raw @param {{adjust?: object, maxTweaks?: number, activeMax?: number}} [opts]
  */
-export function sanitizePlan(raw, { dayTypeIds, adjust, maxTweaks = DEFAULT_MAX_TWEAKS } = {}) {
+export function sanitizePlan(raw, { adjust, maxTweaks = DEFAULT_MAX_TWEAKS, activeMax = DEFAULT_ACTIVE_MAX } = {}) {
   if (!isObj(raw) || !Array.isArray(raw.days) || !raw.days.length || raw.days.length > 14) return null;
   const adj = (v, scope) => (Number.isFinite(v) && v > 0 ? (adjust ? clampAdjustWith(adjust, scope, v) : v) : 1);
   const mealPairs = (list) => (Array.isArray(list) ? list : []).filter((m) => Array.isArray(m) && typeof m[0] === 'string' && typeof m[1] === 'string').map((m) => [m[0], m[1]]);
   const days = [];
   for (const d of raw.days) {
-    if (!isObj(d) || typeof d.label !== 'string' || !d.label.trim() || typeof d.dayType !== 'string' || !d.dayType) return null;
-    if (dayTypeIds && !dayTypeIds.includes(d.dayType)) return null;
-    const day = { label: d.label.slice(0, 40), dayType: d.dayType, seed: uint(d.seed), adjust: adj(d.adjust, 'day'), meals: mealPairs(d.meals), removed: mealPairs(d.removed) };
+    if (!isObj(d) || typeof d.label !== 'string' || !d.label.trim() || typeof d.active !== 'number' || !Number.isFinite(d.active)) return null;
+    const day = { label: d.label.slice(0, 40), active: readActive(d.active, activeMax), cheat: d.cheat === true, seed: uint(d.seed), adjust: adj(d.adjust, 'day'), meals: mealPairs(d.meals), removed: mealPairs(d.removed) };
     const tweaks = cleanTweaks(d.tweaks, [...day.meals, ...day.removed], maxTweaks);
     if (tweaks.length) day.tweaks = tweaks; // clé absente quand il n'y a aucune retouche : un ancien planning ressort identique
     days.push(day);

@@ -31,11 +31,16 @@ test('validation : détecte doublons, références cassées, totaux stockés et 
     d = base(); d.meals.meals[0][key] = ['Jour de fête'];
     assert.ok(has(d, new RegExp(`champ « ${key} » supprimé`)), `champ supprimé « ${key} » refusé`);
   }
-  d = base(); d.days.days[0].items.push(['repas-fantome', 1]);
-  assert.ok(has(d, /repas-fantome/));
-  d = base(); d.days.days[1].dayType = d.days.days[0].dayType;
-  assert.ok(has(d, /type de journée « repos » : 2 journées types/), 'deux journées types pour un même type de journée');
-  assert.ok(has(d, /type de journée « courte » : aucune journée type/), 'un type de journée sans journée type');
+  d = base(); d.days.week.pop();
+  assert.ok(has(d, /semaine type doit contenir 7 jours/), 'semaine de moins de 7 jours');
+  d = base(); d.days.week[0].active = -5;
+  assert.ok(has(d, /« active » doit être un entier/), 'calories actives négatives');
+  d = base(); d.days.week[0].active = 375.5;
+  assert.ok(has(d, /« active » doit être un entier/), 'calories actives non entières');
+  d = base(); d.days.week[1].cheat = 'oui';
+  assert.ok(has(d, /« cheat » doit être un booléen/), 'cheat non booléen');
+  d = base(); d.days.days = [];
+  assert.ok(has(d, /« days » \(journées types de repas\) n'existe plus/), 'ancien bloc days refusé');
   d = base(); d.foods.foods[0].season = 'printemps';
   assert.ok(has(d, /saison/));
   d = base(); d.foods.foods[0].name = 'Œufs, durs';

@@ -24,6 +24,7 @@ export default {
       <template v-if="view.week.expenditure !== null">
         <div class="bars"><bar label="Apports de la semaine" :value="view.week.total.kcal" :target="view.week.expenditure" unit="kcal" /></div>
         <p>Dépense de la semaine : {{ kcal(view.week.expenditure) }} kcal · <b>solde hebdomadaire {{ sign(view.week.balance) }} kcal</b> ({{ STATUS[view.week.status] }}).</p>
+        <p :class="{ 'notice warn': view.week.unrepaid > 0 }">Surplus des cheat meals : {{ kcal(view.week.surplus) }} kcal · remboursé : {{ kcal(view.week.repaid) }} kcal · <b>non remboursé : {{ kcal(view.week.unrepaid) }} kcal</b>.</p>
       </template>
       <p v-else class="muted small">Sans profil, le bilan n'a pas de dépense à laquelle se comparer : renseigne « Mon profil ».</p>
     </section>`,

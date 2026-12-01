@@ -6,7 +6,7 @@ CSS maison de NutriCible, en sept feuilles chargées par `index.html` dans cet o
 - `base.css` : éléments de base, structure de la page (en-tête, onglets, mise en page, toast), boutons, pastilles, badges, avis (`.notice.info`), `prefers-reduced-motion`.
 - `meals.css` : recueil de repas (filtres, résultats, cartes, ingrédients) et onglet Aliments (tableau et cartes).
 - `dialogs.css` : boîtes de dialogue, formulaires, sélecteur d'aliments, aperçu et impact d'une modification.
-- `day-targets.css` : « Ma journée », journées types, onglet Cibles (barres, semaine type), curseur global de portions, fiche repas en popup, impression.
+- `day-targets.css` : « Ma journée », onglet Cibles (barres, semaine type), curseur global de portions, fiche repas en popup, impression.
 - `substitution.css` : substitution d'aliments (bouton ⇄, panneau, liste d'aliments proches).
 - `planner.css` : Planificateur de semaine (jours, bilan, liste de courses), remplacement d'un repas, pastille de retouche « ± ».
 

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
 import { MACRO_ORDER, WEEK_MIN, balanceWeekMacros, weekMacros } from '../../src/planner/week-macros.js';
 import { readDays } from '../../src/planner/read.js';
+import { effectiveWeek } from '../../src/week.js';
 import { FICTIVE, FICTIVE_F, FICTIVE_LEGER, FICTIVE_LOURD, plannerCtx, tuneCtx, world } from '../helpers.mjs';
 
 const PROFILES = { homme: FICTIVE, femme: FICTIVE_F, léger: FICTIVE_LEGER, lourd: FICTIVE_LOURD };
@@ -39,7 +40,7 @@ test('bilan : le seuil se lit sur les apports (fabriqué) — au-dessus ok, en d
   const w = await world();
   const ctx = plannerCtx(w, FICTIVE);
   const plan = P.generateWeek(ctx, { seed: 4 });
-  const days = readDays(ctx, plan, P.planBudgets(ctx, plan));
+  const days = readDays(ctx, plan, P.planBalance(ctx, plan));
   const base = weekMacros(ctx, days);
   const scaled = (k) => days.map((d) => ({ ...d, adjusted: { ...d.adjusted, [k]: (d.adjusted[k] * base.protein.target * 2) / Math.max(base[k].intake, 1) } }));
   assert.ok(weekMacros(ctx, scaled('protein')).protein.ok, 'protéines au double du minimum : ok');
@@ -53,8 +54,9 @@ test('affichage : un manque restant après la seconde passe est toujours un aver
   const w = await world();
   let withShort = 0;
   for (const [name, profile] of Object.entries(PROFILES)) {
-    const ctx = plannerCtx(w, profile);
-    for (const seed of SEEDS) {
+    // semaine type par défaut, et semaine sans cheat meal : les retouches seules ne tiennent pas lipides et glucides ensemble (spécifications)
+    const base = plannerCtx(w, profile);
+    for (const ctx of [base, { ...base, week: effectiveWeek(base.week, base.week.map((d) => ({ active: d.active, cheat: false }))) }]) for (const seed of SEEDS) {
       const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed }));
       const warn = view.warnings.filter((x) => x.code === 'macro-week');
       assert.equal(warn.length, view.week.macros.short.length, `${name}, graine ${seed} : un avertissement par macro en manque`);
@@ -84,11 +86,11 @@ test('seconde passe : rejouée sur une semaine déjà équilibrée, elle ne dég
     const ctx = tuneCtx(plannerCtx(w, profile), true);
     for (const seed of SEEDS.slice(0, 8)) {
       const plan = P.generateWeek(ctx, { seed });
-      const budgets = P.planBudgets(ctx, plan);
-      const before = lack(weekMacros(ctx, readDays(ctx, plan, budgets)));
+      const balance = P.planBalance(ctx, plan);
+      const before = lack(weekMacros(ctx, readDays(ctx, plan, balance)));
       const again = JSON.parse(JSON.stringify(plan));
-      balanceWeekMacros(ctx, again, budgets);
-      assert.ok(notWorse(lack(weekMacros(ctx, readDays(ctx, again, budgets))), before), `${name}, graine ${seed} : bilan dégradé par la seconde passe`);
+      balanceWeekMacros(ctx, again, balance);
+      assert.ok(notWorse(lack(weekMacros(ctx, readDays(ctx, again, balance))), before), `${name}, graine ${seed} : bilan dégradé par la seconde passe`);
       assert.deepEqual(again.days.map((d) => d.meals), plan.days.map((d) => d.meals), 'les repas ne changent pas');
     }
   }
@@ -103,7 +105,7 @@ test('seconde passe : elle ne retouche ni le cheat meal ni le repas d\'effort, e
     for (const d of plan.days) {
       const tweaks = d.tweaks ?? [];
       assert.ok(tweaks.length <= maxTweaks, `${seed}, ${d.label} : ${tweaks.length} lignes`);
-      if (P.isFixedType(w.config, d.dayType)) assert.deepEqual(tweaks, [], 'jour fixe inchangé');
+      if (d.cheat) assert.deepEqual(tweaks, [], 'jour de cheat meal inchangé');
       for (const [, id] of tweaks) assert.ok(!excludeCategories.includes(ctx.mealIdx.get(id).category), `${seed} : repas exclu retouché`);
     }
   }

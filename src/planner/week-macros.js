@@ -1,5 +1,5 @@
 // src/planner/week-macros.js — bilan hebdomadaire des macros (apports de la semaine contre la somme des cibles) et seconde passe de retouches.
-// Entrées : `ctx` (config, cibles), les jours lus (`readDays`), un planning et les budgets de ses jours.
+// Entrées : `ctx` (config, profil), les jours lus (`readDays`), un planning et le budget de ses jours (`planBalance`).
 // Sorties : weekMacros (public, lu par viewPlan et audit.js) ; balanceWeekMacros (interne au dossier, appelée par generateWeek).
 
 import { readDays } from './read.js';
@@ -19,10 +19,10 @@ const EPS = 1e-6;
 /**
  * Bilan de la semaine : pour chaque macro `{ intake, target, ratio, min, missing, ok }` (g ; lipides : `ratio` = part des kcal) et `short`, la liste
  * des macros sous leur seuil (vide : rien à signaler). Cibles : protéines au minimum du jour ; glucides et fibres calculés sur le budget du jour
- * (cheat meal compris : un jour fixe garde ses kcal). null sans profil complet (pas de cibles).
+ * (cheat meal compris : un jour de cheat meal a sa demande pour budget). null sans profil complet (pas de cibles).
  */
 export function weekMacros(ctx, days) {
-  if (!ctx.targets || !days.length || days.some((d) => !d.target)) return null;
+  if (!ctx.profile || !days.length || days.some((d) => !d.target)) return null;
   const { kcalPerGram: g, fiberPer1000kcal } = ctx.config.calc;
   const s = { protein: 0, proteinMin: 0, carbs: 0, carbsTarget: 0, fiber: 0, fiberTarget: 0, fat: 0, kcal: 0 };
   for (const d of days) {
@@ -56,12 +56,13 @@ const better = (a, b) => { for (let i = 0; i < a.length; i += 1) if (Math.abs(a[
  * (`tune.excludeCategories`, blocs sans lignes). Un manque restant n'est pas caché : `viewPlan` l'expose (`week.macros`).
  * Modifie `plan` en place (appelée sur le planning en cours de génération).
  */
-export function balanceWeekMacros(ctx, plan, budgets) {
-  if (!tuneOpts(ctx.config) || !budgets || !ctx.targets) return;
-  const read = () => weekMacros(ctx, readDays(ctx, plan, budgets));
+export function balanceWeekMacros(ctx, plan, balance) {
+  if (!tuneOpts(ctx.config) || !balance || !ctx.profile) return;
+  const budgets = balance.days.map((d) => d.budget);
+  const read = () => weekMacros(ctx, readDays(ctx, plan, balance));
   let now = read();
   if (!now) return;
-  const open = plan.days.map((d, i) => i).filter((i) => !ctx.config.planner.fixedDayTypes.includes(plan.days[i].dayType)).sort((a, b) => budgets[b] - budgets[a] || a - b);
+  const open = plan.days.map((d, i) => i).filter((i) => plan.days[i].cheat !== true).sort((a, b) => budgets[b] - budgets[a] || a - b);
   const total = open.reduce((n, i) => n + budgets[i], 0);
   for (const macro of MACRO_ORDER) {
     for (let round = 0; round < ROUNDS && !now[macro].ok; round += 1) {

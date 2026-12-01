@@ -98,7 +98,7 @@ test('index de dossier : data/foods/ et data/meals/ ont un README.md d\'au plus 
 const fake = (files) => async (f) => { if (!(f in files)) throw new Error('HTTP 404'); return structuredClone(files[f]); };
 const small = {
   'manifest.json': { schemaVersion: 1, config: 'c.json', days: 'd.json', internal: 'i.json', foods: [{ file: 'foods/a.json', type: 'A' }, { file: 'foods/b.json', type: 'B' }], meals: [{ file: 'meals/x-1.json', category: 'X' }, { file: 'meals/x-2.json', category: 'X' }] },
-  'c.json': { cfg: 1 }, 'd.json': { days: [], week: [] }, 'i.json': { ingredients: [] },
+  'c.json': { cfg: 1 }, 'd.json': { week: [] }, 'i.json': { ingredients: [] },
   'foods/a.json': { schemaVersion: 1, foods: [{ id: 'a1' }, { id: 'a2' }] }, 'foods/b.json': { schemaVersion: 1, foods: [{ id: 'b1' }] },
   'meals/x-1.json': { schemaVersion: 1, meals: [{ id: 'm1' }, { id: 'm2' }] }, 'meals/x-2.json': { schemaVersion: 1, meals: [{ id: 'm3' }] },
 };
@@ -140,5 +140,5 @@ test('chargeur : sur les données du projet, la forme est celle d\'avant le déc
   assert.equal(d.foods.schemaVersion, 1);
   assert.equal(d.meals.schemaVersion, 1);
   assert.ok(d.foods.foods.length > 0 && d.meals.meals.length > 0);
-  assert.ok(Array.isArray(d.internal.ingredients) && Array.isArray(d.days.days) && Array.isArray(d.days.week));
+  assert.ok(Array.isArray(d.internal.ingredients) && Array.isArray(d.days.week) && d.days.days === undefined);
 });

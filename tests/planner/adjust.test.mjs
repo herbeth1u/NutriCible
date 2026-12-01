@@ -11,7 +11,7 @@ const r2 = (n) => Math.round(n * 100) / 100;
 const withAdjust = (plan, week, days = {}) => ({ ...plan, adjust: week, days: plan.days.map((d, i) => ({ ...d, adjust: days[i] ?? d.adjust })) });
 const allDays = (plan, v) => Object.fromEntries(plan.days.map((_, i) => [i, v]));
 
-test('curseurs : factor = r2(base × semaine × jour) borné à [0,5 ; 2], jour fixe inchangé, d.factor invariant par clampFactor, écart toujours par rapport au budget', async () => {
+test('curseurs : factor = r2(base × semaine × jour) borné à [0,5 ; 2], jour sans repas ajusté inchangé, d.factor invariant par clampFactor, écart toujours par rapport au budget', async () => {
   const w = await world();
   const ctx = plannerCtx(w, FICTIVE);
   for (const seed of SEEDS.slice(0, 10)) {
@@ -25,7 +25,7 @@ test('curseurs : factor = r2(base × semaine × jour) borné à [0,5 ; 2], jour 
         const r = ref.days[d.index];
         assert.equal(clampFactor(d.factor), d.factor, `${where} : ${d.label} invariant par clampFactor`);
         assert.ok(d.factor >= 0.5 && d.factor <= 2, where);
-        if (d.fixed) {
+        if (!d.scalable) {
           assert.equal(d.factor, 1, where);
           assert.equal(d.mult, 1, where);
           near(assert, d.adjusted.kcal, r.adjusted.kcal, 1e-9);
@@ -51,28 +51,28 @@ test('curseurs : sans profil, le facteur ne vient que des ajustements ; sans bud
   for (const d of view.days) {
     assert.equal(d.base, 1);
     assert.equal(d.delta, null);
-    assert.equal(d.factor, d.fixed ? 1 : r2(0.9 * 1.1));
+    assert.equal(d.factor, !d.scalable ? 1 : r2(0.9 * 1.1));
   }
   assert.equal(P.realignedDayAdjust(ctx, withAdjust(plan, 0.9, { 0: 1.3 }), 0), 1.3, 'sans budget : l\'ajustement actuel est rendu');
 });
 
-test('curseur de la semaine : le solde de la semaine est proportionnel au curseur, le jour du cheat meal est exclu', async () => {
+test('curseur de la semaine : le solde de la semaine est proportionnel au curseur, le bloc du jour du cheat meal est exclu', async () => {
   const w = await world();
   const ctx = plannerCtx(w, FICTIVE);
   let checked = 0;
   for (const seed of SEEDS.slice(0, 12)) {
     const plan = P.generateWeek(ctx, { seed });
     const ref = P.viewPlan(ctx, plan);
-    const open = ref.days.filter((d) => !d.fixed);
-    const fixedKcal = ref.days.filter((d) => d.fixed).reduce((s, d) => s + d.adjusted.kcal, 0);
+    const open = ref.days.filter((d) => d.scalable);
+    const fixedKcal = ref.days.filter((d) => !d.scalable).reduce((s, d) => s + d.adjusted.kcal, 0);
     const openKcal = open.reduce((s, d) => s + d.adjusted.kcal, 0);
     for (const wk of [0.8, 0.9, 1.1, 1.2]) {
       const view = P.viewPlan(ctx, withAdjust(plan, wk));
-      if (view.days.some((d) => !d.fixed && (d.factor === 0.5 || d.factor === 2))) continue; // facteur borné : plus proportionnel
+      if (view.days.some((d) => d.scalable && (d.factor === 0.5 || d.factor === 2))) continue; // facteur borné : plus proportionnel
       const tol = 0.005 * open.reduce((s, d) => s + d.totals.kcal, 0) + 1; // facteur arrondi au centième
       near(assert, view.week.total.kcal, fixedKcal + wk * openKcal, tol);
       near(assert, view.week.balance, ref.week.balance + (wk - 1) * openKcal, tol);
-      for (const d of view.days.filter((x) => x.fixed)) near(assert, d.adjusted.kcal, ref.days[d.index].adjusted.kcal, 1e-9);
+      for (const d of view.days.filter((x) => !x.scalable)) near(assert, d.adjusted.kcal, ref.days[d.index].adjusted.kcal, 1e-9);
       checked += 1;
     }
   }
@@ -86,8 +86,8 @@ test('curseurs : kcal-gap se compare au budget et n\'est pas émis quand l\'éca
   for (const seed of SEEDS.slice(0, 12)) {
     const plan = P.generateWeek(ctx, { seed });
     const view = P.viewPlan(ctx, withAdjust(plan, 1.2));
-    if (view.days.some((d) => !d.fixed && (d.factor === 0.5 || d.factor === 2))) continue;
-    for (const d of view.days.filter((x) => !x.fixed)) {
+    if (view.days.some((d) => d.scalable && (d.factor === 0.5 || d.factor === 2))) continue;
+    for (const d of view.days.filter((x) => x.scalable)) {
       assert.ok(Math.abs(d.delta) > w.config.planner.gapWarning * d.budget, `${d.label} : l'écart au budget dépasse le seuil`);
     }
     assert.ok(!codes(view).includes('kcal-gap'), `graine ${seed}`);
@@ -101,8 +101,8 @@ test('curseurs : un ajustement hors d\'atteinte (facteur borné) reste signalé 
   const ctx = plannerCtx(w, FICTIVE);
   const plan = P.generateWeek(ctx, { seed: 2 });
   const view = P.viewPlan(ctx, withAdjust(plan, 1.25, allDays(plan, 2)));
-  for (const d of view.days.filter((x) => !x.fixed)) assert.ok(d.factor <= 2);
-  assert.ok(view.days.some((d) => !d.fixed && d.factor === 2));
+  for (const d of view.days.filter((x) => x.scalable)) assert.ok(d.factor <= 2);
+  assert.ok(view.days.some((d) => d.scalable && d.factor === 2));
   assert.ok(codes(view).includes('kcal-gap'));
 });
 
@@ -130,10 +130,10 @@ test('« Réaligner sur la cible » : après un retrait, l\'ajustement du jour r
   assert.ok(checked > 30, `${checked} cas vérifiés`);
   // jour fixe : rien à réaligner
   const plan = P.generateWeek(ctx, { seed: 1 });
-  assert.equal(P.realignedDayAdjust(ctx, plan, plan.days.findIndex((d) => d.dayType === 'cheat')), 1);
+  assert.equal(P.realignedDayAdjust(ctx, plan, plan.days.findIndex((d) => d.cheat)), 1);
 });
 
-test('conservation des ajustements (P5) : « Regénérer ce jour », changement de type, nouvelle génération, « Semaine type »', async () => {
+test('conservation des ajustements (P5) : « Regénérer ce jour », changement de calories actives ou de cheat meal, nouvelle génération, « Semaine type »', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
   const base = P.generateWeek(ctx, { seed: 31 });
@@ -146,24 +146,36 @@ test('conservation des ajustements (P5) : « Regénérer ce jour », changement 
   assert.deepEqual(reg.days[0].removed, []);
   assert.deepEqual(reg.days.filter((_, j) => j !== 0), mine.days.filter((_, j) => j !== 0));
   assert.equal(reg.days[3].removed.length, 1);
-  // changement de type : ajustement du jour remis à ×1 et retraits vidés ; celui de la semaine et des autres jours reste
-  const other = w.config.dayTypes.find((t) => t.id !== mine.days[3].dayType && !P.isFixedType(w.config, t.id)).id;
-  const typ = P.setDayType(ctx, mine, 3, other, { seed: 5 });
-  assert.equal(typ.days[3].dayType, other);
+  // calories actives : un petit changement garde les repas, l'ajustement et les retraits du jour ; un tirage complet (ici : facteur permis réduit à ×1)
+  // remet l'ajustement du jour à ×1 et vide ses retraits. Celui de la semaine et des autres jours reste dans les deux cas.
+  const small = P.setDayActive(ctx, mine, 3, mine.days[3].active + 10, { seed: 5 });
+  assert.equal(small.days[3].adjust, 1.4);
+  assert.equal(small.days[3].removed.length, 1);
+  assert.deepEqual(small.days[3].meals, mine.days[3].meals);
+  assert.equal(small.adjust, 0.9);
+  const strict = { ...ctx, config: { ...ctx.config, planner: { ...ctx.config.planner, keep: { factorMin: 1, factorMax: 1 } } } };
+  const other = mine.days[3].active === 1125 ? 375 : 1125;
+  const typ = P.setDayActive(strict, mine, 3, other, { seed: 5 });
+  assert.equal(typ.days[3].active, other);
   assert.equal(typ.days[3].adjust, 1);
   assert.deepEqual(typ.days[3].removed, []);
   assert.equal(typ.adjust, 0.9);
   assert.equal(typ.days[0].adjust, 1.2);
   assert.equal(typ.days[0].removed.length, 1);
-  assert.equal(P.setDayType(ctx, mine, 3, mine.days[3].dayType), mine, 'même type : rien ne change (ajustement et retraits gardés)');
-  // nouvelle génération : ajustement de la semaine et des jours dont le type n'a pas changé gardés, aucun repas retiré repris
-  const types = mine.days.map((d) => d.dayType);
-  const carried = P.carryAdjust(P.generateWeek(ctx, { seed: 99, dayTypes: types }), mine);
+  assert.equal(P.setDayActive(ctx, mine, 3, mine.days[3].active), mine, 'mêmes calories actives : rien ne change (ajustement et retraits gardés)');
+  const cheat = P.setDayCheat(ctx, mine, 1, true, { seed: 5 });
+  assert.equal(cheat.days[1].cheat, true);
+  assert.equal(cheat.days[1].adjust, 1);
+  assert.equal(cheat.days[0].adjust, 1.2);
+  assert.equal(P.setDayCheat(ctx, mine, 3, false), mine, 'déjà sans cheat meal : rien ne change');
+  // nouvelle génération : ajustement de la semaine et des jours dont les calories actives et le cheat meal n'ont pas changé gardés, aucun repas retiré repris
+  const days = mine.days.map((d) => ({ active: d.active, cheat: d.cheat }));
+  const carried = P.carryAdjust(P.generateWeek(ctx, { seed: 99, days }), mine);
   assert.equal(carried.adjust, 0.9);
   assert.deepEqual(carried.days.map((d) => d.adjust), mine.days.map((d) => d.adjust));
   assert.ok(carried.days.every((d) => d.removed.length === 0));
-  const changed = P.carryAdjust(P.generateWeek(ctx, { seed: 99, dayTypes: types.map((t, j) => (j === 1 ? other === t ? 'repos' : other : t)) }), mine);
-  assert.equal(changed.days[1].adjust, 1, 'type changé : ajustement du jour à ×1');
+  const changed = P.carryAdjust(P.generateWeek(ctx, { seed: 99, days: days.map((d, j) => (j === 1 ? { ...d, active: d.active + 100 } : d)) }), mine);
+  assert.equal(changed.days[1].adjust, 1, 'calories actives changées : ajustement du jour à ×1');
   assert.equal(changed.days[0].adjust, 1.2);
   assert.equal(changed.adjust, 0.9);
   // « Semaine type » (reset) : la génération repart de ×1 partout et sans repas retiré
@@ -177,7 +189,7 @@ test('conservation des ajustements (P5) : « Regénérer ce jour », changement 
 test('curseurs : le planning se relit identique après sanitizePlan quelles que soient les valeurs enregistrées', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
-  const opts = { dayTypeIds: w.config.dayTypes.map((t) => t.id), adjust: w.config.planner.adjust };
+  const opts = { adjust: w.config.planner.adjust };
   const plan = withAdjust(P.generateWeek(ctx, { seed: 10 }), 1.07, { 1: 0.55, 4: 1.99 });
   const again = P.sanitizePlan(JSON.parse(JSON.stringify(plan)), opts);
   assert.deepEqual(again, plan);

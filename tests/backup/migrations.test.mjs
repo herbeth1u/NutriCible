@@ -86,7 +86,7 @@ test('format 5 : migration 4 → 5 des repas perso, des valeurs modifiées et de
       foods: [], deletedFoods: [], replacements: {},
       foodEdits: { 'riz-complet': { per100: { kcal: 130, protein: 3, carbs: 27, fat: 1, fiber: 2 } }, 'filet-poulet': { per100: { kcal: 110, protein: 22, carbs: 0, fat: 2, fiber: 0 } }, 'oignon': { note: 'x' } },
       day: day([{ meal: 'perso-m1', base: 1, tweaks: [[0, 'pates-completes', 288], [2, 'filet-poulet', 90]] }]),
-      plan: plan({ days: [{ label: 'Lundi', dayType: 'courte', seed: 7, adjust: 1, meals: [['Dîner', 'perso-m1']], removed: [], tweaks: [['Dîner', 'perso-m1', 1, 'courgette', 85], ['Dîner', 'perso-m1', 2, 'filet-poulet', 100]] }] }),
+      plan: plan({ days: [{ label: 'Lundi', active: 375, cheat: false, seed: 7, adjust: 1, meals: [['Dîner', 'perso-m1']], removed: [], tweaks: [['Dîner', 'perso-m1', 1, 'courgette', 85], ['Dîner', 'perso-m1', 2, 'filet-poulet', 100]] }] }),
     },
   };
   const r = parseBackup(JSON.stringify(v4));

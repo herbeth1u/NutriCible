@@ -1,4 +1,4 @@
-/* src/styles/day-targets.css — « Ma journée », journées types, onglet Cibles (barres, semaine type), curseur global de portions, impression. */
+/* src/styles/day-targets.css — « Ma journée », onglet Cibles (barres, semaine type), curseur global de portions, impression. */
 /* --- journées, cibles, « Ma journée » */
 .day { border-left-color: var(--accent); margin-bottom: .8rem; }
 .daytable th, .daytable td { padding: .25rem .4rem; } .daytable tfoot th, .daytable tfoot td { border-top: 2px solid var(--border); }

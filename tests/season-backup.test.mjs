@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP, MIGRATIONS, emptyUser, parseBackup, sanitizeUser, serialize } from '../src/backup.js';
+import { APP, FORMAT, MIGRATIONS, emptyUser, parseBackup, sanitizeUser, serialize } from '../src/backup.js';
 
 const food = (id, name, kcal = 100) => ({ id, name, type: 'Autres', state: 'tel quel', unit: 'g', per100: { kcal, protein: 5, carbs: 10, fat: 2, fiber: 1 }, estimated: false });
 const user = (o = {}) => ({ ...emptyUser(), ...o });
@@ -38,6 +38,6 @@ test('format 6 : un months invalide est ignoré sans rejeter l\'aliment ni la re
   assert.equal('melon' in r.foodEdits, false, 'une retouche sans clé valide disparaît');
 });
 
-test('format 7 : un fichier de format 8 est refusé', () => {
-  assert.match(parseBackup(JSON.stringify({ app: APP, format: 8, data: {} })).error, /version plus récente/);
+test('format 9 : un fichier de format supérieur au format courant est refusé', () => {
+  assert.match(parseBackup(JSON.stringify({ app: APP, format: FORMAT + 1, data: {} })).error, /version plus récente/);
 });

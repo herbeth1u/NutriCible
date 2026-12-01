@@ -20,12 +20,12 @@ export function restoreBackup(incoming, strategy) {
   const { user, report } = mergeBackup(snapshot(), plain(incoming), strategy, reserved); // plain : `incoming` vient d'un état réactif, que structuredClone ne copie pas
   const { day, plan, ...rest } = user;
   Object.assign(state.user, rest);
-  state.user.week = normalizeUserWeek(state.base.week, state.user.week, state.base.days.map((d) => d.id));
-  const dayTypeIds = (state.base.config?.dayTypes ?? []).map((t) => t.id);
+  const activeMax = state.base.config?.activity?.max;
+  state.user.week = normalizeUserWeek(state.base.week, state.user.week, { activeMax });
   // null = la sauvegarde n'en contient pas (format 1, ou pas de planning) : on garde l'actuel. Objet day.js : mêmes références (Ma journée le lit).
   const maxTweaks = state.base.config?.planner?.tune?.maxTweaks;
-  if (day) Object.assign(state.day, sanitizeDay(day, dayTypeIds, { maxTweaks }));
-  const restored = plan ? sanitizePlan(plan, { dayTypeIds, adjust: state.base.config?.planner?.adjust, maxTweaks }) : null;
+  if (day) Object.assign(state.day, sanitizeDay(day, { maxTweaks, activeMax }));
+  const restored = plan ? sanitizePlan(plan, { adjust: state.base.config?.planner?.adjust, maxTweaks, activeMax }) : null;
   if (restored) { state.plan = restored; state.planUndo = null; }
   return report;
 }

@@ -121,7 +121,7 @@ test('planMonthNote : vide sans planning ou au même mois ; sinon explique l\'é
   S.state.plan = null;
   S.setMonth(8);
   assert.equal(S.planMonthNote.value, '', 'aucun planning');
-  const plan = (month) => ({ v: 1, seed: 1, month, adjust: 1, days: [{ label: 'Lundi', dayType: 'repos', seed: 1, adjust: 1, meals: [], removed: [] }] });
+  const plan = (month) => ({ v: 2, seed: 1, month, adjust: 1, days: [{ label: 'Lundi', active: 0, cheat: false, seed: 1, adjust: 1, meals: [], removed: [] }] });
   S.state.plan = plan(8);
   assert.equal(S.planMonthNote.value, '', 'même mois');
   S.state.plan = plan(7);

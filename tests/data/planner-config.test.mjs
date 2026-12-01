@@ -26,10 +26,11 @@ test('config.planner : validée par validate-data (références, listes, nombres
   assert.match(bad((p) => { p.score.proteinLong = -1; }), /score\.proteinLong/);
   assert.match(bad((p) => { p.rules.salmonFoods = ['truite']; }), /aliment « truite » inconnu/);
   assert.match(bad((p) => { p.rules.offalTag = 'Frites'; }), /tag « Frites » inconnu/);
-  assert.match(bad((p) => { p.fixedDayTypes = ['x']; }), /type de journée « x » inconnu/);
   assert.match(bad((p) => { p.attempts = 0; }), /attempts/);
-  assert.match(bad((p) => { p.floor = 1.5; }), /floor/);
   assert.match(bad((p) => { delete p.adjust; }), /adjust : bloc/);
+  assert.match(bad((p) => { delete p.keep; }), /keep : bloc/);
+  assert.match(bad((p) => { p.keep.factorMin = 1.2; }), /keep : factorMin/);
+  assert.match(bad((p) => { p.keep.factorMax = 0.9; }), /keep : factorMin/);
   assert.match(bad((p) => { p.adjust.week.min = 1.5; }), /adjust\.week/);
   assert.match(bad((p) => { p.adjust.day.max = 0.9; }), /adjust\.day/);
   assert.match(bad((p) => { p.adjust.step = 0; }), /adjust\.step/);

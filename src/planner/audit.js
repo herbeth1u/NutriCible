@@ -34,8 +34,8 @@ export function auditPlan(ctx, days, week = null) {
   for (const d of days) {
     const where = d.label;
     const have = new Set([...d.items, ...d.removedItems].map((it) => it.slot)); // un créneau retiré volontairement n'est pas « vide »
-    const optional = optionalSlots(ctx, d.dayType); // un créneau optionnel absent n'est pas un créneau vide
-    for (const slot of slotsFor(ctx, d.dayType)) if (!have.has(slot) && !optional.includes(slot)) warn(where, 'empty-slot', `Aucun repas disponible pour le créneau « ${slot} ».`);
+    const optional = optionalSlots(ctx, d); // un créneau optionnel absent n'est pas un créneau vide
+    for (const slot of slotsFor(ctx, d)) if (!have.has(slot) && !optional.includes(slot)) warn(where, 'empty-slot', `Aucun repas disponible pour le créneau « ${slot} ».`);
     for (const it of d.items) {
       if (!it.meal) { warn(where, 'missing-meal', `Un repas du planning n'existe plus (« ${it.id} ») : regénère ce jour.`); continue; }
       if (it.meal.incomplete) warn(where, 'incomplete', `« ${it.meal.name} » est incomplet (aliment supprimé) : regénère ce jour.`);
@@ -43,31 +43,35 @@ export function auditPlan(ctx, days, week = null) {
       if (isSalmon(it.meal, config)) salmon += 1;
       if (isOffal(it.meal, config)) offal += 1;
       if (it.meal.category !== it.slot) warn(where, 'category', `« ${it.meal.name} » est un repas « ${it.meal.category} » placé sur le créneau « ${it.slot} ».`);
-      if (hasMilkCocoa(it.meal, config) && !milkCocoaAllowed(ctx, d.dayType)) warn(where, 'milk-cocoa', `« ${it.meal.name} » : lait et cacao sucré sont réservés aux jours de ${fmtKcal(p.rules.milkCocoa.fromActive)} kcal actives ou plus.`);
+      if (hasMilkCocoa(it.meal, config) && !milkCocoaAllowed(ctx, d)) warn(where, 'milk-cocoa', `« ${it.meal.name} » : lait et cacao sucré sont réservés aux jours de ${fmtKcal(p.rules.milkCocoa.fromActive)} kcal actives ou plus.`);
       if (!mealInSeason(it.meal, month)) warn(where, 'season', `« ${it.meal.name} » n'est pas de saison en ${MONTH_NAMES[month - 1]} (de saison : ${monthsRunsLabel(it.meal.seasonMonths)}).`);
     }
     // L'écart se compare à la cible de maintien ; pas d'avertissement quand l'écart est voulu (repas retiré, curseur ≠ ×1),
     // sauf si le facteur est bloqué à une borne de portion : l'écart est alors subi.
     const voluntary = d.removedItems.length > 0 || (d.mult !== 1 && d.factor > FACTOR_MIN && d.factor < FACTOR_MAX);
-    if (!d.fixed && d.budget !== null && !voluntary && Math.abs(d.delta) > p.gapWarning * d.budget) {
+    if (d.budget !== null && !voluntary && Math.abs(d.delta) > p.gapWarning * d.budget) {
       warn(where, 'kcal-gap', `Budget de ${fmtKcal(d.budget)} kcal hors de portée avec ces repas (portions limitées à ×${fmtNum(d.factor, 2)}) : écart de ${fmtKcal(d.delta)} kcal.`);
     }
+    // Bonus de la veille d'une grosse sortie : information (il déplace des kcal entre deux jours, le total de la semaine ne change pas).
+    if (d.bonus > 0) warn(where, 'bonus', `+${fmtKcal(d.bonus)} kcal de bonus : la veille d'une grosse sortie (repris le jour de la sortie).`, 'info');
+    if (d.take > 0) warn(where, 'bonus-take', `−${fmtKcal(d.take)} kcal repris sur ce jour pour le bonus de la veille.`, 'info');
   }
   // Variété : une répétition est normale (achats et cuisson par lots) tant qu'elle reste sous le plafond et le budget de la semaine.
   for (const [id, labels] of seen) {
     if (labels.length > p.variety.maxPerMeal) warn(null, 'repeat-cap', `« ${mealIndex(ctx).get(id)?.name ?? id} » revient ${labels.length} fois dans la semaine (${labels.join(', ')}) : plus que les ${p.variety.maxPerMeal} fois prévues.`, 'info');
   }
-  const regular = days.filter((d) => !d.fixed).flatMap((d) => d.items.filter((it) => it.meal).map((it) => it.id));
+  const regular = days.flatMap((d) => d.items.filter((it) => it.meal && !(d.cheat && it.meal.cheat)).map((it) => it.id)); // les blocs cheat meal ne comptent pas dans la variété
   const distinct = new Set(regular).size;
   // Budget de la semaine lue : au moins celui des créneaux obligatoires (un repas retiré ne déclenche rien), et celui de tous les
   // créneaux occupés (repas présents et retirés) : un planning dont les créneaux optionnels sont présents a plus de repas, donc plus de répétitions permises.
-  const occupied = days.filter((d) => !d.fixed).reduce((n, d) => n + d.items.length + d.removedItems.length, 0);
-  const allowed = repeatsAllowed(config, Math.max(mandatorySlotCount(ctx, days.map((d) => d.dayType.id)), occupied));
+  const occupied = days.reduce((n, d) => n + [...d.items, ...d.removedItems].filter((it) => !(d.cheat && it.meal?.cheat)).length, 0);
+  const allowed = repeatsAllowed(config, Math.max(mandatorySlotCount(ctx, days), occupied));
   if (regular.length && regular.length - distinct > allowed) {
     warn(null, 'variety', `Seulement ${fmtNum(Math.floor((distinct / regular.length) * 100))} % de repas distincts cette semaine (minimum ${fmtNum(Math.round(p.variety.minDistinctShare * 100))} %) : trop de repas reviennent.`);
   }
-  if (week && week.budgetTotal !== null && week.budgetTotal > week.expenditure + 1) {
-    warn(null, 'floor', `Le cheat meal est trop copieux pour tenir le maintien : le budget des autres jours est limité à ${fmtNum(p.floor * 100)} % de leur dépense, la semaine reste en surplus d'environ ${fmtKcal(week.budgetTotal - week.expenditure)} kcal.`);
+  // Surplus du cheat meal que les coupes des autres jours ne remboursent pas : jamais caché.
+  if (week && week.unrepaid > 0) {
+    warn(null, 'unrepaid', `Surplus de ${fmtKcal(week.unrepaid)} kcal non remboursé cette semaine : les autres jours ne peuvent pas être réduits davantage (plafond de ${fmtNum(config.balance.cutCap * 100)} % de la dépense de repos par jour).`);
   }
   // Bilan des macros de la semaine : un manque restant après la seconde passe est toujours affiché.
   for (const k of week?.macros?.short ?? []) warn(null, 'macro-week', macroWeekText(k, week.macros[k]));
@@ -75,7 +79,7 @@ export function auditPlan(ctx, days, week = null) {
   if (legumes < p.rules.minLegumeMeals) {
     warn(null, 'legume', legumes ? `Seulement ${legumes} repas avec légumineuses cette semaine (minimum ${p.rules.minLegumeMeals}).` : `Aucun repas avec légumineuses cette semaine (minimum ${p.rules.minLegumeMeals}).`);
   }
-  if (!salmon) warn(null, 'salmon', 'Aucun repas au saumon cette semaine : aucun n\'est possible avec ces types de journée.');
+  if (!salmon) warn(null, 'salmon', 'Aucun repas au saumon cette semaine : aucun n\'est possible avec ces journées.');
   if (offal > p.rules.maxOffalPerWeek) warn(null, 'offal', `${offal} repas d'abats cette semaine (maximum ${p.rules.maxOffalPerWeek}).`);
   return out;
 }

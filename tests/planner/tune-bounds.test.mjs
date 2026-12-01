@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
 import { tweakLevel, tweakLimits } from '../../src/tweaks.js';
-import { FICTIVE, FICTIVE_F, plannerCtx, tuneCtx, world } from '../helpers.mjs';
+import { DAYS, FICTIVE, FICTIVE_F, plannerCtx, tuneCtx, world } from '../helpers.mjs';
 
 const PROFILES = {
   homme: FICTIVE,
@@ -30,7 +30,7 @@ test('tirage intact : mêmes repas et mêmes repas retirés avec et sans retouch
     for (const seed of SEEDS) {
       const a = P.generateWeek(on, { seed });
       const b = P.generateWeek(off, { seed });
-      assert.deepEqual(a.days.map((d) => [d.meals, d.removed, d.seed, d.adjust, d.dayType]), b.days.map((d) => [d.meals, d.removed, d.seed, d.adjust, d.dayType]), `${name}, graine ${seed}`);
+      assert.deepEqual(a.days.map((d) => [d.meals, d.removed, d.seed, d.adjust, d.active, d.cheat]), b.days.map((d) => [d.meals, d.removed, d.seed, d.adjust, d.active, d.cheat]), `${name}, graine ${seed}`);
       assert.deepEqual(stripTweaks(a), b, `${name}, graine ${seed} : seule la clé tweaks diffère`);
     }
   }
@@ -104,7 +104,7 @@ test('bornes : au plus 5 lignes par jour, rapports dans bounds et dans la plage 
   assert.ok(seen > 500, `${seen} retouches vérifiées`);
 });
 
-test('bornes : aucune retouche sur un jour fixe, sans profil, ni sur une catégorie exclue ; aucune ligne interne', async () => {
+test('bornes : aucune retouche sur un jour de cheat meal, sans profil, ni sur une catégorie exclue ; aucune ligne interne', async () => {
   const w = await world();
   const noProfile = tuneCtx(plannerCtx(w, null), true);
   for (const seed of SEEDS.slice(0, 10)) {
@@ -115,10 +115,10 @@ test('bornes : aucune retouche sur un jour fixe, sans profil, ni sur une catégo
   const ctx = tuneCtx(plannerCtx(w, FICTIVE), true);
   for (const seed of SEEDS.slice(0, 10)) {
     const plan = P.generateWeek(ctx, { seed });
-    plan.days.forEach((d) => { if (P.isFixedType(ctx.config, d.dayType)) assert.ok(!('tweaks' in d), 'jour fixe'); });
+    plan.days.forEach((d) => { if (d.cheat) assert.ok(!('tweaks' in d), 'jour de cheat meal'); });
   }
   // tuneDay lui-même : repas exclus, cheat, incomplet, ligne interne
-  const dt = ctx.config.dayTypes.find((x) => x.id === 'repos');
+  const dt = DAYS.repos;
   const budget = 2200;
   const excluded = w.meals.filter((m) => ctx.config.planner.tune.excludeCategories.includes(m.category) && !m.cheat && !m.incomplete).slice(0, 4);
   assert.ok(excluded.length);
@@ -128,11 +128,11 @@ test('bornes : aucune retouche sur un jour fixe, sans profil, ni sur une catégo
   const withInternal = w.meals.filter((m) => !m.cheat && m.lines.some((l) => l.kind === 'internal') && !ctx.config.planner.tune.excludeCategories.includes(m.category)).slice(0, 6);
   const out = P.tuneDay(ctx, dt, withInternal.map((meal) => ({ slot: meal.category, meal })), 3000);
   for (const [, id, line] of out) assert.equal(ctx.mealIdx.get(id).lines[line].kind, 'food');
-  // sorties immédiates : pas de budget, jour fixe, désactivée
+  // sorties immédiates : pas de budget, jour de cheat meal, désactivée
   const some = w.meals.filter((m) => !m.cheat && !m.incomplete && !ctx.config.planner.tune.excludeCategories.includes(m.category)).slice(0, 4).map((meal) => ({ slot: meal.category, meal }));
   assert.ok(P.tuneDay(ctx, dt, some, 1800).length > 0, 'cas témoin : un jour sous-dimensionné est retouché');
   assert.deepEqual(P.tuneDay(ctx, dt, some, null), []);
-  assert.deepEqual(P.tuneDay(ctx, ctx.config.dayTypes.find((x) => x.id === 'cheat'), some, 1800), []);
+  assert.deepEqual(P.tuneDay(ctx, DAYS.cheat, some, 1800), []);
   assert.deepEqual(P.tuneDay(tuneCtx(ctx, false), dt, some, 1800), []);
 });
 
@@ -140,7 +140,7 @@ test('déterminisme : deux générations donnent les mêmes retouches ; tuneDay 
   const w = await world();
   const ctx = tuneCtx(plannerCtx(w, FICTIVE_F), true);
   for (const seed of SEEDS.slice(0, 8)) assert.deepEqual(P.generateWeek(ctx, { seed }), P.generateWeek(ctx, { seed }));
-  const dt = ctx.config.dayTypes.find((x) => x.id === 'repos');
+  const dt = DAYS.repos;
   const meals = w.meals.filter((m) => !m.cheat && !m.incomplete && !ctx.config.planner.tune.excludeCategories.includes(m.category)).slice(0, 4);
   const items = meals.map((meal) => ({ slot: meal.category, meal }));
   const before = JSON.stringify(items);

@@ -15,7 +15,7 @@ function tweakedDay(ctx, seeds = SEEDS) {
   return null;
 }
 
-test('indépendance des jours : regenerateDay et setDayType laissent intacts meals et tweaks des autres jours', async () => {
+test('indépendance des jours : regenerateDay, setDayActive et setDayCheat laissent intacts meals et tweaks des autres jours', async () => {
   const w = await world();
   const ctx = tuneCtx(plannerCtx(w, FICTIVE), true);
   for (const seed of SEEDS.slice(0, 5)) {
@@ -25,8 +25,10 @@ test('indépendance des jours : regenerateDay et setDayType laissent intacts mea
       const regen = P.regenerateDay(ctx, plan, i, { seed: 99 + i });
       assert.equal(JSON.stringify(plan), snap, 'le planning d\'origine n\'est pas modifié');
       plan.days.forEach((d, j) => { if (j !== i) assert.deepEqual(regen.days[j], d, `jour ${j}`); });
-      const changed = P.setDayType(ctx, plan, i, plan.days[i].dayType === 'repos' ? 'courte' : 'repos', { seed: 7 });
+      const changed = P.setDayActive(ctx, plan, i, plan.days[i].active === 0 ? 375 : 0, { seed: 7 });
       plan.days.forEach((d, j) => { if (j !== i) assert.deepEqual(changed.days[j], d, `jour ${j}`); });
+      const cheat = P.setDayCheat(ctx, plan, i, !plan.days[i].cheat, { seed: 7 });
+      plan.days.forEach((d, j) => { if (j !== i) assert.deepEqual(cheat.days[j], d, `jour ${j} (cheat)`); });
     }
   }
 });

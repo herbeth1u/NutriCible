@@ -1,27 +1,26 @@
 // src/planner/variety.js — budget de répétitions de la semaine (part minimale de repas distincts).
-// Entrées : `ctx` (config, cibles) et le type de journée de chaque jour du planning.
+// Entrées : `ctx` (config) et les jours { active, cheat } du planning.
 // Sorties : varietyBudget (public) ; mandatorySlotCount, repeatsAllowed (internes au dossier).
 
-import { dayTypeOf, isFixedType, optionalSlots, slotsFor } from './rules.js';
+import { optionalSlots, slotsFor } from './rules.js';
 
 /**
- * Budget de répétitions de la semaine : `floor((1 − minDistinctShare) × créneaux obligatoires de la semaine hors jour fixe)`. Une
+ * Budget de répétitions de la semaine : `floor((1 − minDistinctShare) × créneaux obligatoires de la semaine hors jour de cheat meal)`. Une
  * répétition est un créneau dont le repas est déjà dans la semaine ; une fois le budget consommé, aucune nouvelle répétition n'est tirée.
  * Seuls les créneaux obligatoires comptent : un créneau optionnel peut être omis, et la part de repas distincts doit rester tenue même
  * quand tous le sont (sinon le plancher ne vaudrait que pour une semaine complète).
- * `dayTypeIds` : le type de journée de chaque jour du planning.
+ * `days` : les jours { active, cheat } du planning.
  */
-export function varietyBudget(ctx, dayTypeIds) {
-  return repeatsAllowed(ctx.config, mandatorySlotCount(ctx, dayTypeIds));
+export function varietyBudget(ctx, days) {
+  return repeatsAllowed(ctx.config, mandatorySlotCount(ctx, days));
 }
 
-/** Créneaux obligatoires des jours ordinaires d'une semaine (jours fixes et créneaux optionnels exclus). */
-export function mandatorySlotCount(ctx, dayTypeIds) {
-  return dayTypeIds.reduce((n, id) => {
-    const dt = dayTypeOf(ctx.config, id);
-    if (!dt || isFixedType(ctx.config, id)) return n;
-    const optional = optionalSlots(ctx, dt);
-    return n + slotsFor(ctx, dt).filter((s) => !optional.includes(s)).length;
+/** Créneaux obligatoires des jours ordinaires d'une semaine (jours de cheat meal et créneaux optionnels exclus). */
+export function mandatorySlotCount(ctx, days) {
+  return days.reduce((n, day) => {
+    if (day.cheat === true) return n;
+    const optional = optionalSlots(ctx, day);
+    return n + slotsFor(ctx, day).filter((s) => !optional.includes(s)).length;
   }, 0);
 }
 

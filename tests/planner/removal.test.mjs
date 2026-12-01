@@ -36,10 +36,10 @@ test('retrait : facteur et budgets inchangés, apports baissés du repas × fact
         // absent du jour, du bilan, de la liste de courses et de « Ma journée » (items chargés dans « Ma journée » = d.items)
         assert.ok(!a.items.some((it) => it.slot === slot && it.id === id), where);
         near(assert, after.week.total.kcal, before.week.total.kcal - kcal * b.factor, 1e-6);
-        assert.ok(shopMass(after) < shopMass(before) || a.fixed, `${where} : liste de courses`);
+        assert.ok(shopMass(after) < shopMass(before) || a.cheat, `${where} : liste de courses`);
         // aucun avertissement d'écart ni de créneau vide pour ce jour (le créneau retiré n'est pas « vide »)
         assert.deepEqual(after.warnings.filter((x) => x.day === a.label && ['kcal-gap', 'empty-slot'].includes(x.code)), [], where);
-        if (!a.fixed) {
+        if (!a.cheat) {
           const bare = P.viewPlan(ctx, { ...next, days: next.days.map((d, j) => (j === i ? { ...d, removed: [] } : d)) });
           assert.ok(bare.warnings.some((x) => x.day === a.label && x.code === 'empty-slot'), `${where} : sans « removed », le créneau serait vide`);
         }
@@ -66,7 +66,7 @@ test('retrait : plusieurs repas, dernier repas d\'un jour, rétablissement dans 
   assert.equal(view.days[3].adjusted.kcal, 0);
   assert.equal(view.days[3].factor, P.viewPlan(ctx, plan).days[3].factor, 'dernier repas retiré : facteur inchangé');
   assert.deepEqual(view.warnings.filter((x) => x.day === view.days[3].label && ['kcal-gap', 'empty-slot'].includes(x.code)), []);
-  // rétablis dans le désordre (le dernier retiré d'abord) : l'ordre des créneaux du type de journée est retrouvé
+  // rétablis dans le désordre (le dernier retiré d'abord) : l'ordre des créneaux du jour est retrouvé
   let back = cur;
   for (let k = 0; k < n; k += 1) back = P.restoreMealAt(ctx, back, 3, back.days[3].removed.length - 1);
   assert.deepEqual(back, plan);
@@ -83,7 +83,7 @@ test('retrait : le repas du cheat meal retiré ne déplace pas les budgets des a
   const w = await world();
   const ctx = plannerCtx(w);
   const plan = P.generateWeek(ctx, { seed: 14 });
-  const cheat = plan.days.findIndex((d) => d.dayType === 'cheat');
+  const cheat = plan.days.findIndex((d) => d.cheat);
   const before = P.viewPlan(ctx, plan);
   const after = P.viewPlan(ctx, P.removeMealAt(plan, cheat, 0));
   after.days.forEach((d, j) => near(assert, d.budget, before.days[j].budget, 1e-6));

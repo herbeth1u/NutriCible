@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { FICTIVE, FICTIVE_F, plannerCtx, world } from '../helpers.mjs';
+import { DAYS, FICTIVE, FICTIVE_F, plannerCtx, world } from '../helpers.mjs';
 
 const PROFILES = {
   homme: FICTIVE,
   femme: FICTIVE_F,
   léger: { ...FICTIVE_F, weightKg: 52, heightCm: 160 },
   lourd: { ...FICTIVE, weightKg: 95, heightCm: 190, age: 25 },
-  'dépense saisie': { sex: '', age: null, heightCm: null, weightKg: 70, weightMinKg: null, weightMaxKg: null, restingKcal: 1650, longActiveKcal: 2200 },
+  'dépense saisie': { sex: '', age: null, heightCm: null, weightKg: 70, weightMinKg: null, weightMaxKg: null, restingKcal: 1650, activeShortcuts: [null, null, null, null] },
   'sans profil': null,
 };
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
@@ -22,7 +22,7 @@ function assertVariety(plan, config, where) {
     for (const [, id] of d.meals) count.set(id, (count.get(id) ?? 0) + 1);
   }
   for (const [id, n] of count) assert.ok(n <= v.maxPerMeal, `${where} : ${id} ${n} fois`);
-  const regular = plan.days.filter((d) => !P.isFixedType(config, d.dayType)).flatMap((d) => d.meals.map(([, id]) => id));
+  const regular = plan.days.filter((d) => !d.cheat).flatMap((d) => d.meals.map(([, id]) => id));
   assert.ok(new Set(regular).size / regular.length >= v.minDistinctShare - 1e-9, `${where} : ${new Set(regular).size} repas distincts sur ${regular.length}`);
 }
 const codes = (view) => view.warnings.map((x) => x.code);
@@ -30,26 +30,25 @@ const codes = (view) => view.warnings.map((x) => x.code);
 const withVariety = (w, patch) => ({ ...w, config: { ...w.config, planner: { ...w.config.planner, variety: { ...w.config.planner.variety, ...patch } } } });
 const shoppingLines = (view) => view.shopping.groups.reduce((n, g) => n + g.items.length, 0);
 
-test('variété : budget de répétitions = floor((1 − part distincte minimale) × créneaux obligatoires de la semaine hors jour fixe)', async () => {
+test('variété : budget de répétitions = floor((1 − part distincte minimale) × créneaux obligatoires de la semaine hors jour de cheat meal)', async () => {
   const w = await world();
-  const types = (week) => week.map((x) => x.dayType);
-  const slots = (ctx, ids) => ids.reduce((n, id) => {
-    if (P.isFixedType(ctx.config, id)) return n;
-    const dt = P.dayTypeOf(ctx.config, id);
-    return n + P.slotsFor(ctx, dt).length - P.optionalSlots(ctx, dt).length; // les créneaux optionnels ne comptent pas
+  const slots = (ctx, days) => days.reduce((n, day) => {
+    if (day.cheat) return n;
+    return n + P.slotsFor(ctx, day).length - P.optionalSlots(ctx, day).length; // les créneaux optionnels ne comptent pas
   }, 0);
   const base = plannerCtx(w);
-  const ids = types(base.week);
-  const n = slots(base, ids);
-  assert.equal(P.varietyBudget(base, ids), Math.floor(0.3 * n + 1e-9));
-  assert.equal(P.varietyBudget(base, ['cheat']), 0, 'un jour fixe ne compte pas');
+  const days = base.week;
+  const n = slots(base, days);
+  assert.equal(P.varietyBudget(base, days), Math.floor(0.3 * n + 1e-9));
+  assert.equal(P.varietyBudget(base, [DAYS.cheat]), 0, 'un jour de cheat meal ne compte pas');
   assert.equal(P.varietyBudget(base, []), 0);
   // pas d'erreur d'arrondi : (1 − 0,8) × 10 créneaux = 2 répétitions
   const c8 = plannerCtx(withVariety(w, { minDistinctShare: 0.8 }));
-  assert.equal(P.varietyBudget(c8, ['dimanche', 'dimanche', 'dimanche']), Math.floor(0.2 * slots(c8, ['dimanche', 'dimanche', 'dimanche']) + 1e-9));
-  assert.equal(P.varietyBudget(plannerCtx(withVariety(w, { minDistinctShare: 1 })), ids), 0);
-  // un jour long (a ≥ longFrom) a le même nombre de créneaux obligatoires que la sortie longue : le budget ne dépend que des calories actives
-  assert.equal(slots(base, ['longue']), slots(base, ['moyenne']));
+  const three = [DAYS.repos, DAYS.repos, DAYS.repos];
+  assert.equal(P.varietyBudget(c8, three), Math.floor(0.2 * slots(c8, three) + 1e-9));
+  assert.equal(P.varietyBudget(plannerCtx(withVariety(w, { minDistinctShare: 1 })), days), 0);
+  // un jour long (a ≥ longFrom) a le même nombre de créneaux obligatoires à 1 125 et à 1 500 kcal actives : le budget ne dépend que des calories actives
+  assert.equal(slots(base, [DAYS.longue]), slots(base, [DAYS.moyenne]));
 });
 
 test('variété : plafond par repas, jamais deux fois le même jour, plancher de repas distincts, pour tous les profils fictifs', async () => {
@@ -61,8 +60,8 @@ test('variété : plafond par repas, jamais deux fois le même jour, plancher de
     for (const seed of SEEDS) {
       const plan = P.generateWeek(ctx, { seed });
       assertVariety(plan, w.config, `${name}, graine ${seed}`);
-      const regular = plan.days.filter((d) => !P.isFixedType(w.config, d.dayType)).flatMap((d) => d.meals.map(([, id]) => id));
-      assert.ok(regular.length - new Set(regular).size <= P.varietyBudget(ctx, plan.days.map((d) => d.dayType)), `${name}, graine ${seed} : budget de répétitions dépassé`);
+      const regular = plan.days.filter((d) => !d.cheat).flatMap((d) => d.meals.map(([, id]) => id));
+      assert.ok(regular.length - new Set(regular).size <= P.varietyBudget(ctx, plan.days), `${name}, graine ${seed} : budget de répétitions dépassé`);
       if (regular.length > new Set(regular).size) withRepeat += 1;
       weeks += 1;
     }
@@ -77,7 +76,7 @@ test('variété : maxPerMeal = 1 ou part distincte = 100 % redonnent l\'ancien c
     for (const seed of SEEDS.slice(0, 25)) {
       const plan = P.generateWeek(ctx, { seed });
       assert.equal(new Set(ids(plan)).size, ids(plan).length, `${JSON.stringify(patch)}, graine ${seed}`);
-      assert.deepEqual(codes(P.viewPlan(ctx, plan)).filter((c) => c !== 'floor'), []);
+      assert.deepEqual(codes(P.viewPlan(ctx, plan)).filter((c) => !['bonus', 'bonus-take', 'macro-week'].includes(c)), []);
     }
   }
 });
@@ -108,7 +107,7 @@ test('variété : préférer les repas dont les aliments sont déjà dans la sem
   assert.ok(tuned < neutral * 0.9, `${tuned.toFixed(1)} aliments à acheter contre ${neutral.toFixed(1)} sans préférence`);
 });
 
-test('variété : regénérer un jour ou changer son type garde le plafond et le plancher, sans toucher aux autres jours', async () => {
+test('variété : regénérer un jour ou changer ses calories actives ou son cheat meal garde le plafond et le plancher, sans toucher aux autres jours', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
   for (const seed of SEEDS.slice(0, 12)) {
@@ -118,9 +117,12 @@ test('variété : regénérer un jour ou changer son type garde le plafond et le
       const again = P.regenerateDay(ctx, plan, i, { seed: seed + 5 });
       assert.deepEqual(others(again), others(plan));
       assertVariety(again, w.config, `graine ${seed}, jour ${i} regénéré`);
-      const typed = P.setDayType(ctx, plan, i, plan.days[i].dayType === 'longue' ? 'courte' : 'longue', { seed: seed + 6 });
+      const typed = P.setDayActive(ctx, plan, i, plan.days[i].active === 1500 ? 375 : 1500, { seed: seed + 6 });
       assert.deepEqual(others(typed), others(plan));
-      assertVariety(typed, w.config, `graine ${seed}, jour ${i} changé de type`);
+      assertVariety(typed, w.config, `graine ${seed}, jour ${i} : calories actives changées`);
+      const cheat = P.setDayCheat(ctx, plan, i, !plan.days[i].cheat, { seed: seed + 7 });
+      assert.deepEqual(others(cheat), others(plan));
+      assertVariety(cheat, w.config, `graine ${seed}, jour ${i} : cheat meal inversé`);
     }
   }
 });
@@ -134,7 +136,7 @@ test('auditPlan : « variety » sous la part distincte minimale, « repeat-cap �
   // le même déjeuner partout : au-delà du plafond et sous la part distincte
   const lunch = plan.days[0].meals.find(([slot]) => slot === 'Déjeuner')[1];
   const flat = JSON.parse(JSON.stringify(plan));
-  for (const d of flat.days) for (const m of d.meals) if (m[0] === 'Déjeuner' && d.dayType !== 'cheat') m[1] = lunch;
+  for (const d of flat.days) for (const m of d.meals) if (m[0] === 'Déjeuner' && !d.cheat) m[1] = lunch;
   const view = P.viewPlan(ctx, flat);
   const cap = view.warnings.find((x) => x.code === 'repeat-cap');
   assert.ok(cap && cap.level === 'info' && cap.day === null && cap.text.includes('fois dans la semaine'));
@@ -144,7 +146,7 @@ test('auditPlan : « variety » sous la part distincte minimale, « repeat-cap �
   // tous les créneaux de même catégorie identiques : le budget de répétitions est dépassé
   const many = JSON.parse(JSON.stringify(plan));
   const bySlot = new Map();
-  for (const d of many.days) if (d.dayType !== 'cheat') for (const m of d.meals) { if (!bySlot.has(m[0])) bySlot.set(m[0], m[1]); m[1] = bySlot.get(m[0]); }
+  for (const d of many.days) if (!d.cheat) for (const m of d.meals) { if (!bySlot.has(m[0])) bySlot.set(m[0], m[1]); m[1] = bySlot.get(m[0]); }
   const warn = P.viewPlan(ctx, many).warnings.find((x) => x.code === 'variety');
   assert.ok(warn && warn.level === 'warn' && warn.day === null && /% de repas distincts/.test(warn.text));
   // retirer des repas (non répétés) ne déclenche pas d'avertissement de variété

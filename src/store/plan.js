@@ -1,16 +1,16 @@
 // src/store/plan.js — actions du planificateur : génération, remplacement, retrait, ajustements, annulation d'un niveau, passage dans « Ma journée ».
 // Entrées : state.plan, le contexte et le planning lu (derived.js) ; les fonctions pures de src/planner.js ; loadDay (day.js du dossier).
-// Sorties : generatePlan, regeneratePlanDay, setPlanDayType, replaceInPlan, swapPlanMeal, removePlanMeal, restorePlanMeal, setPlanAdjust, setPlanDayAdjust, realignPlanDay, undoPlan, addPlanDayToMyDay, copyShoppingList, applyReplace, replaceLabel.
+// Sorties : generatePlan, regeneratePlanDay, setPlanDayActive, setPlanDayCheat, replaceInPlan, swapPlanMeal, removePlanMeal, restorePlanMeal, setPlanAdjust, setPlanDayAdjust, realignPlanDay, undoPlan, addPlanDayToMyDay, copyShoppingList, applyReplace, replaceLabel.
 
 import { itemsFromPlanDay } from '../day.js';
-import { carryAdjust, clampAdjust, generateWeek, realignedDayAdjust, regenerateDay, removeMealAt, replacePlanMeal, replacePlanMealAt, restoreMealAt, setDayType, shoppingToText } from '../planner.js';
+import { carryAdjust, clampAdjust, generateWeek, realignedDayAdjust, regenerateDay, removeMealAt, replacePlanMeal, replacePlanMealAt, restoreMealAt, setDayActive, setDayCheat, shoppingToText } from '../planner.js';
 import { plain, state } from './state.js';
 import { config, mealIdx, plannerCtx, planView, refreshClockMonth } from './derived.js';
 import { copyWithToast, toast } from './ui.js';
 import { loadDay, replaceInDay } from './day.js';
 
 // ------------------------------------------------------------------ planificateur de semaine
-// Le planning ne stocke que des choix (graines, types de journée, repas, repas retirés, ajustements) : tout le reste est dérivé (planView).
+// Le planning ne stocke que des choix (graines, calories actives et cheat meal des jours, repas, repas retirés, ajustements) : tout le reste est dérivé (planView).
 // Chaque modification lourde garde la version précédente en mémoire pour un « Annuler » d'un niveau ; les curseurs d'ajustement n'y passent pas.
 const newSeed = () => Math.floor(Math.random() * 4294967296);
 function commitPlan(next, label) {
@@ -20,18 +20,21 @@ function commitPlan(next, label) {
   return true;
 }
 /**
- * Génère une nouvelle semaine. Les types de journée du planning actuel sont gardés, avec ses ajustements de portions (semaine et jours) ;
+ * Génère une nouvelle semaine. Les calories actives et cheat meals du planning actuel sont gardés, avec ses ajustements de portions (semaine et jours) ;
  * les repas retirés ne sont pas repris. `reset` revient à la semaine type et remet tous les ajustements à ×1.
  */
 export function generatePlan({ reset = false } = {}) {
   refreshClockMonth(); // avant toute lecture de plannerCtx : sans forçage, la semaine est générée pour le mois réel
   if (!plannerCtx.value.config) return false;
-  const dayTypes = state.plan && !reset ? state.plan.days.map((d) => d.dayType) : null;
-  const next = generateWeek(plannerCtx.value, { seed: newSeed(), dayTypes });
+  const days = state.plan && !reset ? state.plan.days.map((d) => ({ active: d.active, cheat: d.cheat })) : null;
+  const next = generateWeek(plannerCtx.value, { seed: newSeed(), days });
   return commitPlan(reset ? next : carryAdjust(next, state.plan), reset ? 'retour à la semaine type' : 'nouvelle semaine');
 }
 export const regeneratePlanDay = (index) => commitPlan(state.plan && regenerateDay(plannerCtx.value, state.plan, index, { seed: newSeed() }), `régénération du ${state.plan?.days[index]?.label ?? 'jour'}`.toLowerCase());
-export const setPlanDayType = (index, dayTypeId) => commitPlan(state.plan && setDayType(plannerCtx.value, state.plan, index, dayTypeId, { seed: newSeed() }), `changement de type du ${state.plan?.days[index]?.label ?? 'jour'}`.toLowerCase());
+/** Change les calories actives d'un jour du planning : ses repas sont gardés tant que c'est possible, sinon il est regénéré (libellé d'annulation : « changement des calories actives du lundi »). */
+export const setPlanDayActive = (index, active) => commitPlan(state.plan && setDayActive(plannerCtx.value, state.plan, index, active, { seed: newSeed() }), `changement des calories actives du ${state.plan?.days[index]?.label ?? 'jour'}`.toLowerCase());
+/** Coche ou décoche le cheat meal d'un jour du planning et le regénère (libellé d'annulation : « cheat meal du lundi »). */
+export const setPlanDayCheat = (index, cheat) => commitPlan(state.plan && setDayCheat(plannerCtx.value, state.plan, index, cheat, { seed: newSeed() }), `cheat meal du ${state.plan?.days[index]?.label ?? 'jour'}`.toLowerCase());
 /** Remplace un repas du planning par une variante (même créneau). */
 export function replaceInPlan(dayIndex, fromMealId, toMealId) {
   const m = mealIdx.value.get(toMealId);
@@ -84,12 +87,12 @@ export function undoPlan() {
   state.planUndo = null;
   return true;
 }
-/** Met un jour du planning dans « Ma journée » (type de journée, repas et facteur de portion du jour) : remplace son contenu. */
+/** Met un jour du planning dans « Ma journée » (calories actives, cheat meal, repas et facteur de portion du jour) : remplace son contenu. */
 export function addPlanDayToMyDay(index) {
   const d = planView.value?.days[index];
   const items = d ? itemsFromPlanDay(d) : [];
   if (!items.length) return false;
-  loadDay({ dayType: d.dayType.id, items }, d.factor); // les retouches valides du jour suivent chaque repas : mêmes totaux que le planning
+  loadDay({ active: d.active, cheat: d.cheat, items }, d.factor); // les retouches valides du jour suivent chaque repas : mêmes totaux que le planning
   return true;
 }
 export const copyShoppingList = () => planView.value && copyWithToast(shoppingToText(planView.value.shopping), 'Liste de courses copiée.');

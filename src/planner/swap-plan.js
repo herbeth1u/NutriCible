@@ -4,7 +4,7 @@
 
 import { fmtKcal } from '../calc.js';
 import { MONTH_NAMES, isMonth, mealInSeason } from '../season.js';
-import { dayTypeOf, hasMilkCocoa, isFixedType, isOffal, milkCocoaAllowed } from './rules.js';
+import { SLOT, hasMilkCocoa, isOffal, milkCocoaAllowed } from './rules.js';
 import { stateOf } from './pool.js';
 import { clonePlan } from './budget.js';
 import { dropTweaksOf } from './tune.js';
@@ -22,28 +22,27 @@ const ordinal = (n) => (n === 1 ? '1er' : `${n}e`);
 function swapSetup(ctx, plan, dayIndex, mealIndex) {
   const day = plan.days[dayIndex];
   const entry = day?.meals[mealIndex];
-  const dt = day && dayTypeOf(ctx.config, day.dayType);
-  if (!entry || !dt) return null;
+  if (!entry || !day) return null;
   const rest = { ...plan, days: plan.days.map((d, i) => (i === dayIndex ? { ...d, meals: d.meals.filter((_, j) => j !== mealIndex) } : d)) };
-  return { slot: entry[0], currentId: entry[1], dt, state: stateOf(ctx, rest, -1), month: isMonth(plan.month) ? plan.month : null };
+  return { slot: entry[0], currentId: entry[1], day, state: stateOf(ctx, rest, -1), month: isMonth(plan.month) ? plan.month : null };
 }
 
 /** Ce que `meal` ne tiendrait pas (niveau `warn`) ou ce qu'il faut savoir (niveau `info`) à la place du repas du créneau : [{ code, label, level }]. */
-function swapProblems(ctx, { slot, dt, state, month }, meal) {
+function swapProblems(ctx, { slot, day, state, month }, meal) {
   const { config } = ctx;
   const rules = config.planner.rules;
   const out = [];
   const add = (code, label = SWAP_LABELS[code], level = 'warn') => out.push({ code, label, level });
   if (state.used.has(meal.id)) add('used', SWAP_LABELS.used, 'info');
-  if (meal.category !== slot || !!meal.cheat !== isFixedType(config, dt.id)) add('category'); // un jour fixe ne prend que des blocs cheat meal, comme le tirage
-  if (hasMilkCocoa(meal, config) && !milkCocoaAllowed(ctx, dt)) add('milk-cocoa', SWAP_LABELS['milk-cocoa'].replace('{fromActive}', fmtKcal(rules.milkCocoa.fromActive)));
+  if (meal.category !== slot || !!meal.cheat !== (slot === SLOT.cheat)) add('category'); // le créneau « Repas plaisir » ne prend que des blocs cheat meal, comme le tirage
+  if (hasMilkCocoa(meal, config) && !milkCocoaAllowed(ctx, day)) add('milk-cocoa', SWAP_LABELS['milk-cocoa'].replace('{fromActive}', fmtKcal(rules.milkCocoa.fromActive)));
   if (isOffal(meal, config) && state.offal >= rules.maxOffalPerWeek) add('offal', `${ordinal(rules.maxOffalPerWeek + 1)} repas d'abats`);
   if (!mealInSeason(meal, month)) add('season', `hors saison en ${MONTH_NAMES[month - 1]}`); // pas de libellé fixe : il contient le mois du planning
   return out;
 }
 
 /**
- * Suggestions pour remplacer le repas n° `mealIndex` du jour `dayIndex` : repas complets de la catégorie du créneau (sur un jour fixe,
+ * Suggestions pour remplacer le repas n° `mealIndex` du jour `dayIndex` : repas complets de la catégorie du créneau (sur le créneau « Repas plaisir »,
  * les blocs cheat meal seulement), qui tiennent les règles dures : lait + cacao, le quota d'abats (sans compter le repas remplacé) et la saison du planning (`plan.month`). Un repas déjà présent ailleurs dans la semaine est proposé (information
  * `used`, pas une règle) ; le repas actuel est exclu.
  * Ni classement ni limite : voir `rankMealSwaps` (src/swap.js).

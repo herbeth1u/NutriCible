@@ -1,9 +1,9 @@
 // src/backup/sanitize.js — modèle vide des données utilisateur et relecture sûre : ne garde que les clés connues, avec les bons types.
-// Entrées : des données de forme quelconque (fichier modifié à la main, stockage local) ; les validateurs de day.js, planner.js, season.js et week.js.
+// Entrées : des données de forme quelconque (fichier modifié à la main, stockage local) déjà migrées au format courant ; les validateurs de day.js, planner.js, season.js et week.js.
 // Sorties : emptyUser, EDIT_KEYS, sanitizeProfile, sanitizeMeal, sanitizeFood, sanitizeUser ; isObj, num et str servent aux autres modules du dossier.
 
 import { emptyProfile, RAW_STATES, side } from '../calc.js';
-import { sanitizeDay } from '../day.js';
+import { readActive, sanitizeDay } from '../day.js';
 import { sanitizePlan } from '../planner.js';
 import { isValidMonths } from '../season.js';
 import { WEEK_LENGTH } from '../week.js';
@@ -22,13 +22,20 @@ const cleanPortion = (p) => (isObj(p) && str(p.label) && num(p.g) > 0 ? { label:
 /** Clés autorisées dans la modification d'un aliment du recueil. */
 export const EDIT_KEYS = ['name', 'type', 'season', 'months', 'per100', 'coef', 'weigh', 'portion', 'note', 'estimated'];
 
+/** Raccourcis du curseur de calories actives : exactement 4 entiers de 0 à SHORTCUT_MAX, ou null (valeur par défaut de la config). */
+const SHORTCUT_MAX = 20000;
+const cleanShortcuts = (v) => Array.from({ length: 4 }, (_, k) => (Array.isArray(v) && num(v[k]) !== null && v[k] >= 0 ? Math.min(SHORTCUT_MAX, Math.round(v[k])) : null));
+
 export function sanitizeProfile(p) {
   if (!isObj(p)) return emptyProfile();
   return {
     sex: p.sex === 'M' || p.sex === 'F' ? p.sex : '', age: num(p.age), heightCm: num(p.heightCm), weightKg: num(p.weightKg),
-    weightMinKg: num(p.weightMinKg), weightMaxKg: num(p.weightMaxKg), restingKcal: num(p.restingKcal), longActiveKcal: num(p.longActiveKcal),
+    weightMinKg: num(p.weightMinKg), weightMaxKg: num(p.weightMaxKg), restingKcal: num(p.restingKcal), activeShortcuts: cleanShortcuts(p.activeShortcuts),
   };
 }
+
+/** Semaine type choisie : 7 { active, cheat } (calories actives numériques ; entier borné, cheat booléen strict), sinon null (semaine d'origine). */
+const cleanWeek = (w) => (Array.isArray(w) && w.length === WEEK_LENGTH && w.every((e) => isObj(e) && num(e.active) !== null) ? w.map((e) => ({ active: readActive(e.active), cheat: e.cheat === true })) : null);
 
 export function sanitizeMeal(m) {
   if (!isObj(m) || !str(m.id) || !str(m.name)) return null;
@@ -83,8 +90,8 @@ export function sanitizeUser(raw) {
       if (Object.keys(m).length) u.replacements[mealId] = m;
     }
   }
-  u.day = isObj(raw.day) ? sanitizeDay(raw.day) : null; // le type de journée est revalidé au chargement (la config n'est pas connue ici)
+  u.day = isObj(raw.day) ? sanitizeDay(raw.day) : null; // plafond des calories actives par défaut ; revalidé au chargement (la config n'est pas connue ici)
   u.plan = sanitizePlan(raw.plan);
-  u.week = Array.isArray(raw.week) && raw.week.length === WEEK_LENGTH && raw.week.every((x) => typeof x === 'string') ? [...raw.week] : null; // les identifiants sont revalidés au chargement (days.json n'est pas connu ici)
+  u.week = cleanWeek(raw.week); // revalidée au chargement (days.json n'est pas connu ici)
   return u;
 }
