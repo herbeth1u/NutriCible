@@ -11,5 +11,6 @@ export { realignedDayAdjust, removeMealAt, replacePlanMeal, restoreMealAt } from
 export { replacePlanMealAt, swapCandidates, swapIssues } from './planner/swap-plan.js';
 export { viewPlan } from './planner/view.js';
 export { auditPlan } from './planner/audit.js';
-export { RECIPE_GROUP, shoppingList, shoppingToText } from './planner/shopping.js';
+export { RECIPE_GROUP, shopQty, shoppingCountLabel, shoppingList, shoppingToText } from './planner/shopping.js';
+export { foodUsage } from './planner/usage.js';
 export { sanitizePlan } from './planner/sanitize.js';

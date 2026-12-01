@@ -11,3 +11,4 @@ Règles du planificateur de semaine. Code : `src/planner/` (18 modules, index da
 - `retouches-de-quantites.md` : retouche de quelques lignes d'aliments, niveaux bleu et jaune, bornes.
 - `saisonnalite.md` : mois de référence, mois propre à un planning, `mealInSeason`, repas hors saison.
 - `remplacement-d-un-repas.md` : classement des repas proches, suggestions, recherche libre, pastilles, remplacement par rang.
+- `liste-de-courses.md` : compteurs de la liste de courses (total et par type), `shopQty`, `foodUsage`, modale « Où est-il ? », invariants.

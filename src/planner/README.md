@@ -15,7 +15,8 @@ Planificateur de semaine : fonctions pures (aucun DOM, aucun Vue, aucun stockage
 - `keep-day.js` : changement des calories actives d'un jour ordinaire en gardant ses repas quand c'est possible (créneaux nouveaux ou invalides tirés, retouches recalculées, garde-fous). Export : `keepDay` (interne au dossier).
 - `generate.js` : génération (puis seconde passe sur les macros de la semaine), régénération d'un jour, changement des calories actives (`keepDay`, sinon nouveau tirage) ou du cheat meal d'un jour. Exports : `generateWeek`, `regenerateDay`, `setDayActive`, `setDayCheat`, `carryAdjust`.
 - `audit.js` : avertissements d'un planning lu. Exports : `auditPlan`, `legumeCount`.
-- `shopping.js` : liste de courses et son texte. Exports : `shoppingList`, `shoppingToText`, `RECIPE_GROUP`.
+- `shopping.js` : liste de courses (compteurs par groupe et au total, repas où sert chaque aliment) et son texte. Exports : `shoppingList`, `shoppingToText`, `shoppingCountLabel`, `shopQty`, `RECIPE_GROUP`.
+- `usage.js` : repas de la semaine qui contiennent un aliment (modale « Où est-il ? »). Export : `foodUsage`.
 - `view.js` : lecture complète d'un planning (avec `week.macros`, bilan de la semaine). Export : `viewPlan`.
 - `plan-edit.js` : retrait, rétablissement, réalignement, remplacement équivalent. Exports : `removeMealAt`, `restoreMealAt`, `realignedDayAdjust`, `replacePlanMeal`.
 - `swap-plan.js` : remplacement d'un seul repas (classement : `src/swap.js`). Exports : `swapCandidates`, `swapIssues`, `replacePlanMealAt`.
@@ -28,7 +29,7 @@ Un module n'importe que ceux qui le précèdent ; aucun cycle (`tests/repo/impor
 1. `rng`, puis `rules` (feuilles) ;
 2. `variety` ← `rules` ; `pool` ← `rules`, `variety` ; `draw` ← `rng`, `rules`, `pool` ;
 3. `budget`, `tune` et `read` ← `rules` ; `week-macros` ← `read`, `tune` ; `cheat-day` ← `rng`, `rules`, `pool`, `draw`, `budget` ; `generate` ← `rng`, `rules`, `pool`, `draw`, `budget`, `cheat-day`, `tune`, `week-macros`, `keep-day` ;
-4. `audit` ← `rules`, `variety` ; `shopping` ← `rules` ; `view` ← `rules`, `budget`, `read`, `week-macros`, `audit`, `shopping` ;
+4. `audit` ← `rules`, `variety` ; `shopping` ← `rules` ; `usage` ← `shopping` ; `view` ← `rules`, `budget`, `read`, `week-macros`, `audit`, `shopping` ;
 5. `plan-edit` ← `rules`, `budget`, `tune`, `view` ; `keep-day` ← `rng`, `rules`, `pool`, `draw`, `budget`, `tune`, `view` ; `swap-plan` ← `rules`, `pool`, `budget`, `tune` ; `sanitize` ← `rules`, `rng`, `budget`.
 
 Seuls les noms listés dans la façade sont publics ; les autres exports (`uint`, `poolFor`, `clonePlan`…) servent aux modules du dossier.

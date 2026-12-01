@@ -87,11 +87,86 @@ test('liste de courses : texte à copier (titre, types, « - quantité unité no
   const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 14 }));
   const text = P.shoppingToText(view.shopping);
   const lines = text.split('\n');
-  assert.equal(lines[0], 'Liste de courses de la semaine');
-  for (const g of view.shopping.groups) assert.ok(lines.includes(g.type), g.type);
+  assert.equal(lines[0], `Liste de courses de la semaine (${view.shopping.total} aliments)`);
+  for (const g of view.shopping.groups) assert.ok(lines.includes(`${g.type} (${g.count})`), g.type);
   const e = view.shopping.groups[0].items[0];
   assert.ok(lines.includes(`- ${C.fmtQty(e.qty)} ${e.unit} ${e.name}${e.state ? ` (${e.state})` : ''}`));
-  assert.ok(lines.every((l) => l === '' || l.startsWith('- ') || view.shopping.groups.some((g) => g.type === l) || l.startsWith('Liste') || l.startsWith('Le cheat meal')));
+  assert.ok(lines.every((l) => l === '' || l.startsWith('- ') || view.shopping.groups.some((g) => `${g.type} (${g.count})` === l) || l.startsWith('Liste') || l.startsWith('Le cheat meal')));
   assert.match(text, /Le cheat meal \(composition libre\) n'est pas compté\./);
   assert.equal(P.shoppingToText({ groups: [], cheat: false }, 'Courses'), 'Courses');
+});
+
+// ---------------------------------------------------------------- compteurs (lot A) : valeurs de référence de la section 4.1 des spécifications
+const REFERENCE_COUNTS = {
+  'Légumes': 6, 'Fruits et fruits secs': 11, 'Féculents et céréales': 6, 'Légumineuses': 2, 'Viandes et poissons': 4,
+  'Produits laitiers et œufs': 5, 'Matières grasses et oléagineux': 5, 'Produits sucrés et cacao': 1, 'Aliments de sport': 3,
+};
+
+test('compteurs : semaine de référence (graine 14, profil FICTIVE) = 43 aliments, aucun ingrédient de recette, comptes par groupe', async () => {
+  const w = await world();
+  const ctx = plannerCtx(w, FICTIVE);
+  const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 14 }));
+  const { shopping } = view;
+  assert.equal(shopping.total, 43);
+  assert.equal(shopping.recipeTotal, 0);
+  assert.deepEqual(Object.fromEntries(shopping.groups.map((g) => [g.type, g.count])), REFERENCE_COUNTS);
+  for (const id of ['fromage-blanc-0', 'noix', 'riz-complet']) assert.equal(P.foodUsage(view.days, id).length, 8, id);
+  assert.equal(P.shoppingToText(shopping).split('\n')[0], 'Liste de courses de la semaine (43 aliments)');
+});
+
+test('compteurs : total = somme des groupes hors ingrédients de recettes, count = nombre de lignes, uses = repas de foodUsage (30 graines)', async () => {
+  const w = await world();
+  for (const [name, profile] of Object.entries(PROFILES)) {
+    const ctx = plannerCtx(w, profile);
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed }));
+      const { groups, total, recipeTotal } = view.shopping;
+      for (const g of groups) assert.equal(g.count, g.items.length);
+      assert.equal(total, groups.filter((g) => g.type !== P.RECIPE_GROUP).reduce((n, g) => n + g.count, 0), `${name} ${seed}`);
+      assert.equal(recipeTotal, groups.find((g) => g.type === P.RECIPE_GROUP)?.count ?? 0);
+      for (const e of groups.flatMap((g) => g.items)) assert.equal(e.uses, P.foodUsage(view.days, e.id).length, `${name} ${seed} ${e.id}`);
+    }
+  }
+});
+
+test('compteurs : ingrédients de recettes comptés à part, titre au singulier et au pluriel, semaine sans aliment inchangée', async () => {
+  const w = await world();
+  const ctx = plannerCtx(w, null);
+  const iid = w.internal[0].id;
+  const internal = { id: iid, name: w.internalIdx.get(iid).name, unit: 'g', per100: C.normPer100(w.internalIdx.get(iid).per100), convertible: false };
+  const line = (id, qty) => ({ kind: 'food', id, food: w.foodIdx.get(id), qty, missing: false });
+  const mk = (id, lines) => ({ ...w.meals[0], id, cheat: null, incomplete: false, lines });
+  const one = P.shoppingList(ctx, [{ label: 'Lundi', factor: 1, items: [{ slot: 'Dîner', id: 'a', meal: mk('a', [line('kiwi', 100)]) }] }]);
+  assert.deepEqual([one.total, one.recipeTotal, one.groups[0].count], [1, 0, 1]);
+  assert.equal(P.shoppingToText(one).split('\n')[0], 'Liste de courses de la semaine (1 aliment)');
+  assert.equal(P.shoppingToText(one).split('\n')[2], `${one.groups[0].type} (1)`);
+  const both = P.shoppingList(ctx, [{ label: 'Lundi', factor: 1, items: [{ slot: 'Dîner', id: 'a', meal: mk('a', [line('kiwi', 100), line('riz-complet', 50), { kind: 'internal', id: iid, food: internal, qty: 30, missing: false }]) }] }]);
+  assert.deepEqual([both.total, both.recipeTotal], [2, 1]);
+  assert.equal(P.shoppingToText(both).split('\n')[0], 'Liste de courses de la semaine (2 aliments + 1 ingrédient de recettes)');
+  assert.ok(P.shoppingToText(both).split('\n').includes('Ingrédients de recettes (1)'));
+  const many = P.shoppingCountLabel({ total: 43, recipeTotal: 3 });
+  assert.equal(many, '43 aliments + 3 ingrédients de recettes');
+  const empty = P.shoppingList(ctx, []);
+  assert.deepEqual([empty.total, empty.recipeTotal, empty.groups.length], [0, 0, 0]);
+  assert.equal(P.shoppingToText(empty), 'Liste de courses de la semaine');
+});
+
+test('texte copié : les lignes d\'aliment sont celles d\'avant (« - quantité unité nom (état)(hors saison) »)', async () => {
+  const w = await world();
+  const ctx = plannerCtx(w);
+  const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 14 }));
+  const lines = P.shoppingToText(view.shopping).split('\n').filter((l) => l.startsWith('- '));
+  const expected = view.shopping.groups.flatMap((g) => g.items).map((e) => `- ${C.fmtQty(e.qty)} ${e.unit} ${e.name}${e.state ? ` (${e.state})` : ''}${e.outOfSeason ? ' (hors saison)' : ''}`);
+  assert.deepEqual(lines, expected);
+});
+
+test('shopQty : crue pour un aliment convertible, telle quelle sinon, à la portion du jour', async () => {
+  const w = await world();
+  const rice = w.foodIdx.get('riz-complet');
+  const cooked = { ...rice, id: 'riz-cuit-test', state: 'cuit', weigh: 'cuit', convertible: true, per100: C.per100In(rice, 'cuit') };
+  const q = P.shopQty({ kind: 'food', id: cooked.id, food: cooked, qty: 260 }, 1.5);
+  near(assert, q.qty, (260 * 1.5) / rice.coef, 1e-9);
+  assert.equal(q.state, 'cru');
+  const kiwi = w.foodIdx.get('kiwi');
+  assert.deepEqual(P.shopQty({ kind: 'food', id: 'kiwi', food: kiwi, qty: 40 }, 1.5), { qty: 60, state: null });
 });
