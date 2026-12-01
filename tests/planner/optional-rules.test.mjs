@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
 import { validateData } from '../../scripts/validate-data.mjs';
-import { FICTIVE, FICTIVE_F, plannerCtx, world } from '../helpers.mjs';
+import { DAYS, FICTIVE, FICTIVE_F, plannerCtx, uniformDays, world } from '../helpers.mjs';
 
 const PROFILES = {
   homme: FICTIVE,
@@ -17,8 +17,8 @@ const RECUP = 'Récupération';
 const EFFORT = "Pendant l'effort";
 const slotsOfDay = (day) => day.meals.map(([slot]) => slot);
 const sorted = (list) => [...list].sort();
-/** Semaine dont les 7 jours ont le même type (échantillon large d'un type de journée). */
-const uniform = (ctx, seed, type) => P.generateWeek(ctx, { seed, dayTypes: Array(7).fill(type) });
+/** Semaine dont les 7 jours sont identiques (échantillon large d'un niveau de calories actives) : `type` est une clé de DAYS. */
+const uniform = (ctx, seed, type) => P.generateWeek(ctx, { seed, days: uniformDays(DAYS[type]) });
 const withPlanner = (ctx, patch) => ({ ...ctx, config: { ...ctx.config, planner: { ...ctx.config.planner, ...patch } } });
 
 test('règles dures et variété : aucun avertissement, au moins 70 % de repas distincts, plafond par repas (tous profils)', async () => {
@@ -32,13 +32,13 @@ test('règles dures et variété : aucun avertissement, au moins 70 % de repas d
       const plan = P.generateWeek(ctx, { seed });
       const view = P.viewPlan(ctx, plan);
       assert.deepEqual(view.warnings.filter((x) => forbidden.includes(x.code)).map((x) => x.code), [], `${name}, graine ${seed}`);
-      const regular = plan.days.filter((d) => !P.isFixedType(w.config, d.dayType)).flatMap((d) => d.meals.map(([, id]) => id));
+      const regular = plan.days.filter((d) => !d.cheat).flatMap((d) => d.meals.map(([, id]) => id));
       assert.ok(new Set(regular).size / regular.length >= minDistinctShare - 1e-9, `${name}, graine ${seed} : ${new Set(regular).size} repas distincts sur ${regular.length}`);
-      assert.ok(regular.length - new Set(regular).size <= P.varietyBudget(ctx, plan.days.map((d) => d.dayType)), `${name}, graine ${seed} : budget de répétitions dépassé`);
+      assert.ok(regular.length - new Set(regular).size <= P.varietyBudget(ctx, plan.days), `${name}, graine ${seed} : budget de répétitions dépassé`);
       const counts = new Map();
       for (const id of regular) counts.set(id, (counts.get(id) ?? 0) + 1);
       assert.ok([...counts.values()].every((n) => n <= maxPerMeal), `${name}, graine ${seed} : plafond par repas`);
-      omitted += plan.days.reduce((n, d) => n + P.slotsFor(ctx, P.dayTypeOf(w.config, d.dayType)).length - d.meals.length, 0);
+      omitted += plan.days.reduce((n, d) => n + P.slotsFor(ctx, d).length - d.meals.length, 0);
     }
   }
   assert.ok(omitted > 0, 'au moins un créneau optionnel est omis sur l\'échantillon');
@@ -70,8 +70,8 @@ test('un planning ancien (tous les créneaux présents) se relit et se recalcule
     const old = withPlanner(ctx, { optional: undefined, optionalLast: undefined }); // génération d'avant : créneaux fixes
     for (const seed of SEEDS.slice(0, 10)) {
       const plan = JSON.parse(JSON.stringify(P.generateWeek(old, { seed })));
-      for (const d of plan.days) assert.deepEqual(sorted(slotsOfDay(d)), sorted(P.slotsFor(ctx, P.dayTypeOf(w.config, d.dayType))));
-      assert.deepEqual(P.sanitizePlan(plan, { dayTypeIds: w.config.dayTypes.map((t) => t.id), adjust: w.config.planner.adjust }), plan, 'relecture identique');
+      for (const d of plan.days) assert.deepEqual(sorted(slotsOfDay(d)), sorted(P.slotsFor(ctx, d)));
+      assert.deepEqual(P.sanitizePlan(plan, { adjust: w.config.planner.adjust }), plan, 'relecture identique');
       const a = P.viewPlan(ctx, plan);
       const b = P.viewPlan(old, plan);
       assert.deepEqual(a.warnings, b.warnings, `graine ${seed} : mêmes avertissements`);
@@ -81,13 +81,13 @@ test('un planning ancien (tous les créneaux présents) se relit et se recalcule
   }
 });
 
-test('regenerateDay, setDayType, remplacement et retrait : un jour sans collation, récupération ou effort reste cohérent', async () => {
+test('regenerateDay, setDayActive, remplacement et retrait : un jour sans collation, récupération ou effort reste cohérent', async () => {
   const w = await world();
   const ctx = plannerCtx(w, FICTIVE_F);
-  let plan = P.generateWeek(ctx, { seed: 5, dayTypes: Array(7).fill('courte') });
+  let plan = uniform(ctx, 5, 'courte');
   let omittedDay = -1;
   for (let s = 1; s < 40 && omittedDay < 0; s += 1) {
-    plan = P.generateWeek(ctx, { seed: s, dayTypes: Array(7).fill('courte') });
+    plan = uniform(ctx, s, 'courte');
     omittedDay = plan.days.findIndex((d) => d.meals.length < 5); // sortie courte : 5 créneaux (collation et effort optionnels)
   }
   assert.ok(omittedDay >= 0, 'un jour avec un créneau omis existe');
@@ -105,8 +105,8 @@ test('regenerateDay, setDayType, remplacement et retrait : un jour sans collatio
   const regen = P.regenerateDay(ctx, plan, omittedDay);
   plan.days.forEach((d, i) => { if (i !== omittedDay) assert.deepEqual(regen.days[i].meals, d.meals); });
   for (const s of ['Petit-déjeuner', 'Déjeuner', 'Dîner']) assert.ok(slotsOfDay(regen.days[omittedDay]).includes(s));
-  // changement de type vers une sortie longue : récupération et effort redeviennent obligatoires
-  const longue = P.setDayType(ctx, plan, omittedDay, 'longue');
+  // calories actives portées à 1 500 : récupération et effort redeviennent obligatoires
+  const longue = P.setDayActive(ctx, plan, omittedDay, 1500);
   for (const s of [RECUP, EFFORT]) assert.ok(slotsOfDay(longue.days[omittedDay]).includes(s), `« ${s} » obligatoire en sortie longue`);
   const view = P.viewPlan(ctx, longue);
   assert.ok(view.shopping.groups.length > 0);

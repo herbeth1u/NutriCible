@@ -1,14 +1,19 @@
 // src/planner/read.js — lecture des jours d'un planning (repas résolus et retouchés, totaux, facteur de portion, budget, écart).
-// Entrées : `ctx` (repas, config, cibles), un planning et les budgets de ses jours (`planBudgets`, null sans profil).
+// Entrées : `ctx` (repas, config, profil), un planning et son budget de semaine (`planBalance`, null sans profil).
 // Sorties : readDays (partagée par viewPlan et par le bilan des macros de la semaine).
 
 import { add, fitFactor, scale, sum } from '../calc.js';
 import { clampFactor } from '../day.js';
 import { tweakedMeal, tweakLimits } from '../tweaks.js';
-import { dayTypeOf, isFixedType, mealIndex } from './rules.js';
+import { cheatKcalOf, dayTarget } from './budget.js';
+import { mealIndex } from './rules.js';
 
-/** Jours lus : repas résolus (retouchés), totaux, facteur, budget, écart. Rien n'est stocké. */
-export function readDays(ctx, plan, budgets) {
+/**
+ * Jours lus : repas résolus (retouchés), totaux, facteur, budget, écart. Rien n'est stocké.
+ * Un jour de cheat meal garde ses blocs cheat à ×1 (macros estimées, aucune retouche) : le facteur de portion ne porte que sur les repas ajoutés
+ * (`scaled`) et ramène le jour à son budget, bloc compris (`fixedKcal` : kcal du bloc, `cheat.kcal` s'il n'y en a aucun). Les autres jours : tout est ajusté.
+ */
+export function readDays(ctx, plan, balance) {
   const { config } = ctx;
   const p = config.planner;
   const idx = mealIndex(ctx);
@@ -17,8 +22,6 @@ export function readDays(ctx, plan, budgets) {
   // Les retouches stockées s'appliquent même quand `tune.enabled` est faux (l'interrupteur arrête le calcul, il ne réécrit pas un planning).
   const limits = tweakLimits(config);
   return plan.days.map((d, i) => {
-    const dt = dayTypeOf(config, d.dayType);
-    const fixed = isFixedType(config, d.dayType);
     // Retouches du jour par repas : (créneau, repas) → [ligne, aliment, grammes][]. Seules les valides à la lecture sont gardées (tweakedMeal).
     const tw = new Map();
     for (const [slot, id, line, foodId, grams] of d.tweaks ?? []) {
@@ -36,17 +39,24 @@ export function readDays(ctx, plan, budgets) {
     const items = d.meals.map(resolve);
     const removedItems = (d.removed ?? []).map(resolve); // un repas retiré reste retouché : il compte pour le facteur de départ
     const totals = macros(items); // apports : repas présents seulement
-    const basis = add(totals, macros(removedItems)); // base du facteur : repas retirés encore existants compris
-    const budget = budgets ? budgets[i] : null;
-    const base = fixed || budget === null ? 1 : fitFactor(basis.kcal, budget, p.step);
+    const cheat = d.cheat === true;
+    const isBlock = (it) => cheat && !!it.meal?.cheat; // bloc cheat meal : à ×1, jamais ajusté ni retouché
+    const scaled = macros(items.filter((it) => !isBlock(it))); // part du jour que le facteur de portion multiplie
+    const scaledBasis = add(scaled, macros(removedItems.filter((it) => !isBlock(it)))); // base du facteur : repas retirés encore existants compris
+    const fixedKcal = cheat ? cheatKcalOf(ctx, d) ?? config.cheat.kcal : 0; // kcal du bloc cheat (retiré compris) : la part du budget qui n'est pas ajustée
+    const scalable = !cheat || [...items, ...removedItems].some((it) => !isBlock(it)); // un jour de cheat meal sans repas ajouté n'a rien à ajuster
+    const day = balance?.days[i] ?? null;
+    const budget = day ? day.budget : null;
+    const base = budget === null || !scalable ? 1 : fitFactor(scaledBasis.kcal, budget - fixedKcal, p.step);
     const dayAdjust = d.adjust ?? 1;
-    const mult = fixed ? 1 : planAdjust * dayAdjust;
+    const mult = scalable ? planAdjust * dayAdjust : 1;
     // Même arrondi (0,01) et mêmes bornes que « Ma journée » (day.js) : « Ajouter à Ma journée » retrouve exactement ce facteur.
-    const factor = fixed ? 1 : clampFactor(base * mult);
-    const adjusted = scale(totals, factor);
+    const factor = scalable ? clampFactor(base * mult) : 1;
+    const adjusted = add(macros(items.filter(isBlock)), scale(scaled, factor));
     return {
-      index: i, label: d.label, dayType: dt, fixed, items, removedItems, totals, basis, base, adjust: dayAdjust, mult, factor, adjusted, budget,
-      target: ctx.targets?.[d.dayType] ?? null, delta: budget === null ? null : adjusted.kcal - budget, // toujours par rapport à la cible de maintien
+      index: i, label: d.label, active: d.active, cheat, items, removedItems, totals, scaled, scalable, fixedKcal, basis: add(totals, macros(removedItems)), base, adjust: dayAdjust, mult, factor, adjusted, budget,
+      expenditure: day?.expenditure ?? null, demand: day?.demand ?? null, surplus: day?.surplus ?? null, cut: day?.cut ?? null, bonus: day?.bonus ?? null, take: day?.take ?? null,
+      target: dayTarget(ctx, d, budget), delta: budget === null ? null : adjusted.kcal - budget, // toujours par rapport au budget du jour (cible de maintien)
     };
   });
 }

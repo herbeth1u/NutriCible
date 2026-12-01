@@ -1,18 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { FICTIVE, FICTIVE_F, plannerCtx, world } from '../helpers.mjs';
+import { FICTIVE, FICTIVE_F, plannerCtx, rulesWarnings, world } from '../helpers.mjs';
 
 const PROFILES = {
   homme: FICTIVE,
   femme: FICTIVE_F,
   léger: { ...FICTIVE_F, weightKg: 52, heightCm: 160 },
   lourd: { ...FICTIVE, weightKg: 95, heightCm: 190, age: 25 },
-  'dépense saisie': { sex: '', age: null, heightCm: null, weightKg: 70, weightMinKg: null, weightMaxKg: null, restingKcal: 1650, longActiveKcal: 2200 },
+  'dépense saisie': { sex: '', age: null, heightCm: null, weightKg: 70, weightMinKg: null, weightMaxKg: null, restingKcal: 1650, activeShortcuts: [null, null, null, null] },
   'sans profil': null,
 };
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
-/** Variété de la semaine : plafond par repas, jamais deux fois le même jour, plancher de repas distincts (hors jours fixes). */
+/** Variété de la semaine : plafond par repas, jamais deux fois le même jour, plancher de repas distincts (hors jours de cheat meal). */
 function assertVariety(plan, config, where) {
   const v = config.planner.variety;
   const count = new Map();
@@ -21,7 +21,7 @@ function assertVariety(plan, config, where) {
     for (const [, id] of d.meals) count.set(id, (count.get(id) ?? 0) + 1);
   }
   for (const [id, n] of count) assert.ok(n <= v.maxPerMeal, `${where} : ${id} ${n} fois`);
-  const regular = plan.days.filter((d) => !P.isFixedType(config, d.dayType)).flatMap((d) => d.meals.map(([, id]) => id));
+  const regular = plan.days.filter((d) => !d.cheat).flatMap((d) => d.meals.map(([, id]) => id));
   assert.ok(new Set(regular).size / regular.length >= v.minDistinctShare - 1e-9, `${where} : ${new Set(regular).size} repas distincts sur ${regular.length}`);
 }
 /** Repas à légumineuses d'un planning lu par viewPlan : nombre total et nombre de jours distincts. */
@@ -56,12 +56,13 @@ test('le tirage ne modifie ni le contexte ni le planning passé en paramètre', 
   const w = await world();
   const ctx = plannerCtx(w);
   const plan = P.generateWeek(ctx, { seed: 3 });
-  const snap = JSON.stringify([plan, ctx.targets, ctx.week]);
+  const snap = JSON.stringify([plan, ctx.profile, ctx.week]);
   P.regenerateDay(ctx, plan, 1, { seed: 9 });
-  P.setDayType(ctx, plan, 0, 'repos', { seed: 9 });
+  P.setDayActive(ctx, plan, 0, 1500, { seed: 9 });
+  P.setDayCheat(ctx, plan, 1, true, { seed: 9 });
   P.replacePlanMeal(plan, 0, plan.days[0].meals[0][1], 'autre');
   P.viewPlan(ctx, plan);
-  assert.equal(JSON.stringify([plan, ctx.targets, ctx.week]), snap);
+  assert.equal(JSON.stringify([plan, ctx.profile, ctx.week]), snap);
 });
 
 test('règles dures : tenues pour 60 graines et tous les profils fictifs, sans aucun avertissement alimentaire', async () => {
@@ -72,13 +73,13 @@ test('règles dures : tenues pour 60 graines et tous les profils fictifs, sans a
       const plan = P.generateWeek(ctx, { seed });
       const view = P.viewPlan(ctx, plan);
       const where = `${name}, graine ${seed}`;
-      // seuls avertissements tolérés : le plancher de 90 % (cheat meal trop copieux pour un petit gabarit) et le manque de macros de la semaine (« macro-week », toujours affiché) : ni l'un ni l'autre n'est une règle alimentaire
-      assert.deepEqual(view.warnings.filter((x) => !['floor', 'macro-week'].includes(x.code)), [], where);
+      // seuls tolérés : le manque de macros de la semaine (« macro-week », toujours affiché) et les informations de bonus de la veille d'une grosse sortie : ce ne sont pas des règles alimentaires
+      assert.deepEqual(rulesWarnings(view), [], where);
       assert.equal(plan.days.length, 7, where);
       // variété : plafond par repas, jamais deux fois le même jour, plancher de repas distincts hors cheat meal (voir aussi les tests « variété »)
       assertVariety(plan, w.config, where);
       // légumineuses : au moins minLegumeMeals repas, sur autant de jours distincts ; saumon au moins une fois, abats au plus une fois
-      for (const d of view.days) assert.equal(d.fixed, d.dayType.id === 'cheat', where);
+      for (const d of view.days) assert.equal(d.cheat, plan.days[d.index].cheat, where);
       const lg = legumes(view, w.config);
       assert.ok(lg.meals >= w.config.planner.rules.minLegumeMeals, `${where} : ${lg.meals} repas à légumineuses`);
       assert.ok(lg.days >= w.config.planner.rules.minLegumeMeals, `${where} : légumineuses sur ${lg.days} jours seulement`);
@@ -86,9 +87,9 @@ test('règles dures : tenues pour 60 graines et tous les profils fictifs, sans a
       const all = view.days.flatMap((d) => d.items.map((it) => it.meal));
       assert.ok(all.some((m) => P.isSalmon(m, w.config)), `${where} : saumon`);
       assert.ok(all.filter((m) => P.isOffal(m, w.config)).length <= 1, `${where} : abats`);
-      // lait + cacao seulement après une sortie moyenne ou longue
+      // lait + cacao seulement dès milkCocoa.fromActive kcal actives
       for (const d of view.days) for (const it of d.items) {
-        if (P.hasMilkCocoa(it.meal, w.config)) assert.ok(['moyenne', 'longue'].includes(d.dayType.outing), `${where} : lait + cacao le ${d.label}`);
+        if (P.hasMilkCocoa(it.meal, w.config)) assert.ok(d.active >= w.config.planner.rules.milkCocoa.fromActive, `${where} : lait + cacao le ${d.label} (${d.active} kcal actives)`);
       }
     }
   }

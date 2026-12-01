@@ -39,7 +39,7 @@ test('règles : règles dures, variété, légumineuses et avertissements de rè
   }
 });
 
-test('garde-fou : sur 40 graines (femme fictive), plus de jours avec protéines dans la fourchette et moins de jours à facteur ≤ 0,8 avec la retouche', async () => {
+test('garde-fou : sur 40 graines (femme fictive), aucun jour sous le minimum de protéines (critère du lot 3) et pas plus de jours à facteur ≤ 0,8 avec la retouche', async () => {
   const w = await world();
   const on = tuneCtx(plannerCtx(w, FICTIVE_F), true);
   const off = tuneCtx(on, false);
@@ -47,9 +47,9 @@ test('garde-fou : sur 40 graines (femme fictive), plus de jours avec protéines 
     let days = 0; let prot = 0; let low = 0;
     for (let s = 0; s < 40; s += 1) {
       for (const d of P.viewPlan(ctx, P.generateWeek(ctx, { seed: s * 7919 + 1 })).days) {
-        if (d.fixed) continue;
+        if (d.cheat) continue;
         days += 1;
-        if (d.adjusted.protein >= d.target.protein.min - 1e-9 && d.adjusted.protein <= d.target.protein.max + 1e-9) prot += 1;
+        if (d.adjusted.protein >= d.target.protein.min - 1e-9) prot += 1; // minimum seul : le maximum n'est plus un critère (spécifications du lot 3)
         if (d.factor <= 0.8 + 1e-9) low += 1;
       }
     }
@@ -57,7 +57,8 @@ test('garde-fou : sur 40 graines (femme fictive), plus de jours avec protéines 
   };
   const a = share(on);
   const b = share(off);
-  assert.ok(a.prot >= b.prot + 10, `protéines : ${a.prot.toFixed(1)} % contre ${b.prot.toFixed(1)} %`);
+  assert.equal(a.prot, 100, `protéines sous le minimum : ${(100 - a.prot).toFixed(1)} % des jours`);
+  assert.ok(a.prot >= b.prot, `protéines : ${a.prot.toFixed(1)} % contre ${b.prot.toFixed(1)} %`);
   assert.ok(a.low <= b.low, `facteur ≤ 0,8 : ${a.low.toFixed(1)} % contre ${b.low.toFixed(1)} %`); // les créneaux optionnels ramènent déjà ces jours à ~0 % sans retouche : pas de dégradation
 });
 
@@ -104,7 +105,7 @@ test('sanitizePlan : un planning généré avec retouches se relit à l\'identiq
   const on = tuneCtx(plannerCtx(w, FICTIVE_F), true);
   for (const seed of SEEDS.slice(0, 10)) {
     const plan = P.generateWeek(on, { seed });
-    assert.deepEqual(P.sanitizePlan(JSON.parse(JSON.stringify(plan)), { dayTypeIds: on.config.dayTypes.map((t) => t.id), adjust: on.config.planner.adjust, maxTweaks: 5 }), plan);
+    assert.deepEqual(P.sanitizePlan(JSON.parse(JSON.stringify(plan)), { adjust: on.config.planner.adjust, maxTweaks: 5 }), plan);
     const old = stripTweaks(plan);
     assert.deepEqual(P.viewPlan(tuneCtx(on, false), old), P.viewPlan(on, old), 'planning sans tweaks : même vue avec ou sans le réglage');
     for (const d of P.viewPlan(on, old).days) for (const it of d.items) assert.equal(it.meal, on.mealIdx.get(it.id));
@@ -137,6 +138,6 @@ test('viewPlan : le facteur de portion se calcule sur les repas retouchés ; auc
   const recipeKcal = d.items.reduce((s, it) => s + ctx.mealIdx.get(it.id).totals.kcal, 0);
   assert.ok(Math.abs(d.totals.kcal - recipeKcal) > 1e-6, 'les totaux suivent les repas retouchés');
   assert.equal(d.base, C.fitFactor(d.basis.kcal, d.budget, ctx.config.planner.step));
-  assert.deepEqual(Object.keys(plan.days[i]).sort(), ['adjust', 'dayType', 'label', 'meals', 'removed', 'seed', 'tweaks'], 'le jour ne stocke que des choix');
+  assert.deepEqual(Object.keys(plan.days[i]).sort(), ['active', 'adjust', 'cheat', 'label', 'meals', 'removed', 'seed', 'tweaks'], 'le jour ne stocke que des choix');
   for (const t of plan.days[i].tweaks) assert.deepEqual(t.map((v) => typeof v), ['string', 'string', 'number', 'string', 'number']);
 });

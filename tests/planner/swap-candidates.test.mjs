@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { plannerCtx, world } from '../helpers.mjs';
+import { DAYS, plannerCtx, uniformDays, world } from '../helpers.mjs';
 
 const SEED = 5; // lundi sortie courte, mardi veille de repas plaisir, mercredi cheat meal, jeudi lendemain de repas plaisir…
 const idsOf = (list) => list.map((m) => m.id);
@@ -13,7 +13,7 @@ function weekWithOffal(w, ctx) {
   for (let seed = SEED; seed < SEED + 300; seed++) {
     const plan = P.generateWeek(ctx, { seed });
     for (let day = 0; day < plan.days.length; day++) {
-      if (day === 1 || P.isFixedType(w.config, plan.days[day].dayType)) continue;
+      if (day === 1 || plan.days[day].cheat) continue;
       const index = plan.days[day].meals.findIndex(([, id]) => P.isOffal(ctx.mealIdx.get(id), w.config));
       if (index >= 0) return { plan, day, index, id: plan.days[day].meals[index][1] };
     }
@@ -57,7 +57,7 @@ test('swapCandidates : lait + cacao seulement dès milkCocoa.fromActive kcal act
   const ctx = plannerCtx(w);
   const milkCocoa = w.meals.filter((m) => P.hasMilkCocoa(m, w.config));
   assert.ok(milkCocoa.some((m) => m.category === 'Récupération'));
-  const plan = P.generateWeek(ctx, { seed: SEED, dayTypes: Array(7).fill('moyenne') }); // 1 125 kcal actives : récupération, lait + cacao permis
+  const plan = P.generateWeek(ctx, { seed: SEED, days: uniformDays(DAYS.moyenne) }); // 1 125 kcal actives : récupération, lait + cacao permis
   const at = slotIndex(plan, 0, 'Récupération');
   assert.ok(at >= 0);
   assert.ok(idsOf(P.swapCandidates(ctx, plan, 0, at)).some((id) => milkCocoa.some((m) => m.id === id)), 'sous le seuil par défaut (750), lait + cacao est proposé');
@@ -67,8 +67,8 @@ test('swapCandidates : lait + cacao seulement dès milkCocoa.fromActive kcal act
   const issues = P.swapIssues(strict, plan, 0, at, milkCocoa.find((m) => m.category === 'Récupération'));
   assert.ok(issues.some((x) => x.code === 'milk-cocoa' && x.level === 'warn' && /kcal actives/.test(x.label)));
   // la sortie longue (1 500) passe le seuil relevé
-  const longue = P.generateWeek(strict, { seed: SEED, dayTypes: Array(7).fill('longue') });
-  assert.ok(P.milkCocoaAllowed(strict, P.dayTypeOf(w.config, 'longue')));
+  const longue = P.generateWeek(strict, { seed: SEED, days: uniformDays(DAYS.longue) });
+  assert.ok(P.milkCocoaAllowed(strict, DAYS.longue));
   assert.ok(P.swapCandidates(strict, longue, 0, slotIndex(longue, 0, 'Récupération')).some((m) => P.hasMilkCocoa(m, w.config)));
 });
 
@@ -96,11 +96,11 @@ test('swapCandidates : jamais un second repas d\'abats ; le repas remplacé n\'e
   }
 });
 
-test('swapCandidates : sur le jour fixe, seuls les blocs cheat meal ; aucun bloc cheat meal sur un jour ouvert', async () => {
+test('swapCandidates : sur un jour de cheat meal, le bloc ne se remplace que par un bloc cheat meal ; aucun bloc cheat meal sur un jour ordinaire', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
   const plan = P.generateWeek(ctx, { seed: SEED });
-  const cheatDay = plan.days.findIndex((d) => P.isFixedType(w.config, d.dayType));
+  const cheatDay = plan.days.findIndex((d) => d.cheat);
   const cands = P.swapCandidates(ctx, plan, cheatDay, 0);
   const current = plan.days[cheatDay].meals[0][1];
   assert.deepEqual(idsOf(cands), w.meals.filter((m) => m.cheat && m.id !== current).map((m) => m.id));
@@ -144,8 +144,8 @@ test('swapCandidates : ne modifie ni le planning ni le contexte', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
   const plan = P.generateWeek(ctx, { seed: SEED });
-  const snap = JSON.stringify([plan, ctx.targets, ctx.week]);
+  const snap = JSON.stringify([plan, ctx.profile, ctx.week]);
   P.swapCandidates(ctx, plan, 0, 1);
   P.swapIssues(ctx, plan, 0, 1, w.meals[0]);
-  assert.equal(JSON.stringify([plan, ctx.targets, ctx.week]), snap);
+  assert.equal(JSON.stringify([plan, ctx.profile, ctx.week]), snap);
 });

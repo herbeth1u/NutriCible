@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { FICTIVE, plannerCtx, world } from '../helpers.mjs';
+import { DAYS, FICTIVE, plannerCtx, uniformDays, world } from '../helpers.mjs';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
-/** Variété de la semaine : plafond par repas, jamais deux fois le même jour, plancher de repas distincts (hors jours fixes). */
+/** Variété de la semaine : plafond par repas, jamais deux fois le même jour, plancher de repas distincts (hors jours de cheat meal). */
 function assertVariety(plan, config, where) {
   const v = config.planner.variety;
   const count = new Map();
@@ -13,7 +13,7 @@ function assertVariety(plan, config, where) {
     for (const [, id] of d.meals) count.set(id, (count.get(id) ?? 0) + 1);
   }
   for (const [id, n] of count) assert.ok(n <= v.maxPerMeal, `${where} : ${id} ${n} fois`);
-  const regular = plan.days.filter((d) => !P.isFixedType(config, d.dayType)).flatMap((d) => d.meals.map(([, id]) => id));
+  const regular = plan.days.filter((d) => !d.cheat).flatMap((d) => d.meals.map(([, id]) => id));
   assert.ok(new Set(regular).size / regular.length >= v.minDistinctShare - 1e-9, `${where} : ${new Set(regular).size} repas distincts sur ${regular.length}`);
 }
 const codes = (view) => view.warnings.map((x) => x.code);
@@ -26,20 +26,20 @@ const legumes = (view, config) => {
 test('contrainte impossible : quatre jours de cheat meal pour deux repas → ils reviennent (normal, sous le plafond), aucun jour vide', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
-  const types = ['cheat', 'cheat', 'repos', 'cheat', 'repos', 'cheat', 'dimanche'];
-  const plan = P.generateWeek(ctx, { seed: 2, dayTypes: types });
+  const days = [DAYS.cheat, DAYS.cheat, DAYS.repos, DAYS.cheat, DAYS.repos, DAYS.cheat, DAYS.repos];
+  const plan = P.generateWeek(ctx, { seed: 2, days });
   const view = P.viewPlan(ctx, plan);
-  const cheats = plan.days.filter((d) => d.dayType === 'cheat').map((d) => d.meals[0][1]);
+  const cheats = plan.days.filter((d) => d.cheat).map((d) => d.meals[0][1]);
   assert.equal(new Set(cheats).size, 2, 'les deux cheat meals servent, deux fois chacun');
   assert.ok(!codes(view).includes('repeat'), 'plus d\'information « repeat » : une répétition est normale');
   assert.ok(!codes(view).includes('repeat-cap'), 'deux fois chacun : sous le plafond');
-  assert.ok(view.days.every((d) => d.items.length >= P.slotsFor(ctx, d.dayType).length - P.optionalSlots(ctx, d.dayType).length), 'aucun jour vide : la répétition est préférée au créneau vide');
+  assert.ok(view.days.every((d) => d.items.length >= P.slotsFor(ctx, d).length - P.optionalSlots(ctx, d).length), 'aucun jour vide : la répétition est préférée au créneau vide');
 });
 
 test('contrainte impossible : sept jours de cheat meal pour deux repas → au-delà du plafond, information « repeat-cap »', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
-  const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 2, dayTypes: Array(7).fill('cheat') }));
+  const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 2, days: uniformDays(DAYS.cheat) }));
   const caps = view.warnings.filter((x) => x.code === 'repeat-cap');
   assert.ok(caps.length >= 1 && caps.every((x) => x.level === 'info' && x.day === null && x.text.includes('fois dans la semaine')));
   assert.ok(view.days.every((d) => d.items.length === 1));
@@ -49,7 +49,7 @@ test('sept jours de sortie longue : assez de repas sous les seuils numériques e
   const w = await world();
   const ctx = plannerCtx(w);
   for (const seed of [2, 3, 4, 5]) {
-    const plan = P.generateWeek(ctx, { seed, dayTypes: Array(7).fill('longue') });
+    const plan = P.generateWeek(ctx, { seed, days: uniformDays(DAYS.longue) });
     const view = P.viewPlan(ctx, plan);
     assert.ok(!codes(view).some((c) => ['repeat', 'repeat-cap', 'variety', 'empty-slot'].includes(c)), `graine ${seed}`);
     assert.ok(view.days.every((d) => d.items.length >= 5), `graine ${seed} : les 5 créneaux obligatoires`); // la collation est optionnelle : 6 repas, ou 5 quand sa marge de kcal est épuisée
@@ -64,7 +64,7 @@ test('contrainte impossible : sans saumon dans le recueil → avertissement, le 
   const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 6 }));
   assert.ok(codes(view).includes('salmon'));
   assert.equal(view.days.length, 7);
-  assert.ok(view.days.every((d) => d.items.length >= P.slotsFor(ctx, d.dayType).length - P.optionalSlots(ctx, d.dayType).length));
+  assert.ok(view.days.every((d) => d.items.length >= P.slotsFor(ctx, d).length - P.optionalSlots(ctx, d).length));
 });
 
 test('contrainte impossible : sans légumineuses → un seul avertissement, de semaine (pas un par jour)', async () => {

@@ -95,7 +95,7 @@ test('cas cités : courgette, figue, pamplemousse et clémentine n\'apparaissent
   }
 });
 
-test('planning existant figé : régénérer un jour ou changer son type garde le mois du planning, quel que soit ctx.month', async () => {
+test('planning existant figé : régénérer un jour ou changer ses calories actives garde le mois du planning, quel que soit ctx.month', async () => {
   const w = await world();
   for (const [name, profile] of Object.entries(PROFILES)) {
     const base = plannerCtx(w, profile);
@@ -106,11 +106,11 @@ test('planning existant figé : régénérer un jour ou changer son type garde l
         const regen = P.regenerateDay(winter, plan, index, { seed: seed + 1 });
         assert.equal(regen.month, July, 'le planning garde son mois');
         for (const [, id] of regen.days[index].meals) assert.ok(mealInSeason(w.mealIdx.get(id), July), `${name} ${seed} régénération : « ${id} » hors saison en juillet`);
-        const other = plan.days[index].dayType === 'repos' ? 'courte' : 'repos';
-        const typed = P.setDayType(winter, plan, index, other, { seed: seed + 2 });
-        assert.equal(typed.days[index].dayType, other);
+        const other = plan.days[index].active === 0 ? 375 : 0;
+        const typed = P.setDayActive(winter, plan, index, other, { seed: seed + 2 });
+        assert.equal(typed.days[index].active, other);
         assert.equal(typed.month, July);
-        for (const [, id] of typed.days[index].meals) assert.ok(mealInSeason(w.mealIdx.get(id), July), `${name} ${seed} type ${other} : « ${id} » hors saison en juillet`);
+        for (const [, id] of typed.days[index].meals) assert.ok(mealInSeason(w.mealIdx.get(id), July), `${name} ${seed} ${other} kcal actives : « ${id} » hors saison en juillet`);
         // Le contexte d'un autre mois donne exactement le même résultat que le contexte de juillet : ctx.month est ignoré.
         assert.deepEqual(regen, P.regenerateDay({ ...base, month: July }, plan, index, { seed: seed + 1 }));
         assert.deepEqual(regen, P.regenerateDay(base, plan, index, { seed: seed + 1 }), 'sans mois dans le contexte : idem');
@@ -119,7 +119,7 @@ test('planning existant figé : régénérer un jour ou changer son type garde l
   }
 });
 
-test('planning d\'avant le lot (sans month) : régénération, changement de type et lecture sans filtre, même si ctx.month est défini', async () => {
+test('planning d\'avant le lot (sans month) : régénération, changement de calories actives et lecture sans filtre, même si ctx.month est défini', async () => {
   const w = await world();
   const base = plannerCtx(w, FICTIVE);
   for (const seed of SEEDS.slice(0, 5)) {
@@ -130,7 +130,7 @@ test('planning d\'avant le lot (sans month) : régénération, changement de typ
     for (const month of [January, July]) {
       const ctx = { ...base, month };
       assert.deepEqual(P.regenerateDay(ctx, reread, 1, { seed: 99 }), P.regenerateDay(base, reread, 1, { seed: 99 }), `ctx.month ${month} ignoré`);
-      assert.deepEqual(P.setDayType(ctx, reread, 3, 'repos', { seed: 5 }), P.setDayType(base, reread, 3, 'repos', { seed: 5 }));
+      assert.deepEqual(P.setDayActive(ctx, reread, 3, 0, { seed: 5 }), P.setDayActive(base, reread, 3, 0, { seed: 5 }));
       const view = P.viewPlan(ctx, reread);
       assert.equal(view.month, null);
       assert.deepEqual(warns(view, 'season'), [], 'aucun avertissement de saison sans mois');

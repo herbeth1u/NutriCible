@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as C from '../../src/calc.js';
 import * as P from '../../src/planner.js';
 import { clampFactor, FACTOR_MAX, FACTOR_MIN } from '../../src/day.js';
-import { FICTIVE, plannerCtx, world } from '../helpers.mjs';
+import { DAYS, FICTIVE, plannerCtx, uniformDays, world } from '../helpers.mjs';
 
 const SEED = 5; // lundi sortie courte, mardi veille de repas plaisir, mercredi cheat meal, jeudi lendemain de repas plaisir…
 const codes = (issues) => issues.map((i) => i.code);
@@ -16,7 +16,7 @@ function weekWithOffal(w, ctx) {
   for (let seed = SEED; seed < SEED + 300; seed++) {
     const plan = P.generateWeek(ctx, { seed });
     for (let day = 0; day < plan.days.length; day++) {
-      if (day === 1 || P.isFixedType(w.config, plan.days[day].dayType)) continue;
+      if (day === 1 || plan.days[day].cheat) continue;
       const index = plan.days[day].meals.findIndex(([, id]) => P.isOffal(ctx.mealIdx.get(id), w.config));
       if (index >= 0) return { plan, day, index, id: plan.days[day].meals[index][1] };
     }
@@ -39,12 +39,12 @@ test('swapIssues : les bonnes pastilles (déjà dans la semaine, autre catégori
   const dej = w.meals.find((m) => m.category === 'Déjeuner' && !plan.days.some((d) => d.meals.some(([, id]) => id === m.id)) );
   assert.deepEqual(P.swapIssues(ctx, plan, 1, mardiDinner, dej), [{ code: 'category', label: 'autre catégorie', level: 'warn' }]);
   // un repas plaisir qui n'est pas un bloc cheat meal (pizza) un jour de cheat meal : seuls les blocs cheat meal sont tirés ce jour-là
-  const cheatDay = plan.days.findIndex((d) => P.isFixedType(w.config, d.dayType));
+  const cheatDay = plan.days.findIndex((d) => d.cheat);
   assert.deepEqual(codes(P.swapIssues(ctx, plan, cheatDay, 0, meal('pla-pizza-margherita'))), ['category']);
   assert.deepEqual(codes(P.swapIssues(ctx, plan, cheatDay, 0, meal('pla-cheat-buffet'))), []);
   // lait + cacao sous milkCocoa.fromActive (seuil relevé à 1 400 pour une sortie moyenne de 1 125 kcal actives), à la place de la récupération
   const strict = { ...ctx, config: { ...w.config, planner: { ...w.config.planner, rules: { ...w.config.planner.rules, milkCocoa: { ...w.config.planner.rules.milkCocoa, fromActive: 1400 } } } } };
-  const moyenne = P.generateWeek(strict, { seed: SEED, dayTypes: Array(7).fill('moyenne') });
+  const moyenne = P.generateWeek(strict, { seed: SEED, days: uniformDays(DAYS.moyenne) });
   const rec = slotIndex(moyenne, 0, 'Récupération');
   for (const m of w.meals.filter((x) => P.hasMilkCocoa(x, w.config) && x.category === 'Récupération')) {
     const c = codes(P.swapIssues(strict, moyenne, 0, rec, m));
@@ -128,7 +128,7 @@ test('après un remplacement, un repas signalé donne l\'avertissement habituel 
   const ctx = plannerCtx(w, FICTIVE);
   const plan = P.generateWeek(ctx, { seed: SEED });
   const strict = { ...ctx, config: { ...w.config, planner: { ...w.config.planner, rules: { ...w.config.planner.rules, milkCocoa: { ...w.config.planner.rules.milkCocoa, fromActive: 1400 } } } } };
-  const moyenne = P.generateWeek(strict, { seed: SEED, dayTypes: Array(7).fill('moyenne') });
+  const moyenne = P.generateWeek(strict, { seed: SEED, days: uniformDays(DAYS.moyenne) });
   const rec = slotIndex(moyenne, 0, 'Récupération');
   const milkCocoa = w.meals.find((m) => P.hasMilkCocoa(m, w.config) && m.category === 'Récupération');
   const view = P.viewPlan(strict, P.replacePlanMealAt(moyenne, 0, rec, milkCocoa.id));
@@ -159,7 +159,7 @@ test('après un remplacement, un repas signalé donne l\'avertissement habituel 
   plan.days.forEach((d, di) => d.meals.forEach((_, mi) => {
     for (const cand of P.swapCandidates(ctx, plan, di, mi).slice(0, 6)) {
       for (const x of P.viewPlan(ctx, P.replacePlanMealAt(plan, di, mi, cand.id)).warnings) {
-        if (['kcal-gap', 'floor', 'macro-week'].includes(x.code)) continue; // l'écart de budget dépend des portions, pas d'une règle alimentaire
+        if (['kcal-gap', 'macro-week', 'bonus', 'bonus-take'].includes(x.code)) continue; // l'écart de budget dépend des portions, pas d'une règle alimentaire
         if (x.level === 'info') { assert.equal(x.code, 'repeat-cap'); continue; }
         assert.ok(base.has(x.code + x.day), `${d.label} : avertissement « ${x.code} » après remplacement par ${cand.name}`);
       }

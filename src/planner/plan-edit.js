@@ -2,7 +2,7 @@
 // Entrées : un planning, des index de jour et de repas, `ctx` pour l'ordre des créneaux et le budget.
 // Sorties : removeMealAt, restoreMealAt, realignedDayAdjust, replacePlanMeal (plannings, jamais modifiés en place).
 
-import { dayTypeOf, slotsFor } from './rules.js';
+import { slotOrder } from './rules.js';
 import { clampAdjust, clonePlan } from './budget.js';
 import { dropTweaksOf } from './tune.js';
 import { viewPlan } from './view.js';
@@ -16,14 +16,13 @@ export function removeMealAt(plan, dayIndex, mealIndex) {
   return next;
 }
 
-/** Rétablit le repas retiré n° `removedIndex` d'un jour, à sa place dans l'ordre des créneaux du type de journée. */
+/** Rétablit le repas retiré n° `removedIndex` d'un jour, à sa place dans l'ordre des créneaux du jour. */
 export function restoreMealAt(ctx, plan, dayIndex, removedIndex) {
   if (!plan.days[dayIndex]?.removed?.[removedIndex]) return plan;
   const next = clonePlan(plan);
   const day = next.days[dayIndex];
   const [entry] = day.removed.splice(removedIndex, 1);
-  const dt = dayTypeOf(ctx.config, day.dayType);
-  const order = dt ? slotsFor(ctx, dt) : [];
+  const order = slotOrder(ctx, day);
   const rank = (slot) => { const i = order.indexOf(slot); return i < 0 ? order.length : i; };
   const at = day.meals.findIndex(([slot]) => rank(slot) > rank(entry[0]));
   day.meals.splice(at < 0 ? day.meals.length : at, 0, entry);
@@ -34,12 +33,12 @@ export function restoreMealAt(ctx, plan, dayIndex, removedIndex) {
  * Ajustement du jour qui ramène ses apports sur la cible de maintien `budget` (utile après un retrait ou un curseur) : le facteur
  * calculé `base` est celui d'avant le retrait, l'ajustement du jour compense donc les repas retirés et l'ajustement de la semaine.
  * Borné à la plage du jour.
- * Sans budget (pas de profil), jour fixe ou jour vide : l'ajustement actuel est rendu.
+ * Sans budget (pas de profil), sans repas à ajuster (jour de cheat meal sans complément) ou jour vide : l'ajustement actuel est rendu.
  */
 export function realignedDayAdjust(ctx, plan, dayIndex) {
   const d = viewPlan(ctx, plan).days[dayIndex];
-  if (!d || d.fixed || d.budget === null || !(d.totals.kcal > 0)) return plan.days[dayIndex]?.adjust ?? 1;
-  return clampAdjust(ctx.config, 'day', d.budget / (d.totals.kcal * d.base * (plan.adjust ?? 1)));
+  if (!d || d.budget === null || !d.scalable || !(d.scaled.kcal > 0)) return plan.days[dayIndex]?.adjust ?? 1;
+  return clampAdjust(ctx.config, 'day', (d.budget - d.fixedKcal) / (d.scaled.kcal * d.base * (plan.adjust ?? 1)));
 }
 
 /** Remplace un repas du planning (variante issue d'une substitution, par exemple) en gardant son créneau. */

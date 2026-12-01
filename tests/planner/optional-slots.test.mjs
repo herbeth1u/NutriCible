@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { FICTIVE, FICTIVE_F, plannerCtx, world } from '../helpers.mjs';
+import { DAYS, FICTIVE, FICTIVE_F, plannerCtx, uniformDays, world } from '../helpers.mjs';
 
 const PROFILES = {
   homme: FICTIVE,
@@ -15,8 +15,8 @@ const COLLATION = 'Collation';
 const EFFORT = "Pendant l'effort";
 const slotsOfDay = (day) => day.meals.map(([slot]) => slot);
 const sorted = (list) => [...list].sort();
-/** Semaine dont les 7 jours ont le même type (échantillon large d'un type de journée). */
-const uniform = (ctx, seed, type) => P.generateWeek(ctx, { seed, dayTypes: Array(7).fill(type) });
+/** Semaine dont les 7 jours sont identiques (échantillon large d'un niveau de calories actives) : `type` est une clé de DAYS. */
+const uniform = (ctx, seed, type) => P.generateWeek(ctx, { seed, days: uniformDays(DAYS[type]) });
 const withPlanner = (ctx, patch) => ({ ...ctx, config: { ...ctx.config, planner: { ...ctx.config.planner, ...patch } } });
 /** Part des jours (types uniformes, deux profils) où `slot` est présent. */
 function presence(ctx, type, slot, seeds = SEEDS) {
@@ -26,16 +26,16 @@ function presence(ctx, type, slot, seeds = SEEDS) {
   return on / n;
 }
 
-test('optionalSlots : collation partout, effort seulement sous requiredFrom (sortie courte), jamais un jour fixe', async () => {
+test('optionalSlots : collation partout, effort seulement sous requiredFrom (375 kcal actives), jamais un jour de cheat meal', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
-  const of = (id) => sorted(P.optionalSlots(ctx, P.dayTypeOf(w.config, id)));
-  for (const id of ['courte', 'veille-plaisir', 'lendemain-plaisir']) assert.deepEqual(of(id), sorted([COLLATION, EFFORT]), `${id} : 375 kcal actives, effort optionnel`);
-  for (const id of ['moyenne', 'longue', 'repos', 'dimanche', 'veille-longue']) assert.deepEqual(of(id), [COLLATION], `${id} : effort et récupération, quand ils existent, sont obligatoires`);
-  assert.deepEqual(of('cheat'), []);
+  const of = (active, cheat = false) => sorted(P.optionalSlots(ctx, { active, cheat }));
+  assert.deepEqual(of(375), sorted([COLLATION, EFFORT]), '375 kcal actives : effort optionnel');
+  for (const a of [0, 1125, 1500]) assert.deepEqual(of(a), [COLLATION], `${a} kcal actives : effort et récupération, quand ils existent, sont obligatoires`);
+  for (const a of [0, 375, 1500]) assert.deepEqual(of(a, true), [], `${a} kcal actives, cheat meal`);
 });
 
-test('les créneaux obligatoires ne sont jamais omis, un jour fixe est inchangé (semaine type et types uniformes)', async () => {
+test('les créneaux obligatoires ne sont jamais omis, un jour de cheat meal est inchangé (semaine type et jours uniformes)', async () => {
   const w = await world();
   for (const [name, profile] of Object.entries(PROFILES)) {
     const ctx = plannerCtx(w, profile);
@@ -43,13 +43,12 @@ test('les créneaux obligatoires ne sont jamais omis, un jour fixe est inchangé
       const plans = [P.generateWeek(ctx, { seed }), ...['moyenne', 'longue', 'courte', 'repos'].map((t) => uniform(ctx, seed, t))];
       for (const plan of plans) {
         for (const d of plan.days) {
-          const dt = P.dayTypeOf(w.config, d.dayType);
-          const planned = P.slotsFor(ctx, dt);
-          const optional = P.optionalSlots(ctx, dt);
+          const planned = P.slotsFor(ctx, d);
+          const optional = P.optionalSlots(ctx, d);
           const have = slotsOfDay(d);
-          for (const s of planned) if (!optional.includes(s)) assert.equal(have.filter((x) => x === s).length, 1, `${name}, graine ${seed}, ${d.dayType} : « ${s} » obligatoire`);
-          for (const s of have) assert.ok(planned.includes(s), `${name}, graine ${seed} : créneau inattendu « ${s} »`);
-          if (P.isFixedType(w.config, d.dayType)) assert.deepEqual(have, ['Repas plaisir']);
+          for (const s of planned) if (!optional.includes(s)) assert.equal(have.filter((x) => x === s).length, 1, `${name}, graine ${seed}, ${d.active} kcal actives : « ${s} » obligatoire`);
+          if (d.cheat) assert.equal(have[0], 'Repas plaisir');
+          else for (const s of have) assert.ok(planned.includes(s), `${name}, graine ${seed} : créneau inattendu « ${s} »`);
           assert.deepEqual(d.removed, [], 'un créneau omis n\'est pas un repas retiré');
         }
       }
@@ -88,16 +87,15 @@ test('marge : un créneau optionnel tient dans goal × (1 + tol) − les kcal d�
       const plan = P.generateWeek(ctx, { seed });
       const budgets = P.planBudgets(ctx, plan);
       plan.days.forEach((d, i) => {
-        const dt = P.dayTypeOf(w.config, d.dayType);
-        const optional = P.optionalSlots(ctx, dt);
-        const goal = budgets?.[i] ?? w.config.planner.fallbackRestKcal + P.activeOf(ctx, dt); // sans profil : repos générique + calories actives
+        const optional = P.optionalSlots(ctx, d);
+        const goal = budgets?.[i] ?? w.config.planner.fallbackRestKcal + P.activeOf(d); // sans profil : repos générique + calories actives
         if (!optional.length || !(goal > 0)) return;
         const kcal = (slot) => { const e = d.meals.find(([s]) => s === slot); return e ? ctx.mealIdx.get(e[1]).totals.kcal : null; };
         let drawn = d.meals.filter(([s]) => !optional.includes(s)).reduce((n, [, id]) => n + ctx.mealIdx.get(id).totals.kcal, 0);
         for (const slot of priority.filter((s) => optional.includes(s))) {
           const k = kcal(slot);
           if (k === null) continue;
-          assert.ok(k <= goal * (1 + tol) - drawn + 1e-6, `${name}, graine ${seed}, ${d.dayType}, « ${slot} » : ${k.toFixed(0)} kcal pour une marge de ${(goal * (1 + tol) - drawn).toFixed(0)}`);
+          assert.ok(k <= goal * (1 + tol) - drawn + 1e-6, `${name}, graine ${seed}, ${d.active} kcal actives, « ${slot} » : ${k.toFixed(0)} kcal pour une marge de ${(goal * (1 + tol) - drawn).toFixed(0)}`);
           drawn += k;
           checked += 1;
         }
@@ -121,7 +119,7 @@ test('priorité : le créneau décidé en dernier est omis plus souvent que s\'i
 test('sans profil : la marge se calcule sur fallbackRestKcal + calories actives, un repos générique plus bas borne davantage', async () => {
   const w = await world();
   const base = plannerCtx(w, null);
-  assert.equal(base.targets, null);
+  assert.equal(base.profile, null);
   const small = withPlanner(base, { fallbackRestKcal: w.config.planner.fallbackRestKcal * 0.5 });
   const big = withPlanner(base, { fallbackRestKcal: w.config.planner.fallbackRestKcal * 2 });
   assert.ok(presence(small, 'courte', COLLATION) < presence(big, 'courte', COLLATION), 'moins de collations quand le repos générique est bas');

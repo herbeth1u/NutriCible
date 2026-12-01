@@ -1,44 +1,28 @@
-// src/planner/rules.js — types de journée, calories actives du jour, créneaux par seuils et drapeaux de règles d'un repas (aucun tirage).
-// Entrées : `ctx` (config, cibles) ou `config` (bloc `planner`), un type de journée, un repas résolu, un planning.
-// Sorties : dayTypeOf, activeOf, slotsFor, optionalSlots, flagsOf, isLegume, foodIdsOf, withPlanMonth… ; monthOf, mealIndex, NEEDS, SLOT (internes).
+// src/planner/rules.js — calories actives du jour, créneaux par seuils, jour de cheat meal et drapeaux de règles d'un repas (aucun tirage).
+// Entrées : `ctx` (config, profil) ou `config` (bloc `planner`), un jour { active, cheat }, un repas résolu, un planning.
+// Sorties : activeOf, slotsFor, optionalSlots, completionSlots, flagsOf, isLegume, foodIdsOf, withPlanMonth… ; monthOf, mealIndex, NEEDS, SLOT (internes).
 
-import { activeKcal, emptyProfile } from '../calc.js';
 import { isMonth } from '../season.js';
 
 /** Créneaux : les noms sont ceux des catégories de repas (config.categories). */
 export const SLOT = { breakfast: 'Petit-déjeuner', lunch: 'Déjeuner', snack: 'Collation', effort: "Pendant l'effort", recovery: 'Récupération', dinner: 'Dîner', cheat: 'Repas plaisir' };
 
-export const PLAN_VERSION = 1;
+export const PLAN_VERSION = 2;
 /** Mois de référence du contexte (entier 1–12) ou null. */
 export const monthOf = (ctx) => (isMonth(ctx?.month) ? ctx.month : null);
 /** Contexte d'un planning existant : son mois (plan.month) remplace celui du contexte. */
 export const withPlanMonth = (ctx, plan) => { const m = isMonth(plan?.month) ? plan.month : null; return ctx.month === m ? ctx : { ...ctx, month: m }; };
 
 export const mealIndex = (ctx) => ctx.mealIdx ?? new Map(ctx.meals.map((m) => [m.id, m]));
-export const dayTypeOf = (config, id) => config.dayTypes.find((t) => t.id === id) ?? null;
-export const isFixedType = (config, id) => config.planner.fixedDayTypes.includes(id);
-/**
- * Calories actives du jour (kcal) : celles de la cible du type de journée quand le profil est complet, sinon le milieu de plage de sa sortie
- * (1 500 pour la longue : aucune donnée personnelle). Toute la sélection par seuils (créneaux, pools, lait + cacao) lit ce nombre.
- */
-export function activeOf(ctx, dt) {
-  const t = ctx.targets?.[dt.id];
-  return t ? t.active : activeKcal(dt.outing, emptyProfile(), ctx.config);
-}
 const EPS = 1e-9;
+/** Calories actives du jour (kcal) : `day.active` s'il est fini et positif, sinon 0. Toute la sélection par seuils (créneaux, pools, lait + cacao) lit ce nombre. */
+export const activeOf = (day) => (typeof day?.active === 'number' && Number.isFinite(day.active) && day.active > 0 ? day.active : 0);
 /** Jour long : petit-déjeuner « OK avant effort », repas de midi et du soir copieux, sortie le matin. */
-export const isLongDay = (ctx, dt) => activeOf(ctx, dt) >= ctx.config.planner.activity.longFrom - EPS;
+export const isLongDay = (ctx, day) => activeOf(day) >= ctx.config.planner.activity.longFrom - EPS;
 
-/**
- * Créneaux d'un jour, dans l'ordre de la journée, d'après ses calories actives `a` : Petit-déjeuner, Déjeuner, Dîner et Collation (optionnelle) ;
- * « Pendant l'effort » dès `effort.optionalFrom` ; « Récupération » quand `recovery.carbShare × a / 4` atteint `recovery.minCarbs` g.
- * Dès `longFrom` la sortie est le matin (effort et récupération avant le déjeuner), sinon le soir. Un jour fixe (cheat meal) : « Repas plaisir » seul.
- */
-export function slotsFor(ctx, dt) {
-  const { config } = ctx;
-  if (isFixedType(config, dt.id)) return [SLOT.cheat];
-  const a = activeOf(ctx, dt);
-  const { effort, recovery, longFrom } = config.planner.activity;
+/** Créneaux d'un jour ordinaire de `a` calories actives (voir `slotsFor`). */
+function regularSlots(ctx, a) {
+  const { effort, recovery, longFrom } = ctx.config.planner.activity;
   const out = [];
   if (a >= effort.optionalFrom - EPS) out.push(SLOT.effort);
   if ((recovery.carbShare * a) / 4 >= recovery.minCarbs - EPS) out.push(SLOT.recovery);
@@ -47,14 +31,34 @@ export function slotsFor(ctx, dt) {
 }
 
 /**
- * Créneaux optionnels d'un jour, dans l'ordre des créneaux : la collation, et « Pendant l'effort » tant que `a` < `effort.requiredFrom`
- * (obligatoire au-delà). « Récupération » est obligatoire quand elle existe. Aucun sur un jour fixe.
+ * Créneaux d'un jour, dans l'ordre de la journée, d'après ses calories actives `a` : Petit-déjeuner, Déjeuner, Dîner et Collation (optionnelle) ;
+ * « Pendant l'effort » dès `effort.optionalFrom` ; « Récupération » quand `recovery.carbShare × a / 4` atteint `recovery.minCarbs` g.
+ * Dès `longFrom` la sortie est le matin (effort et récupération avant le déjeuner), sinon le soir. Un jour de cheat meal : « Repas plaisir » seul
+ * (les repas qui le complètent, quand la dépense dépasse le cheat meal, sont tirés à part : `completionSlots`).
  */
-export function optionalSlots(ctx, dt) {
-  if (isFixedType(ctx.config, dt.id)) return [];
-  const a = activeOf(ctx, dt);
+export const slotsFor = (ctx, day) => (day.cheat === true ? [SLOT.cheat] : regularSlots(ctx, activeOf(day)));
+
+/**
+ * Créneaux d'un jour ordinaire qui s'ajoutent au cheat meal d'un jour de cheat, dans l'ordre de la spécification : « Pendant l'effort » (dès
+ * `effort.optionalFrom`), « Récupération » (s'il existe), Collation, Dîner, Déjeuner, Petit-déjeuner.
+ */
+export function completionSlots(ctx, day) {
+  const regular = regularSlots(ctx, activeOf(day));
+  return [SLOT.effort, SLOT.recovery, SLOT.snack, SLOT.dinner, SLOT.lunch, SLOT.breakfast].filter((s) => regular.includes(s));
+}
+
+/** Ordre d'affichage des repas d'un jour : ses créneaux ; un jour de cheat meal : « Repas plaisir », puis les créneaux d'un jour ordinaire de même activité. */
+export const slotOrder = (ctx, day) => (day.cheat === true ? [SLOT.cheat, ...regularSlots(ctx, activeOf(day))] : slotsFor(ctx, day));
+
+/**
+ * Créneaux optionnels d'un jour, dans l'ordre des créneaux : la collation, et « Pendant l'effort » tant que `a` < `effort.requiredFrom`
+ * (obligatoire au-delà). « Récupération » est obligatoire quand elle existe. Aucun un jour de cheat meal.
+ */
+export function optionalSlots(ctx, day) {
+  if (day.cheat === true) return [];
+  const a = activeOf(day);
   const req = ctx.config.planner.activity.effort.requiredFrom;
-  return slotsFor(ctx, dt).filter((s) => s === SLOT.snack || (s === SLOT.effort && a < req - EPS));
+  return slotsFor(ctx, day).filter((s) => s === SLOT.snack || (s === SLOT.effort && a < req - EPS));
 }
 
 const FLAGS = new WeakMap(); // config → (repas → drapeaux) : évite de reparcourir les lignes à chaque tirage
@@ -80,7 +84,7 @@ export const isSalmon = (m, config) => flagsOf(m, config).salmon;
 export const isOffal = (m, config) => flagsOf(m, config).offal;
 export const hasMilkCocoa = (m, config) => flagsOf(m, config).milkCocoa;
 /** Lait + cacao sucré : seulement dès `milkCocoa.fromActive` kcal actives. */
-export const milkCocoaAllowed = (ctx, dt) => activeOf(ctx, dt) >= ctx.config.planner.rules.milkCocoa.fromActive - EPS;
+export const milkCocoaAllowed = (ctx, day) => activeOf(day) >= ctx.config.planner.rules.milkCocoa.fromActive - EPS;
 
 export const NEEDS = { salmon: isSalmon, legume: isLegume };
 
