@@ -1,4 +1,4 @@
-// tests/data/rules-effort.test.mjs : règles alimentaires autour de l'effort : petits-déjeuners de sortie longue, glucides pendant l'effort, plus de types de sortie dans la config.
+// tests/data/rules-effort.test.mjs : règles alimentaires autour de l'effort : petits-déjeuners des jours à fortes calories actives, glucides pendant l'effort, plus de types de sortie dans la config.
 // Déplacé de tests/data.test.mjs (lot 6) ; lot 2 : le petit-déjeuner d'un jour long se choisit par le tag « OK avant effort », plus par un contexte.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +21,7 @@ test('règle : un jour long ne tire que des petits-déjeuners « OK avant effort
   const label = w.config.autoTags.okBeforeEffort.label;
   const ctx = plannerCtx(w);
   for (const seed of [1, 2, 3, 4, 5, 6]) {
-    const plan = P.generateWeek(ctx, { seed }); // semaine type : une sortie longue (1 500) et une moyenne (1 125), toutes deux au-dessus de longFrom
+    const plan = P.generateWeek(ctx, { seed }); // semaine type : un jour à 1 500 kcal actives et un à 1 125, tous deux au-dessus de longFrom
     for (const d of plan.days.filter((x) => x.active >= w.config.planner.activity.longFrom)) {
       const [, id] = d.meals.find(([slot]) => slot === 'Petit-déjeuner');
       assert.ok(w.mealIdx.get(id).autoTags.includes(label), `graine ${seed}, ${d.label} : ${id}`);

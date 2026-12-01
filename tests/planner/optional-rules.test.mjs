@@ -53,11 +53,11 @@ test('empty-slot : un créneau obligatoire vide est signalé, un créneau option
   const without = (slot) => ({ ...plan, days: plan.days.map((d, i) => (i === index ? { ...d, meals: d.meals.filter(([s]) => s !== slot) } : d)) });
   const emptyOf = (p) => P.viewPlan(ctx, p).warnings.filter((x) => x.code === 'empty-slot' && x.day === day.label);
   assert.equal(emptyOf(without(COLLATION)).length, 0, 'collation absente : rien à signaler');
-  assert.equal(emptyOf(without(EFFORT)).length, 0, 'effort absent un jour de sortie courte (375 kcal actives, sous requiredFrom) : rien à signaler');
+  assert.equal(emptyOf(without(EFFORT)).length, 0, 'effort absent un jour à 375 kcal actives (sous requiredFrom) : rien à signaler');
   const dej = emptyOf(without('Déjeuner'));
   assert.equal(dej.length, 1);
   assert.match(dej[0].text, /Déjeuner/);
-  // la récupération reste obligatoire un jour de sortie longue
+  // la récupération reste obligatoire un jour à 1 500 kcal actives
   const longue = uniform(ctx, 1, 'longue');
   const stripped = { ...longue, days: longue.days.map((d, i) => (i === 0 ? { ...d, meals: d.meals.filter(([s]) => s !== RECUP) } : d)) };
   assert.equal(P.viewPlan(ctx, stripped).warnings.filter((x) => x.code === 'empty-slot' && x.day === longue.days[0].label).length, 1);
@@ -88,7 +88,7 @@ test('regenerateDay, setDayActive, remplacement et retrait : un jour sans collat
   let omittedDay = -1;
   for (let s = 1; s < 40 && omittedDay < 0; s += 1) {
     plan = uniform(ctx, s, 'courte');
-    omittedDay = plan.days.findIndex((d) => d.meals.length < 5); // sortie courte : 5 créneaux (collation et effort optionnels)
+    omittedDay = plan.days.findIndex((d) => d.meals.length < 5); // jour à 375 kcal actives : 5 créneaux (collation et effort optionnels)
   }
   assert.ok(omittedDay >= 0, 'un jour avec un créneau omis existe');
   // retrait puis rétablissement : le créneau reprend sa place, aucun avertissement de créneau vide
@@ -107,7 +107,7 @@ test('regenerateDay, setDayActive, remplacement et retrait : un jour sans collat
   for (const s of ['Petit-déjeuner', 'Déjeuner', 'Dîner']) assert.ok(slotsOfDay(regen.days[omittedDay]).includes(s));
   // calories actives portées à 1 500 : récupération et effort redeviennent obligatoires
   const longue = P.setDayActive(ctx, plan, omittedDay, 1500);
-  for (const s of [RECUP, EFFORT]) assert.ok(slotsOfDay(longue.days[omittedDay]).includes(s), `« ${s} » obligatoire en sortie longue`);
+  for (const s of [RECUP, EFFORT]) assert.ok(slotsOfDay(longue.days[omittedDay]).includes(s), `« ${s} » obligatoire à 1 500 kcal actives`);
   const view = P.viewPlan(ctx, longue);
   assert.ok(view.shopping.groups.length > 0);
 });

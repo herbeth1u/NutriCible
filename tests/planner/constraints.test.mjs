@@ -45,7 +45,7 @@ test('contrainte impossible : sept jours de cheat meal pour deux repas → au-de
   assert.ok(view.days.every((d) => d.items.length === 1));
 });
 
-test('sept jours de sortie longue : assez de repas sous les seuils numériques et leur relâchement, variété tenue sans avertissement', async () => {
+test('sept jours à 1 500 kcal actives : assez de repas sous les seuils numériques et leur relâchement, variété tenue sans avertissement', async () => {
   const w = await world();
   const ctx = plannerCtx(w);
   for (const seed of [2, 3, 4, 5]) {

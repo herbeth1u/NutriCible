@@ -56,7 +56,7 @@ test('les créneaux obligatoires ne sont jamais omis, un jour de cheat meal est 
   }
 });
 
-test('chaque créneau optionnel de sortie courte est présent et absent au moins une fois ; l\'ordre de priorité fixe lequel saute en premier', async () => {
+test('chaque créneau optionnel d\'un jour à 375 kcal actives est présent et absent au moins une fois ; l\'ordre de priorité fixe lequel saute en premier', async () => {
   const w = await world();
   const { priority } = w.config.planner.optionalLast;
   const states = { [COLLATION]: new Set(), [EFFORT]: new Set() };
