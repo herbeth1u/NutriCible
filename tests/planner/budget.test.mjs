@@ -14,7 +14,6 @@ const PROFILES = {
   'sans profil': null,
 };
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
-const codes = (view) => view.warnings.map((x) => x.code);
 /** Même contexte avec une semaine type modifiée : `patch` = { rang: { active?, cheat? } }. */
 const withWeek = (ctx, patch) => ({ ...ctx, week: effectiveWeek(ctx.week, ctx.week.map((d, i) => ({ active: d.active, cheat: d.cheat, ...(patch[i] ?? {}) }))) });
 const WEEKS = { 'sans cheat meal': { 2: { cheat: false } }, 'un cheat meal': {}, 'deux cheat meals': { 5: { cheat: true } } };

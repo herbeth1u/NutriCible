@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
 import { DAYS, plannerCtx, uniformDays, world } from '../helpers.mjs';
 
-const SEED = 5; // lundi sortie courte, mardi veille de repas plaisir, mercredi cheat meal, jeudi lendemain de repas plaisir…
+const SEED = 5; // graine fixe du tirage ; la semaine type est celle de data/days.json
 const idsOf = (list) => list.map((m) => m.id);
 const slotIndex = (plan, di, slot) => plan.days[di].meals.findIndex(([s]) => s === slot);
 
@@ -66,7 +66,7 @@ test('swapCandidates : lait + cacao seulement dès milkCocoa.fromActive kcal act
   for (let mi = 0; mi < plan.days[0].meals.length; mi += 1) assert.ok(P.swapCandidates(strict, plan, 0, mi).every((m) => !P.hasMilkCocoa(m, w.config)), `créneau ${mi} : lait + cacao proposé`);
   const issues = P.swapIssues(strict, plan, 0, at, milkCocoa.find((m) => m.category === 'Récupération'));
   assert.ok(issues.some((x) => x.code === 'milk-cocoa' && x.level === 'warn' && /kcal actives/.test(x.label)));
-  // la sortie longue (1 500) passe le seuil relevé
+  // le jour à 1 500 kcal actives passe le seuil relevé
   const longue = P.generateWeek(strict, { seed: SEED, days: uniformDays(DAYS.longue) });
   assert.ok(P.milkCocoaAllowed(strict, DAYS.longue));
   assert.ok(P.swapCandidates(strict, longue, 0, slotIndex(longue, 0, 'Récupération')).some((m) => P.hasMilkCocoa(m, w.config)));

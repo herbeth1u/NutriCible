@@ -5,7 +5,7 @@ import * as P from '../../src/planner.js';
 import { clampFactor, FACTOR_MAX, FACTOR_MIN } from '../../src/day.js';
 import { DAYS, FICTIVE, plannerCtx, uniformDays, world } from '../helpers.mjs';
 
-const SEED = 5; // lundi sortie courte, mardi veille de repas plaisir, mercredi cheat meal, jeudi lendemain de repas plaisir…
+const SEED = 5; // graine fixe du tirage ; la semaine type est celle de data/days.json
 const codes = (issues) => issues.map((i) => i.code);
 const idsOf = (list) => list.map((m) => m.id);
 const slotIndex = (plan, di, slot) => plan.days[di].meals.findIndex(([s]) => s === slot);
@@ -42,7 +42,7 @@ test('swapIssues : les bonnes pastilles (déjà dans la semaine, autre catégori
   const cheatDay = plan.days.findIndex((d) => d.cheat);
   assert.deepEqual(codes(P.swapIssues(ctx, plan, cheatDay, 0, meal('pla-pizza-margherita'))), ['category']);
   assert.deepEqual(codes(P.swapIssues(ctx, plan, cheatDay, 0, meal('pla-cheat-buffet'))), []);
-  // lait + cacao sous milkCocoa.fromActive (seuil relevé à 1 400 pour une sortie moyenne de 1 125 kcal actives), à la place de la récupération
+  // lait + cacao sous milkCocoa.fromActive (seuil relevé à 1 400 pour un jour à 1 125 kcal actives), à la place de la récupération
   const strict = { ...ctx, config: { ...w.config, planner: { ...w.config.planner, rules: { ...w.config.planner.rules, milkCocoa: { ...w.config.planner.rules.milkCocoa, fromActive: 1400 } } } } };
   const moyenne = P.generateWeek(strict, { seed: SEED, days: uniformDays(DAYS.moyenne) });
   const rec = slotIndex(moyenne, 0, 'Récupération');

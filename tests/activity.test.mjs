@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activityNote, clampActive } from '../src/activity.js';
-import { FICTIVE, world } from './helpers.mjs';
 
 const CONFIG = { activity: { max: 6000, step: 10 } };
 
