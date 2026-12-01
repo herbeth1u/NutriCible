@@ -1,9 +1,9 @@
 // src/store/plan.js — actions du planificateur : génération, remplacement, retrait, ajustements, annulation d'un niveau, passage dans « Ma journée ».
 // Entrées : state.plan, le contexte et le planning lu (derived.js) ; les fonctions pures de src/planner.js ; loadDay (day.js du dossier).
-// Sorties : generatePlan, regeneratePlanDay, setPlanDayActive, setPlanDayCheat, replaceInPlan, swapPlanMeal, removePlanMeal, restorePlanMeal, setPlanAdjust, setPlanDayAdjust, realignPlanDay, undoPlan, addPlanDayToMyDay, copyShoppingList, applyReplace, replaceLabel.
+// Sorties : generatePlan, regeneratePlanDay, setPlanDayActive, setPlanDayCheat, replaceInPlan, swapPlanMeal, removePlanMeal, restorePlanMeal, setPlanAdjust, setPlanDayAdjust, realignPlanDay, undoPlan, addPlanDayToMyDay, copyShoppingList, usageOf, applyReplace, replaceLabel.
 
 import { itemsFromPlanDay } from '../day.js';
-import { carryAdjust, clampAdjust, generateWeek, realignedDayAdjust, regenerateDay, removeMealAt, replacePlanMeal, replacePlanMealAt, restoreMealAt, setDayActive, setDayCheat, shoppingToText } from '../planner.js';
+import { carryAdjust, clampAdjust, foodUsage, generateWeek, realignedDayAdjust, regenerateDay, removeMealAt, replacePlanMeal, replacePlanMealAt, restoreMealAt, setDayActive, setDayCheat, shoppingToText } from '../planner.js';
 import { plain, state } from './state.js';
 import { config, mealIdx, plannerCtx, planView, refreshClockMonth } from './derived.js';
 import { copyWithToast, toast } from './ui.js';
@@ -96,6 +96,8 @@ export function addPlanDayToMyDay(index) {
   return true;
 }
 export const copyShoppingList = () => planView.value && copyWithToast(shoppingToText(planView.value.shopping), 'Liste de courses copiée.');
+/** Repas de la semaine qui contiennent l'aliment `foodId` (modale « Où est-il ? ») : dérivé du planning lu, donc à jour après un remplacement, un retrait ou « Annuler » ; liste vide sans planning. */
+export const usageOf = (foodId) => foodUsage(planView.value?.days ?? [], foodId);
 
 // Où va une variante (« Ma journée » ou planning) : ici et non dans day.js, car applyReplace appelle replaceInPlan (plan.js importe day.js, jamais l'inverse).
 /**
