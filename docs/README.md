@@ -5,10 +5,12 @@ Documentation par sujet. `CLAUDE.md` (à la racine) garde les règles, les invar
 - `organisation-du-code.md` : plafonds de taille, façades, volumes de données, contrôles automatiques, découper un fichier, ajouter un module, méthode de travail avec git.
 - `architecture.md` : carte des modules de `src/`, flux de données (`data/` vers le store, les composants).
 - `planificateur/` : règles du planificateur de semaine, un fichier par sujet (index dans `planificateur/README.md`).
-- `store.md` : état, mois du Planificateur, « Ajouter à Ma journée », fiche repas, pile de boîtes de dialogue.
-- `jour-et-semaine.md` : « Ma journée », préférences, bilan hebdomadaire, journées types, semaine type modifiable.
+- `budget-de-la-semaine.md` : modèle de calcul du budget de chaque jour (`balanceWeek`), invariants, paramètres, cas limites.
+- `hypotheses-et-sources.md` : hypothèses validées par mesure, critères d'acceptation et sources scientifiques du modèle.
+- `store.md` : état, mois du Planificateur, jour et semaine, « Ajouter à Ma journée », fiche repas, pile de boîtes de dialogue.
+- `jour-et-semaine.md` : « Ma journée » et la semaine type (calories actives et cheat meal par jour), préférences, bilan de la semaine.
 - `modele-de-donnees.md` : aliment, repas, règles automatiques de `config.json`, volumes et manifeste.
-- `sauvegarde.md` : sauvegarde JSON, formats 1 à 6, migrations, fusion.
-- `procedures.md` : ajouter un repas, un aliment, un contexte ; régler le planificateur ; conventions.
-- `verifications.md` : tests automatiques et liste de contrôle manuelle de l'interface, par onglet.
+- `sauvegarde.md` : sauvegarde JSON, formats 1 à 8, migrations, fusion.
+- `procedures.md` : ajouter un repas, un aliment, une catégorie ; régler le planificateur ; conventions.
+- `verifications.md` : tests automatiques et liste de contrôle manuelle de l'interface, par onglet, et vérification manuelle du budget.
 - `utilisation/` : mode d'emploi de l'application (planificateur, fiche repas et substitution).
