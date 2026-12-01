@@ -1,8 +1,9 @@
 // src/store/derived.js — toutes les valeurs dérivées (computed) : aliments, repas, profil, « Ma journée », semaine type, mois, planning lu.
 // Entrées : state (state.base, state.user, state.day, state.plan, state.ui.month) ; l'horloge, lue ici seulement (clockMonth).
-// Sorties : config, foodIdx, foods, meals, mealIdx, profile, dayRows, dayTotals, dayTarget, week, weekPlan, clockMonth, monthSelected, plannerCtx, planView, planMonthNote… (liste : README.md).
+// Sorties : config, foodIdx, foods, meals, mealIdx, profile, activityShortcuts, dayRows, dayTotals, dayTarget, week, weekPlan, clockMonth, monthSelected, plannerCtx, planView, planMonthNote… (liste : README.md).
 
 import { computed, ref } from '../vue.js';
+import { shortcutValues } from '../activity.js';
 import * as C from '../calc.js';
 import { effectiveFactor } from '../day.js';
 import { viewPlan } from '../planner.js';
@@ -41,6 +42,8 @@ export const dayRows = computed(() => state.day.items.map((it, index) => {
 export const dayTotals = computed(() => C.dayTotals(state.day.items.map((it) => ({ meal: it.meal, factor: effectiveFactor(it, state.day.global), resolved: dayMeal(it) })), mealIdx.value).totals);
 /** Cible de « Ma journée » : la demande du jour (calories actives, case cheat meal) sans équilibrage de la semaine ; null sans profil complet. */
 export const dayTarget = computed(() => (profile.value && config.value ? C.dayTarget({ active: state.day.active, cheat: state.day.cheat }, profile.value, config.value) : null));
+/** Valeurs des 4 raccourcis de calories actives : ceux du profil (même incomplet), sinon ceux de la config. */
+export const activityShortcuts = computed(() => (config.value ? shortcutValues(state.user.profile, config.value) : []));
 export const foodTypes = computed(() => config.value?.foodTypes ?? []);
 const activeMax = () => config.value?.activity?.max;
 /** Semaine type effective : celle d'origine (data/days.json), avec les { active, cheat } choisis dans « Cibles et hypothèses » (state.user.week). */
