@@ -1,4 +1,4 @@
-/* src/styles/dialogs.css — boîtes de dialogue, formulaires et sélecteur d'aliments. */
+/* src/styles/dialogs.css — boîtes de dialogue, formulaires, sélecteur d'aliments et modale « Où est-il ? ». */
 /* --- boîtes de dialogue et formulaires */
 .backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .5); display: flex; align-items: flex-end; justify-content: center; padding: 0; }
 .modal { background: var(--surface); width: 100%; max-width: 40rem; max-height: 94vh; display: flex; flex-direction: column; border-radius: var(--radius) var(--radius) 0 0; box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
@@ -31,6 +31,29 @@
 .errors { color: var(--danger); margin: 0; padding-left: 1.1rem; } .errors:empty { display: none; }
 .impact { border: 1px solid var(--border); border-radius: 10px; padding: .4rem .8rem; background: var(--surface2); }
 .impact h3 { margin: .2rem 0; } .help p { margin: .4rem 0; } .used { margin: .3rem 0; padding-left: 1.2rem; }
+
+/* --- modale « Où est-il ? » : un tableau, une carte par repas sous 480 px (aucun défilement horizontal) */
+.usage-sum { margin: 0 0 .5rem; }
+.usage-table { width: 100%; border-collapse: collapse; }
+.usage-table th, .usage-table td { padding: .35rem .5rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.usage-table thead th { font-size: .85rem; color: var(--muted); }
+.usage-table tfoot th, .usage-table tfoot td { border-bottom: 0; }
+.usage-table .u-name .linklike { min-height: 2.75rem; }
+.usage-table .u-act, .usage-table .u-kcal, .usage-table .u-qty { white-space: nowrap; }
+.usage-table .u-act .icon { min-width: 2.75rem; min-height: 2.75rem; }
+@media (max-width: 479px) {
+  .usage-table, .usage-table tbody, .usage-table tfoot { display: block; }
+  .usage-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .usage-table tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 0 .6rem; margin-bottom: .6rem; padding: .4rem .6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); }
+  .usage-table tbody th, .usage-table tbody td { padding: .1rem 0; border-bottom: 0; }
+  .usage-table .u-day { grid-area: 1 / 1; font-weight: 600; }
+  .usage-table .u-slot { grid-area: 1 / 2; text-align: right; }
+  .usage-table .u-name { grid-area: 2 / 1 / 3 / -1; }
+  .usage-table .u-kcal { grid-area: 3 / 1; }
+  .usage-table .u-qty { grid-area: 3 / 2; text-align: right; font-weight: 600; }
+  .usage-table .u-act { grid-area: 4 / 1 / 5 / -1; display: flex; justify-content: flex-end; gap: .3rem; }
+  .usage-table tfoot tr { display: flex; justify-content: space-between; padding: .2rem .6rem; }
+}
 
 @media (min-width: 640px) {
   .backdrop { align-items: center; padding: 1rem; } .modal { border-radius: var(--radius); }
