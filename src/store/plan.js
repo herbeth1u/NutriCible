@@ -31,7 +31,7 @@ export function generatePlan({ reset = false } = {}) {
   return commitPlan(reset ? next : carryAdjust(next, state.plan), reset ? 'retour à la semaine type' : 'nouvelle semaine');
 }
 export const regeneratePlanDay = (index) => commitPlan(state.plan && regenerateDay(plannerCtx.value, state.plan, index, { seed: newSeed() }), `régénération du ${state.plan?.days[index]?.label ?? 'jour'}`.toLowerCase());
-/** Change les calories actives d'un jour du planning et le regénère (libellé d'annulation : « changement des calories actives du lundi »). */
+/** Change les calories actives d'un jour du planning : ses repas sont gardés tant que c'est possible, sinon il est regénéré (libellé d'annulation : « changement des calories actives du lundi »). */
 export const setPlanDayActive = (index, active) => commitPlan(state.plan && setDayActive(plannerCtx.value, state.plan, index, active, { seed: newSeed() }), `changement des calories actives du ${state.plan?.days[index]?.label ?? 'jour'}`.toLowerCase());
 /** Coche ou décoche le cheat meal d'un jour du planning et le regénère (libellé d'annulation : « cheat meal du lundi »). */
 export const setPlanDayCheat = (index, cheat) => commitPlan(state.plan && setDayCheat(plannerCtx.value, state.plan, index, cheat, { seed: newSeed() }), `cheat meal du ${state.plan?.days[index]?.label ?? 'jour'}`.toLowerCase());

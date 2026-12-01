@@ -1,4 +1,4 @@
-// src/planner/generate.js — génération d'une semaine, régénération d'un jour, changement des calories actives ou du cheat meal d'un jour.
+// src/planner/generate.js — génération d'une semaine, régénération d'un jour, changement des calories actives (repas gardés si possible) ou du cheat meal d'un jour.
 // Entrées : `ctx`, une graine, des jours { active, cheat }, un planning et l'index du jour à refaire.
 // Sorties : generateWeek, regenerateDay, setDayActive, setDayCheat, carryAdjust (plannings, jamais modifiés en place).
 
@@ -8,6 +8,7 @@ import { baseFilter, canLegume, canSalmon, emptyState, poolFor, stateOf } from '
 import { drawDay } from './draw.js';
 import { clonePlan, planBalance, planBudgets } from './budget.js';
 import { completeCheatDay } from './cheat-day.js';
+import { keepDay } from './keep-day.js';
 import { tuneDayInPlan } from './tune.js';
 import { readActive } from '../day.js';
 import { balanceWeekMacros } from './week-macros.js';
@@ -88,12 +89,15 @@ export function regenerateDay(ctx, plan, index, { seed } = {}) {
 }
 
 /**
- * Change les calories actives d'un jour et le regénère : les budgets des autres jours changent, leurs repas non (leurs facteurs sont recalculés).
- * L'ajustement du jour repasse à ×1 et les repas retirés sont vidés. `activeMax` : plafond des calories actives (config.activity.max).
+ * Change les calories actives d'un jour : les budgets des autres jours changent, leurs repas non (leurs facteurs sont recalculés). Le jour garde ses
+ * repas tant que c'est possible (`keepDay` : seuls les créneaux devenus invalides ou nouveaux sont tirés, quantités retouchées, ajustement et repas
+ * retirés gardés) ; sinon il est tiré de nouveau, l'ajustement du jour repasse à ×1 et les repas retirés sont vidés. Plafond : config.activity.max.
  */
 export function setDayActive(ctx, plan, index, active, { seed } = {}) {
   const value = readActive(active, ctx.config.activity?.max);
   if (!plan.days[index] || plan.days[index].active === value) return plan;
+  const kept = keepDay(ctx, plan, index, value, { seed });
+  if (kept) return kept;
   const next = clonePlan(plan);
   next.days[index].active = value;
   next.days[index].adjust = 1;

@@ -146,9 +146,16 @@ test('conservation des ajustements (P5) : « Regénérer ce jour », changement 
   assert.deepEqual(reg.days[0].removed, []);
   assert.deepEqual(reg.days.filter((_, j) => j !== 0), mine.days.filter((_, j) => j !== 0));
   assert.equal(reg.days[3].removed.length, 1);
-  // changement de calories actives ou de cheat meal : ajustement du jour remis à ×1 et retraits vidés ; celui de la semaine et des autres jours reste
+  // calories actives : un petit changement garde les repas, l'ajustement et les retraits du jour ; un tirage complet (ici : facteur permis réduit à ×1)
+  // remet l'ajustement du jour à ×1 et vide ses retraits. Celui de la semaine et des autres jours reste dans les deux cas.
+  const small = P.setDayActive(ctx, mine, 3, mine.days[3].active + 10, { seed: 5 });
+  assert.equal(small.days[3].adjust, 1.4);
+  assert.equal(small.days[3].removed.length, 1);
+  assert.deepEqual(small.days[3].meals, mine.days[3].meals);
+  assert.equal(small.adjust, 0.9);
+  const strict = { ...ctx, config: { ...ctx.config, planner: { ...ctx.config.planner, keep: { factorMin: 1, factorMax: 1 } } } };
   const other = mine.days[3].active === 1125 ? 375 : 1125;
-  const typ = P.setDayActive(ctx, mine, 3, other, { seed: 5 });
+  const typ = P.setDayActive(strict, mine, 3, other, { seed: 5 });
   assert.equal(typ.days[3].active, other);
   assert.equal(typ.days[3].adjust, 1);
   assert.deepEqual(typ.days[3].removed, []);

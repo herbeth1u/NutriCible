@@ -113,6 +113,14 @@ test('setPlanDayActive / setPlanDayCheat : regénèrent le jour seul, annulables
   assert.match(S.state.planUndo.label, /^changement des calories actives du /);
   assert.equal(S.undoPlan(), true);
   assert.deepEqual(S.state.plan, before);
+  // petit écart : les repas du jour sont gardés (seule l'activité change), annulable
+  const small = JSON.parse(JSON.stringify(S.state.plan));
+  assert.equal(S.setPlanDayActive(3, small.days[3].active + 10), true);
+  assert.equal(S.state.plan.days[3].active, small.days[3].active + 10);
+  assert.deepEqual(S.state.plan.days[3].meals, small.days[3].meals);
+  assert.equal(S.state.plan.days[3].seed, small.days[3].seed);
+  assert.equal(S.undoPlan(), true);
+  assert.deepEqual(S.state.plan, small);
   assert.equal(S.setPlanDayCheat(2, !before.days[2].cheat), true);
   assert.equal(S.state.plan.days[2].cheat, !before.days[2].cheat);
   assert.match(S.state.planUndo.label, /^cheat meal du /);

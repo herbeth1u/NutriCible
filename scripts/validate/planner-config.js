@@ -38,6 +38,9 @@ export function checkPlannerConfig(config, { cats, mtags, ftypes, foodIds }, { e
       err(`config.planner.optionalLast.priority : les créneaux optionnels (${OPTIONAL.join(', ')}), une fois chacun, attendus`);
     }
   }
+  const kp = pl.keep;
+  if (!isObj(kp)) err('config.planner.keep : bloc { factorMin, factorMax } manquant');
+  else if (!isNum(kp.factorMin) || !isNum(kp.factorMax) || kp.factorMin <= 0 || kp.factorMin > 1 || kp.factorMax < 1) err('config.planner.keep : factorMin entre 0 (exclu) et 1, factorMax ≥ 1 attendus');
   if (!isNum(pl.fallbackRestKcal) || pl.fallbackRestKcal <= 0) err('config.planner.fallbackRestKcal : nombre strictement positif attendu (kcal)');
   checkActivity(pl.activity, pl.tune?.bounds, err);
   if (!Number.isInteger(pl.attempts) || pl.attempts < 1) err('config.planner.attempts : entier ≥ 1 attendu');
