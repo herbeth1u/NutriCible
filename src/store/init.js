@@ -22,18 +22,18 @@ const persist = (k, v) => { if (!writeKey(k, v)) state.storageOk = false; };
 
 const fetchJson = (file) => fetch(`./data/${file}`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`data/${file} : HTTP ${r.status}`); return r.json(); });
 
-const readDay = () => sanitizeDay(readKey('day', null), (state.base.config?.dayTypes ?? []).map((t) => t.id), { maxTweaks: state.base.config?.planner?.tune?.maxTweaks });
+const readDay = () => sanitizeDay(readKey('day', null), { maxTweaks: state.base.config?.planner?.tune?.maxTweaks, activeMax: state.base.config?.activity?.max });
 
 export async function init(load = fetchJson) {
   try {
     const { foods: fj, internal, meals: mj, days, config: cfg } = await loadAssembled(load);
     migrateLocal({ get: (k) => readKey(k, undefined), set: persist }); // données d'un ancien format (référence « cuit » du recueil) converties avant toute relecture
-    state.base = { foods: fj.foods, internal: internal.ingredients, meals: mj.meals, days: days.days, week: days.week, config: cfg };
+    state.base = { foods: fj.foods, internal: internal.ingredients, meals: mj.meals, week: days.week, config: cfg };
     const { day: _day, plan: _plan, ...stored } = sanitizeUser(Object.fromEntries(USER_KEYS.map((k) => [k, readKey(k, undefined)])));
     state.user = stored;
-    state.user.week = normalizeUserWeek(state.base.week, state.user.week, state.base.days.map((d) => d.id)); // identifiants revalidés : days.json a pu changer
+    state.user.week = normalizeUserWeek(state.base.week, state.user.week, { activeMax: cfg.activity?.max }); // revalidée : days.json et le plafond ont pu changer
     state.day = readDay();
-    state.plan = sanitizePlan(readKey('plan', null), { dayTypeIds: cfg.dayTypes.map((t) => t.id), adjust: cfg.planner?.adjust, maxTweaks: cfg.planner?.tune?.maxTweaks });
+    state.plan = sanitizePlan(readKey('plan', null), { adjust: cfg.planner?.adjust, maxTweaks: cfg.planner?.tune?.maxTweaks, activeMax: cfg.activity?.max });
     // Préférences d'interface : revalidées à la lecture (le contenu de data/ ou les aliments ont pu changer).
     Object.assign(state.ui.filters, sanitizeFilters(readKey('filters', null), { config: cfg, foodIds: [...foodIdx.value.keys()] }));
     Object.assign(state.ui.foodFilters, sanitizeFoodFilters(readKey('foodFilters', null), cfg));

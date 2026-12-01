@@ -4,6 +4,7 @@
 
 import * as C from '../calc.js';
 import { sanitizeMonth } from '../prefs.js';
+import { readActiveInput } from '../day.js';
 import { normalizeUserWeek } from '../week.js';
 import { state } from './state.js';
 import { week } from './derived.js';
@@ -16,16 +17,21 @@ export function saveProfile(p) { state.user.profile = { ...C.emptyProfile(), ...
 export const setMonth = (m) => { state.ui.month = sanitizeMonth(m); };
 
 // ------------------------------------------------------------------ semaine type (Cibles et hypothèses)
-// state.user.week : null (semaine d'origine) ou 7 identifiants de journées types. Le planning existant n'est jamais modifié :
+// state.user.week : null (semaine d'origine) ou 7 objets { active, cheat }. Le planning existant n'est jamais modifié :
 // la semaine type sert aux prochaines générations et au bouton « Semaine type » du planificateur.
-const dayIds = () => state.base.days.map((d) => d.id);
-/** Choisit la journée type d'un jour (0 = lundi). Enregistré tout de suite ; `null` si le résultat est la semaine d'origine. */
-export function setWeekDay(index, dayId) {
-  if (!Number.isInteger(index) || index < 0 || index >= state.base.week.length || !dayIds().includes(dayId)) return false;
-  const next = week.value.map((w) => w.day);
-  if (next[index] === dayId) return false;
-  next[index] = dayId;
-  state.user.week = normalizeUserWeek(state.base.week, next, dayIds());
+const activeMax = () => state.base.config?.activity?.max;
+/**
+ * Règle les calories actives et/ou le cheat meal d'un jour de la semaine type (0 = lundi) : `{ active?, cheat? }`. Valeurs ramenées à des entiers de
+ * 0 à `activity.max` et à un booléen. Enregistré tout de suite ; `null` si le résultat est la semaine d'origine ; renvoie faux si rien ne change.
+ */
+export function setWeekDay(index, patch) {
+  if (!Number.isInteger(index) || index < 0 || index >= state.base.week.length || patch === null || typeof patch !== 'object') return false;
+  const next = week.value.map(({ active, cheat }) => ({ active, cheat }));
+  const before = JSON.stringify(next[index]);
+  if ('active' in patch) next[index].active = readActiveInput(patch.active, activeMax());
+  if ('cheat' in patch) next[index].cheat = patch.cheat === true;
+  if (JSON.stringify(next[index]) === before) return false;
+  state.user.week = normalizeUserWeek(state.base.week, next, { activeMax: activeMax() });
   toast('Semaine type enregistrée : le Planificateur l\'utilisera pour « Semaine type » et pour les nouvelles semaines.');
   return true;
 }
