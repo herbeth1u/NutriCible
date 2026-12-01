@@ -1,6 +1,7 @@
-// src/components/planner/PlannerDay.js — carte d'un jour du planificateur : type de journée, avertissements, tableau des repas (remplacer, retirer, rétablir),
+// src/components/planner/PlannerDay.js — carte d'un jour du planificateur : calories actives et cheat meal, avertissements, tableau des repas (remplacer, retirer, rétablir),
 // ajustement du jour, réalignement, régénération et ajout à « Ma journée ». Reçoit un jour de `S.planView` (prop `d`) ; tout est dérivé, rien n'est stocké.
-// Entrées : prop `d` (un élément de `planView.days`). Sorties : actions du store (type, ajustement, retrait, remplacement, régénération, Ma journée).
+// Entrées : prop `d` (un élément de `planView.days`). Sorties : actions du store (calories actives, cheat meal, ajustement, retrait, remplacement, régénération, Ma journée).
+// Écran minimal du lot 3 (champ numérique et case à cocher) : le composant « Calories actives » définitif vient au lot suivant.
 import { computed } from '../../vue.js';
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
@@ -11,9 +12,9 @@ export default {
   props: { d: { type: Object, required: true } },
   setup() {
     const view = S.planView;
-    const dayTypes = S.config.value.dayTypes;
+    const activity = S.config.value.activity;
     const adjust = S.config.value.planner.adjust;
-    // Un jour a-t-il des ajustements qui changent ses portions ? (le jour fixe n'en a pas)
+    // Un jour a-t-il des ajustements qui changent ses portions ? 
     const adjusted = (d) => Math.abs(d.mult - 1) > 1e-9;
     const toMyDayDisabled = (d) => !d.items.some((it) => it.meal && !it.meal.incomplete);
     // Avertissements (règle non tenue, jaune) et informations (à savoir, bleu) d'un jour.
@@ -26,11 +27,12 @@ export default {
       if (S.addPlanDayToMyDay(d.index)) S.toast(`${d.label} ajouté à Ma journée.`);
     };
     return {
-      dayTypes, adjust, adjusted, toMyDayDisabled, warnings, sign, sheet, toMyDay,
+      activity, adjust, adjusted, toMyDayDisabled, warnings, sign, sheet, toMyDay,
       setDayAdjust: S.setPlanDayAdjust, realign: (d) => S.realignPlanDay(d.index),
       swapMeal: (d, i) => S.openDialog('mealSwap', { dayIndex: d.index, mealIndex: i }), removeMeal: (d, i) => S.removePlanMeal(d.index, i), restoreMeal: (d, j) => S.restorePlanMeal(d.index, j),
       dayResetLabel: (d) => `Remettre l'ajustement du ${d.label} à ×1`, n2: (v) => C.fmtNum(v, 2),
-      regenerate: (d) => S.regeneratePlanDay(d.index), setType: S.setPlanDayType,
+      regenerate: (d) => S.regeneratePlanDay(d.index),
+      setActive: (d, e) => S.setPlanDayActive(d.index, e.target.value === '' ? 0 : Number(e.target.value)), setCheat: (d, e) => S.setPlanDayCheat(d.index, e.target.checked),
       kcal: C.fmtKcal, g: C.fmtG, n: (v) => C.fmtNum(v, v % 1 ? 2 : 0),
     };
   },
@@ -38,11 +40,10 @@ export default {
     <article class="card day plan-day" :aria-labelledby="'plan-h-' + d.index">
       <div class="card-top">
         <h3 class="card-title" :id="'plan-h-' + d.index">{{ d.label }}</h3>
-        <label class="plan-type"><span class="sr-only">Type de journée du {{ d.label }}</span>
-          <select :value="d.dayType.id" @change="setType(d.index, $event.target.value)">
-            <option v-for="t in dayTypes" :key="t.id" :value="t.id">{{ t.label }}</option>
-          </select>
+        <label class="plan-type"><span class="sr-only">Calories actives du {{ d.label }} (kcal)</span>
+          <input type="number" inputmode="numeric" min="0" :max="activity.max" :step="activity.step" :value="d.active" :aria-label="'Calories actives du ' + d.label + ' (kcal)'" @change="setActive(d, $event)"> kcal actives
         </label>
+        <label class="plan-type"><input type="checkbox" :checked="d.cheat" :aria-label="'Cheat meal du ' + d.label" @change="setCheat(d, $event)"> Cheat meal</label>
       </div>
       <ul v-if="warnings(d.label).length" class="plan-warn" role="status"><li v-for="w in warnings(d.label)" :key="w.code + w.text" class="notice warn">⚠ {{ w.text }}</li></ul>
       <ul v-if="warnings(d.label, 'info').length" class="plan-warn" role="status"><li v-for="w in warnings(d.label, 'info')" :key="w.code + w.text" class="notice info">ℹ {{ w.text }}</li></ul>
@@ -76,11 +77,11 @@ export default {
         <li v-for="(r, j) in d.removedItems" :key="r.slot + r.id + '-' + j">Retiré : <b>{{ r.meal ? r.meal.name : 'repas introuvable' }}</b> ({{ r.slot }}) · <button type="button" class="btn sm" :aria-label="'Rétablir ' + (r.meal ? r.meal.name : 'le repas introuvable')" @click="restoreMeal(d, j)">Rétablir</button></li>
       </ul>
       <p class="plan-meta">
-        <template v-if="d.fixed">Jour fixe : le repas est un bloc estimé, sans facteur de portion.</template>
-        <template v-else>Portions <b>×{{ n(d.factor) }}</b><template v-if="adjusted(d)"> (tirage ×{{ n2(d.base) }} · ajustements ×{{ n2(d.mult) }})</template></template>
-        <template v-if="d.budget !== null"> · {{ d.fixed ? 'cible' : 'cible de maintien' }} <b>{{ kcal(d.budget) }} kcal</b> · écart <b>{{ sign(d.delta) }} kcal</b></template>
+        <template v-if="d.cheat">Cheat meal : le bloc est estimé, sans facteur de portion. </template>
+        <template v-if="d.scalable">Portions <b>×{{ n(d.factor) }}</b><template v-if="adjusted(d)"> (tirage ×{{ n2(d.base) }} · ajustements ×{{ n2(d.mult) }})</template></template>
+        <template v-if="d.budget !== null"> · dépense <b>{{ kcal(d.expenditure) }} kcal</b><template v-if="d.surplus > 0"> · surplus du cheat meal <b>{{ kcal(d.surplus) }} kcal</b></template><template v-if="d.cut > 0"> · coupe <b>−{{ kcal(d.cut) }} kcal</b></template><template v-if="d.bonus > 0"> · bonus reçu <b>+{{ kcal(d.bonus) }} kcal</b></template><template v-if="d.take > 0"> · bonus repris <b>−{{ kcal(d.take) }} kcal</b></template> · budget <b>{{ kcal(d.budget) }} kcal</b> · écart <b>{{ sign(d.delta) }} kcal</b></template>
       </p>
-      <div v-if="!d.fixed" class="globalfactor plan-adjust">
+      <div v-if="d.scalable" class="globalfactor plan-adjust">
         <label>Ajustement du jour <b>×{{ n2(d.adjust) }}</b>
           <input type="range" :min="adjust.day.min" :max="adjust.day.max" :step="adjust.step" :value="d.adjust" :aria-label="'Ajustement du ' + d.label" @input="setDayAdjust(d.index, $event.target.value)">
         </label>

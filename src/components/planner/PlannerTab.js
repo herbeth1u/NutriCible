@@ -19,12 +19,13 @@ export default {
     const { maxPerMeal, minDistinctShare } = S.config.value.planner.variety;
     const distinctPct = Math.round(minDistinctShare * 100);
     const adjust = S.config.value.planner.adjust;
-    const hasFixed = computed(() => !!view.value?.days.some((d) => d.fixed));
-    const sameAsTemplate = computed(() => !S.state.plan || S.state.plan.days.every((d, i) => d.dayType === S.plannerCtx.value.week[i]?.dayType));
+    const hasCheat = computed(() => !!view.value?.days.some((d) => d.cheat));
+    const milkFrom = S.config.value.planner.rules.milkCocoa.fromActive;
+    const sameAsTemplate = computed(() => !S.state.plan || S.state.plan.days.every((d, i) => d.active === S.plannerCtx.value.week[i]?.active && d.cheat === S.plannerCtx.value.week[i]?.cheat));
     // Avertissements (règle non tenue, jaune) et informations (à savoir, bleu) de la semaine (`label` null).
     const warnings = (label, level = 'warn') => view.value.warnings.filter((w) => w.day === label && w.level === level);
     return {
-      state: S.state, view, minLegume, maxPerMeal, distinctPct, adjust, hasFixed, sameAsTemplate, warnings, status: S.profileStatus,
+      state: S.state, view, minLegume, maxPerMeal, distinctPct, adjust, hasCheat, milkFrom, sameAsTemplate, warnings, status: S.profileStatus,
       setAdjust: S.setPlanAdjust,
       n2: (v) => C.fmtNum(v, 2), pct: (v) => C.fmtSigned((v - 1) * 100),
       monthOptions: MONTH_OPTIONS, monthName: (m) => MONTH_NAMES[m - 1], clockMonth: S.clockMonth, monthNote: S.planMonthNote,
@@ -36,8 +37,8 @@ export default {
   template: `
     <section aria-labelledby="t-planner">
       <h2 id="t-planner">Planificateur de semaine</h2>
-      <p class="muted">Une semaine de repas tirés au sort parmi le recueil, selon le type de chaque journée (la semaine type se règle dans l'onglet Cibles et hypothèses). Le budget de chaque jour vient de ta dépense (le jour du cheat meal est fixe, les autres jours se partagent le reste, jamais sous 90 % de leur dépense) ; un facteur de portion ramène chaque jour à son budget. Le mois choisi (« Automatique » : le mois en cours) ne retient que des repas de saison pour la semaine générée. Règles tenues : légumineuses au moins {{ minLegume }} fois dans la semaine, saumon au moins une fois, abats une fois au plus, lait et cacao sucré seulement après une sortie moyenne ou longue ; un repas peut revenir jusqu'à {{ maxPerMeal }} fois dans la semaine (jamais deux fois le même jour), avec au moins {{ distinctPct }} % de repas distincts. Les curseurs d'ajustement (semaine, jour) multiplient les portions calculées ; le Planificateur peut ajuster de quelques dizaines de grammes la quantité de quelques aliments pour mieux approcher vos cibles ; une pastille bleue signale un ajustement léger, une pastille jaune un ajustement important ; ⇄ remplace un repas par un autre repas proche (les portions du jour sont recalculées) ; ✕ retire un repas sans recalculer les autres portions : le total du jour baisse, et « Rétablir » le remet.</p>
-      <p v-if="!status.complete" class="notice">Renseigne <button type="button" class="linklike" @click="profile">Mon profil</button> pour obtenir les budgets et les facteurs de portion (il manque : {{ status.missing.join(', ') }}). Sans profil, les repas sont tirés près d'une journée type, avec des portions ×1 et sans écart à la cible.</p>
+      <p class="muted">Une semaine de repas tirés au sort parmi le recueil, selon les calories actives et le cheat meal de chaque jour (la semaine type se règle dans l'onglet Cibles et hypothèses). Le budget de chaque jour vient de ta dépense : le surplus d'un cheat meal est remboursé par des coupes égales sur les jours sans cheat meal, et la veille d'une grosse sortie reçoit un bonus facultatif repris sur la sortie ; un facteur de portion ramène chaque jour à son budget. Le mois choisi (« Automatique » : le mois en cours) ne retient que des repas de saison pour la semaine générée. Règles tenues : légumineuses au moins {{ minLegume }} fois dans la semaine, saumon au moins une fois, abats une fois au plus, lait et cacao sucré seulement dès {{ milkFrom }} kcal actives ; un repas peut revenir jusqu'à {{ maxPerMeal }} fois dans la semaine (jamais deux fois le même jour), avec au moins {{ distinctPct }} % de repas distincts. Les curseurs d'ajustement (semaine, jour) multiplient les portions calculées ; le Planificateur peut ajuster de quelques dizaines de grammes la quantité de quelques aliments pour mieux approcher vos cibles ; une pastille bleue signale un ajustement léger, une pastille jaune un ajustement important ; ⇄ remplace un repas par un autre repas proche (les portions du jour sont recalculées) ; ✕ retire un repas sans recalculer les autres portions : le total du jour baisse, et « Rétablir » le remet.</p>
+      <p v-if="!status.complete" class="notice">Renseigne <button type="button" class="linklike" @click="profile">Mon profil</button> pour obtenir les budgets et les facteurs de portion (il manque : {{ status.missing.join(', ') }}). Sans profil, les repas sont tirés d'après les calories actives de chaque jour, avec des portions ×1 et sans écart à la cible.</p>
 
       <div class="plan-actions">
         <label class="plan-type">Mois
@@ -48,7 +49,7 @@ export default {
         </label>
         <button type="button" class="btn primary" @click="generate">Générer une nouvelle semaine</button>
         <button type="button" class="btn" :disabled="!state.planUndo" :title="state.planUndo ? 'Annuler : ' + state.planUndo.label : 'Rien à annuler'" @click="undo">Annuler</button>
-        <button v-if="state.plan" type="button" class="btn" :disabled="sameAsTemplate" title="Remet les types de journée de la semaine type et tire de nouveaux repas" @click="reset">Semaine type</button>
+        <button v-if="state.plan" type="button" class="btn" :disabled="sameAsTemplate" title="Remet les calories actives et les cheat meals de la semaine type et tire de nouveaux repas" @click="reset">Semaine type</button>
       </div>
 
       <p v-if="monthNote" class="muted small">{{ monthNote }}</p>
@@ -58,7 +59,7 @@ export default {
           <input type="range" :min="adjust.week.min" :max="adjust.week.max" :step="adjust.step" :value="state.plan.adjust" @input="setAdjust($event.target.value)" aria-describedby="plan-adj-help">
         </label>
         <button type="button" class="btn sm" :disabled="state.plan.adjust === 1" aria-label="Remettre l'ajustement de la semaine à ×1" @click="setAdjust(1)">×1</button>
-        <small id="plan-adj-help" class="muted">Multiplie les portions calculées de tous les jours. <template v-if="hasFixed">Le jour du cheat meal n'est pas concerné. </template>Le résultat réel se lit dans le bilan de la semaine (solde hebdomadaire, maintien, surplus ou déficit).</small>
+        <small id="plan-adj-help" class="muted">Multiplie les portions calculées de tous les jours. <template v-if="hasCheat">Un jour de cheat meal n'ajuste que les repas ajoutés au bloc. </template>Le résultat réel se lit dans le bilan de la semaine (solde hebdomadaire, maintien, surplus ou déficit).</small>
       </div>
 
       <p v-if="!sameAsTemplate" class="muted small">Cette semaine ne suit pas ta semaine type : « Semaine type » la rétablit.</p>
