@@ -1,4 +1,4 @@
-// tests/data/coverage.test.mjs : couverture du recueil (repas par catégorie, aliments utilisés) et journées types.
+// tests/data/coverage.test.mjs : couverture du recueil (repas par catégorie, aliments utilisés) et semaine type.
 // Déplacé de tests/data.test.mjs (lot 6) ; lot 2 : plus de contextes, la couverture se vérifie par catégorie.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,10 +15,10 @@ test('couverture : au moins 8 repas par catégorie et tous les aliments utilisé
   for (const level of ['leger', 'modere', 'dense']) assert.ok(w.meals.some((m) => m.density.id === level), level);
 });
 
-test('journées types : une par type de journée, semaine type de 7 jours', async () => {
+test('semaine type : 7 jours, un libellé, des calories actives entières et un cheat meal booléen', async () => {
   const w = await world();
-  for (const t of w.config.dayTypes) assert.ok(w.days.days.some((d) => d.dayType === t.id), t.id);
   assert.equal(w.days.week.length, 7);
-  const dayIds = new Set(w.days.days.map((d) => d.id));
-  for (const x of w.days.week) assert.ok(dayIds.has(x.day));
+  assert.equal(w.days.days, undefined, 'plus de journées types de repas');
+  for (const x of w.days.week) assert.ok(x.label && Number.isInteger(x.active) && typeof x.cheat === 'boolean');
+  assert.ok(w.days.week.some((x) => x.cheat) && w.days.week.some((x) => x.active >= 750));
 });

@@ -31,7 +31,7 @@ export function validateData({ foods, internal, meals, days, config }) {
   checkBalanceConfig(config, out);
   const { internalIds, foodList, foodIds } = checkFoods({ foods, internal, config }, lists, out);
   const { mealList, mealIds } = checkMeals({ meals }, { ...lists, foodIds, internalIds }, out);
-  checkDays({ days }, lists, mealIds, out);
+  checkDays({ days }, config, out);
   if (!config.planner) out.err('config : bloc « planner » manquant');
   else {
     const refs = { ...lists, foodIds, foodList, mealList };
@@ -50,7 +50,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     errors.push(...await validateManifestAt(join(ROOT, 'data')));
     for (const w of warnings) console.warn(`⚠ ${w}`);
     for (const e of errors) console.error(`✗ ${e}`);
-    console.log(`${data.foods.foods.length} aliments, ${data.meals.meals.length} repas, ${data.days.days.length} journées types : ${errors.length} erreur(s), ${warnings.length} avertissement(s).`);
+    console.log(`${data.foods.foods.length} aliments, ${data.meals.meals.length} repas, 7 jours de semaine type : ${errors.length} erreur(s), ${warnings.length} avertissement(s).`);
     process.exit(errors.length ? 1 : 0);
   } catch (e) {
     console.error(`✗ Impossible de lire les données : ${e.message}`);

@@ -1,4 +1,4 @@
-// tests/data/rules-effort.test.mjs : règles alimentaires autour de l'effort : petits-déjeuners de sortie longue, glucides pendant l'effort, vocabulaire des sorties.
+// tests/data/rules-effort.test.mjs : règles alimentaires autour de l'effort : petits-déjeuners de sortie longue, glucides pendant l'effort, plus de types de sortie dans la config.
 // Déplacé de tests/data.test.mjs (lot 6) ; lot 2 : le petit-déjeuner d'un jour long se choisit par le tag « OK avant effort », plus par un contexte.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,9 +22,9 @@ test('règle : un jour long ne tire que des petits-déjeuners « OK avant effort
   const ctx = plannerCtx(w);
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const plan = P.generateWeek(ctx, { seed }); // semaine type : une sortie longue (1 500) et une moyenne (1 125), toutes deux au-dessus de longFrom
-    for (const d of plan.days.filter((x) => ['longue', 'moyenne'].includes(x.dayType))) {
+    for (const d of plan.days.filter((x) => x.active >= w.config.planner.activity.longFrom)) {
       const [, id] = d.meals.find(([slot]) => slot === 'Petit-déjeuner');
-      assert.ok(w.mealIdx.get(id).autoTags.includes(label), `graine ${seed}, ${d.dayType} : ${id}`);
+      assert.ok(w.mealIdx.get(id).autoTags.includes(label), `graine ${seed}, ${d.label} : ${id}`);
     }
   }
 });
@@ -42,10 +42,11 @@ test('règle : stratégie glucidique pendant l\'effort (40 à 60 g/h, environ 2/
   }
 });
 
-test('règle : vocabulaire des sorties (courte, moyenne, longue uniquement)', async () => {
+test('règle : plus de types de journée ni de sorties dans la config ; la semaine se règle en calories actives', async () => {
   const w = await world();
-  const text = JSON.stringify([w.meals.map((m) => m.def), w.days, w.config]);
-  assert.ok(!/sortie (légère|facile|intense|très longue|moyenne-longue|modérée|normale)/i.test(text));
-  assert.deepEqual(w.config.outings.map((o) => o.label), ['Sortie courte', 'Sortie moyenne', 'Sortie longue']);
-  assert.deepEqual(w.config.outings.map((o) => [o.minKcal, o.maxKcal]), [[0, 749], [750, 1499], [1500, null]]);
+  for (const k of ['outings', 'dayTypes']) assert.equal(w.config[k], undefined, `config.${k} supprimé`);
+  for (const k of ['fixedDayTypes', 'floor']) assert.equal(w.config.planner[k], undefined, `config.planner.${k} supprimé`);
+  const text = JSON.stringify([w.days, w.config]);
+  assert.ok(!/sortie (courte|moyenne|longue|légère|facile|intense)/i.test(text), 'aucun vocabulaire de type de sortie en dehors des repas');
+  assert.deepEqual(w.config.activity.shortcuts, [0, 375, 1125, 1500]);
 });
