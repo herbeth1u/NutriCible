@@ -88,16 +88,16 @@ test('cas 40 : une réponse appliquée ne change que nom, préparation, note et 
   assert.equal(b.kcal ?? b.totals.kcal, a.kcal ?? a.totals.kcal);
 });
 
-test('cas 41 : une réponse refusée n\'applique rien (aucun changement, erreurs rendues) ; cas 71 : statut ok sur un repas obligatoire refusé', async () => {
+test('cas 41 : une réponse refusée n\'applique rien (aucun changement, erreurs rendues) ; cas 71 : statut ok sur un repas obligatoire accepté, sans changement', async () => {
   const S = await boot();
   const it = S.formAiItem(formDraft(S));
   const r = S.aiReply([it], reply('[v1]\nstatut: ok'));
-  assert.equal(r.ok, false);
+  assert.equal(r.ok, true, 'aucun champ obligatoire : « ok » = tout est correct');
   assert.deepEqual(r.patches, []);
-  assert.ok(r.errors.some((e) => /devait être renseigné/.test(e)), JSON.stringify(r.errors));
   const bad = S.aiReply([it], reply(block('v1', { nom: 'x'.repeat(121) })));
   assert.equal(bad.ok, false);
   assert.deepEqual(bad.patches, []);
+  assert.ok(bad.errors.some((e) => /nom trop long/.test(e)), JSON.stringify(bad.errors));
 });
 
 test('cas 50 : le nom de l\'IA remplace le nom automatique (fillDraft) ; le brouillon d\'origine n\'est pas modifié', async () => {

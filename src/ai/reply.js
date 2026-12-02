@@ -1,5 +1,5 @@
 // src/ai/reply.js : analyse de la réponse collée d'une IA (format NUTRICIBLE REPAS, 5.6 des specs) : totale, tolérante, elle n'applique rien.
-// Entrées : le texte collé, les items envoyés (`{ id, mandatory, lines:[{qty}] }`) et `{ allowedTags, limits, tolerance, formatVersion }` (voir `aiConfig`).
+// Entrées : le texte collé, les items envoyés (`{ id, mandatory, lines:[{qty}] }` ; `mandatory` = bloc attendu : son absence est une erreur, aucun champ n'est obligatoire) et `{ allowedTags, limits, tolerance, formatVersion }` (voir `aiConfig`).
 // Sorties : parseReply → { ok, complete, replies: Map(id → { statut, nom?, preparation?, note?, tags? }), missing, errors, warnings }. Ne lève jamais d'exception.
 
 import { END, KEYS, STATUS, fold, headerOf } from './format.js';
@@ -11,8 +11,6 @@ const ID_LINE = /^[\s>*_#\-•]*\[\s*(v\d+)\s*\][\s*_:]*(.*)$/i;
 const KEY_LINE = /^[\s>*_\-•·]*[*_]*(\p{L}+)[*_]*\s*:\s*[*_]*\s*(.*)$/u;
 const QTY = /(?<![\p{L}\d.,])(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)(?![\p{L}\p{N}'’])/giu;
 const FACTOR = { kg: 1000, g: 1, ml: 1, cl: 10, l: 1000 };
-// Clé présente mais vide sur un repas obligatoire : refusée. Une clé absente signifie « inchangé » (règle 4 du prompt), obligatoire ou non.
-const LABEL = { nom: 'nom vide', preparation: 'préparation vide', note: 'note vide' };
 const fail = (msg) => ({ ok: false, complete: true, replies: new Map(), missing: [], errors: [msg], warnings: [] });
 
 /** Découpe le corps (entre l'en-tête et FIN) en blocs [vN] ; les lignes de clôture de bloc de code et les en-têtes répétés sont ignorés. */
@@ -65,11 +63,10 @@ function replyOf(block, item, cfg, errors, warnings) {
   }
   const word = get.statut ? fold(get.statut.v).split(/[\s,;.(]/)[0] : null;
   let statut = word === 'ok' || word === 'inchange' ? STATUS.OK : word === STATUS.IMPROVE ? STATUS.IMPROVE : null;
-  if (!statut && !get.statut && item.mandatory) statut = STATUS.IMPROVE;
+  if (!statut && !get.statut && block.keys.length) statut = STATUS.IMPROVE; // pas de ligne statut mais des clés : « ameliorer » implicite
   if (!statut) { err('statut manquant ou inconnu'); return null; }
   if (statut === STATUS.OK) {
-    if (item.mandatory) err('ce repas devait être renseigné');
-    else if (block.keys.some((x) => x.k !== 'statut') || block.stray) warn('statut ok, champs ignorés');
+    if (block.keys.some((x) => x.k !== 'statut') || block.stray) warn('statut ok, champs ignorés');
     return { statut };
   }
   const out = { statut };
@@ -77,11 +74,7 @@ function replyOf(block, item, cfg, errors, warnings) {
     const g = get[k];
     const val = g ? (k === 'nom' ? unquote(g.v) : g.v) : '';
     if (!g) continue; // clé absente = champ inchangé
-    if (!val) {
-      if (item.mandatory) err(LABEL[k]);
-      else warn(`clé ${k} vide, ignorée`);
-      continue;
-    }
+    if (!val) { warn(`clé ${k} vide, ignorée`); continue; } // clé vide = champ inchangé
     if (k === 'nom' && g.lines > 1) { err('nom sur plusieurs lignes'); continue; }
     if (val.length > cfg.limits[k]) { err(`${k} trop long (${val.length} > ${cfg.limits[k]})`); continue; }
     out[k] = val;

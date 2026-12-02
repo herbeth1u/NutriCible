@@ -17,14 +17,14 @@ const recueil = (n, o) => W.meals.slice(0, n).map((m, i) => item(m, i, o));
 const near = (actual, ref, pct = 0.15) => Math.abs(actual - ref) / ref <= pct;
 const spec = readFileSync(new URL('../../src/ai/prompt.js', import.meta.url), 'utf8');
 
-test('le gabarit de 5.5 est recopié tel quel : en-tête, règles, exemple avec FIN, {N}, {TAGS} et {BLOCS} seuls remplacés', () => {
-  assert.equal(TEMPLATE.split('\n').length, 33);
+test('le gabarit unique (5.5 retravaillé) : en-tête, règles 1 à 9, exemple avec FIN, {N}, {TAGS} et {BLOCS} seuls remplacés', () => {
+  assert.equal(TEMPLATE.split('\n').length, 37);
   for (const part of ['{N}', '{TAGS}', '{BLOCS}']) assert.equal(TEMPLATE.split(part).length, 2, `${part} une seule fois`);
-  assert.match(TEMPLATE, /^Tu es un assistant de cuisine\. Je te donne \{N\} repas, déjà rédigés ou à rédiger\./);
+  assert.match(TEMPLATE, /^Tu es un assistant de cuisine\. Je te donne \{N\} repas\./);
   assert.match(TEMPLATE, /\n9\. Commence par la ligne « NUTRICIBLE REPAS v1 »/);
   assert.match(TEMPLATE, /\nFIN\n```\n\nREPAS À TRAITER\n\{BLOCS\}$/);
   const p = buildPrompt(recueil(3), pctx);
-  assert.ok(p.startsWith('Tu es un assistant de cuisine. Je te donne 3 repas,'));
+  assert.ok(p.startsWith('Tu es un assistant de cuisine. Je te donne 3 repas.'));
   for (const part of ['{N}', '{TAGS}', '{BLOCS}']) assert.ok(!p.includes(part), `${part} remplacé`);
   assert.equal((p.match(/NUTRICIBLE REPAS v1/g) ?? []).length, 2, 'règle 9 et exemple');
   assert.match(p, /\nFIN\n```\n\nREPAS À TRAITER\n\[v1\]\n/);
@@ -45,21 +45,21 @@ test('les sept tags de manualTags figurent avec leur indice (dont Abats), un par
   const p = buildPrompt(recueil(1), pctx);
   const lines = W.config.manualTags.map((t) => `- ${t} : ${W.config.ai.tagHints[t]}`);
   assert.equal(lines.length, 7);
-  assert.ok(p.includes(`${lines.join('\n')}\nN'écris cette clé que si`));
+  assert.ok(p.includes(`${lines.join('\n')}\nLes tags sont à corriger seulement si`));
   assert.match(p, /- Abats : contient des abats \(foie, rognons, cœur, langue, tripes\)/);
   const noHint = buildPrompt(recueil(1), { ...pctx, config: { ...W.config, manualTags: [...W.config.manualTags, 'Épicé'] } });
-  assert.match(noHint, /- Blender : préparé au blender\n- Épicé\nN'écris/, 'sans indice : « - Tag » seul');
+  assert.match(noHint, /- Blender : préparé au blender\n- Épicé\nLes tags sont/, 'sans indice : « - Tag » seul');
 });
 
-test('ligne « consigne » seulement pour un repas obligatoire, ligne « changement » seulement avec change ; tags actuels limités à manualTags dans l\'ordre de la liste', () => {
+test('plus de ligne « consigne » (aucun champ obligatoire), ligne « changement » seulement avec change ; tags actuels limités à manualTags dans l\'ordre de la liste', () => {
   const base = item(W.meals[0], 0);
   const ctx = { manualTags: W.config.manualTags, foodIdx: W.foodIdx };
   assert.ok(!renderBlock(base, ctx).includes('consigne'));
   assert.ok(!renderBlock(base, ctx).includes('changement'));
-  assert.ok(renderBlock({ ...base, mandatory: true }, ctx).split('\n')[1] === 'consigne : à renseigner obligatoirement');
+  assert.ok(!renderBlock({ ...base, mandatory: true }, ctx).includes('consigne'), 'un repas obligatoire (bloc attendu) n\'a pas de ligne consigne');
   const change = { oldFoodId: 'riz-complet', newFoodId: 'pates-completes', originName: 'Salade d\'origine' };
   const b = renderBlock({ ...base, mandatory: true, change }, ctx).split('\n');
-  assert.deepEqual(b.slice(0, 4), ['[v1]', 'consigne : à renseigner obligatoirement', `catégorie : ${base.category}`, 'changement : Riz complet → Pâtes complètes (variante de « Salade d\'origine »)']);
+  assert.deepEqual(b.slice(0, 3), ['[v1]', `catégorie : ${base.category}`, 'changement : Riz complet → Pâtes complètes (variante de « Salade d\'origine »)']);
   assert.ok(!renderBlock({ ...base, change }, ctx).includes('consigne'));
   const t = renderBlock({ ...base, tags: ['Blender', 'Inconnu', 'Froid', 'Abats'] }, ctx);
   assert.match(t, /\ntags actuels : Froid, Abats, Blender$/);
@@ -92,6 +92,9 @@ test('120 repas facultatifs : un seul prompt, identifiants v1 à v120, aucun pla
   assert.ok(Math.abs((buildPrompt(recueil(120), pctx).length - b) - (b - a)) / (b - a) < 0.3, 'à peu près linéaire');
 });
 
+// Le gabarit fixe a été retravaillé après les essais réels (critères explicites) : plus long que les 3 668 caractères de 4.5, donc toutes les tailles dépassent aussi 4.5.
+// Les écarts de plus de 15 % sont des `todo` (mesures signalées dans la PR, non bloquantes) ; seul le gabarit fixe est borné.
+const FIXED = buildPrompt([], pctx).length;
 // Tailles de 4.5 (mesurées hors dépôt) rejouées sur les premiers repas du recueil, sans note puis avec des notes de 120 et 300 caractères.
 // Un écart de plus de 15 % est SIGNALÉ dans la PR et ne se corrige pas dans le code : ces vérifications sont alors `todo` (exécutées, non bloquantes).
 const SIZES = [
@@ -110,9 +113,8 @@ for (const [titre, len, rows] of SIZES) {
   }
 }
 
-test('4.5 gabarit fixe : 3 668 caractères mesurés, sans repas', () => {
-  const size = buildPrompt([], pctx).length;
-  assert.ok(near(size, 3668, 0.01), `${size} contre 3 668`);
+test('gabarit fixe : plus long que les 3 668 caractères de 4.5 (critères explicites), mais borné', () => {
+  assert.ok(FIXED > 3668 && FIXED < 6000, `${FIXED} caractères`);
 });
 
 // 12 repas obligatoires de la semaine de référence (graine 14, profil FICTIVE) : le premier aliment de chaque repas distinct remplacé par un même aliment, avec la ligne « changement » et la note automatique.
@@ -137,10 +139,10 @@ for (const [n, ref] of [[1, 4161], [4, 5762], [10, 8834], [12, 9981]]) {
   });
 }
 
-test('12 repas obligatoires de la semaine de référence : un bloc par repas, consigne et changement dans chaque bloc', () => {
+test('12 repas obligatoires de la semaine de référence : un bloc par repas, changement dans chaque bloc, aucune consigne', () => {
   const items = week().slice(0, 12);
   assert.equal(items.length, 12);
   const p = buildPrompt(items, pctx);
-  assert.equal((p.match(/^consigne : à renseigner obligatoirement$/gm) ?? []).length, 12);
+  assert.equal((p.match(/^consigne/gm) ?? []).length, 0);
   assert.equal((p.match(/^changement : /gm) ?? []).length, 12);
 });

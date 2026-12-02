@@ -1,27 +1,27 @@
-// src/ai/prompt.js : le prompt à copier dans une IA : gabarit unique (5.5 des specs) et blocs de repas (une ligne « consigne » seulement pour un repas obligatoire).
+// src/ai/prompt.js : le prompt à copier dans une IA : gabarit unique (5.5 des specs) et blocs de repas.
 // Entrées : items `{ id, mandatory, category, lines:[{name, qty, unit}], name, prep, notes, tags, change?:{oldFoodId, newFoodId, originName} }` et ctx `{ config, foodIdx }`.
 // Sorties : TEMPLATE, renderBlock, buildPrompt. Pur et déterministe : ne lit que les items et la config, jamais le profil, le budget ni le planning.
 
 import { aiConfig, headerOf, qtyText } from './format.js';
 
-/** Gabarit exact de 5.5 : seuls {N}, {TAGS} et {BLOCS} sont remplacés, le reste est recopié tel quel. */
+/** Gabarit unique (5.5, retravaillé après les essais réels : critères « à corriger » explicites, aucun champ obligatoire) : seuls {N}, {TAGS} et {BLOCS} sont remplacés. */
 export const TEMPLATE = [
-  "Tu es un assistant de cuisine. Je te donne {N} repas, déjà rédigés ou à rédiger. Pour chacun, décide s'il est déjà correct ou s'il mérite d'être amélioré (nom, préparation, note, tags), puis réponds. Tu n'as besoin d'aucun autre contexte.",
+  "Tu es un assistant de cuisine. Je te donne {N} repas. Pour chacun, tu vérifies quatre champs, dans cet ordre : nom, préparation, note, tags. Tu n'écris un champ que s'il est à corriger selon les critères ci-dessous ; sinon tu l'omets. Tu n'as besoin d'aucun autre contexte.",
   "",
   "RÈGLES",
   "1. Réponds UNIQUEMENT avec un seul bloc de code (entre triple accents graves) au format ci-dessous : aucun texte avant ni après.",
   "2. Ne calcule rien : l'application a déjà calculé les quantités et les calories. N'écris aucune calorie, aucun macronutriment. Si tu cites une quantité en g ou ml, recopie-la exactement depuis les ingrédients du repas ; sinon n'en cite pas. N'ajoute, ne retire et ne remplace aucun ingrédient. Les durées et températures de cuisson sont libres.",
-  "3. statut : « ok » = le repas est déjà correct (nom clair, préparation complète et cohérente avec les ingrédients, note utile s'il y en a une) : ne reformule pas pour reformuler, et dans le doute écris « ok ». « ameliorer » = tu apportes un vrai changement. Un repas dont le bloc porte la ligne « consigne : à renseigner obligatoirement » ne peut jamais être « ok » : écris « ameliorer » avec les trois clés nom, preparation et note.",
-  "4. Pour un repas « ok », n'écris rien d'autre que son statut. Pour un repas « ameliorer », n'écris que les clés que tu changes (les trois clés nom, preparation et note pour un repas à renseigner obligatoirement) ; une clé absente signifie « inchangé ».",
-  "5. nom : en français, une seule ligne, 100 caractères au plus, sans guillemets. Pars du « nom actuel » et ne le change que s'il est faux, vague, grammaticalement incorrect ou s'il ne cite pas les aliments principaux. Si le bloc a une ligne « changement », garde le nom du nouvel aliment.",
-  "6. preparation : texte continu (pas de liste), 600 caractères au plus. Corrige, complète ou clarifie la préparation actuelle sans changer les ingrédients ; écris-la si elle manque. Si le bloc a une ligne « changement », adapte-la au nouvel aliment (cuisson, temps, ordre des étapes) et ne mentionne plus l'ancien.",
-  "7. note : une phrase de 200 caractères au plus, un conseil pratique (conservation, accompagnement, astuce) ; aucune quantité, aucune calorie ; garde la note actuelle si elle est bonne. Si le bloc a une ligne « changement », dis ce qui a changé sur le modèle « Variante de « <repas d'origine> » : <ancien aliment> remplacé par <nouvel aliment>. » et ajoute « À vérifier : <raison> » seulement si la substitution te paraît douteuse en cuisine.",
-  "8. tags : la liste COMPLÈTE des tags du repas après ton changement, séparés par des virgules, uniquement parmi ceux-ci :",
+  "3. Aucun champ n'est obligatoire, pour aucun repas. Pour chaque champ, applique les critères des règles 5 à 8 : si aucun critère « à corriger » n'est vrai, le champ est CORRECT et tu ne l'écris pas, pas même pour le recopier ; si un critère est vrai, le champ est À CORRIGER et tu l'écris. Une clé absente signifie « inchangé ». Dans le doute, le champ est correct.",
+  "4. statut : écris « ameliorer » si tu écris au moins une clé parmi nom, preparation, note, tags ; écris « ok » si les quatre champs sont corrects, et alors n'écris rien d'autre que le statut. Chaque repas reçoit un bloc, même « ok ».",
+  "5. nom (une seule ligne, 100 caractères au plus, sans guillemets) : à corriger seulement si (a) il contient une faute d'orthographe ou de grammaire, (b) il est « aucun », (c) il cite un aliment qui n'est pas dans les ingrédients, (d) le bloc a une ligne « changement » et il cite encore l'ancien aliment ou ne cite pas le nouveau. Ne le reformule jamais pour l'embellir ou le raccourcir.",
+  "6. preparation (texte continu, pas de liste, 600 caractères au plus) : à corriger seulement si (a) elle est « aucune », (b) elle cite un aliment qui n'est pas dans les ingrédients ou oublie un ingrédient, (c) le bloc a une ligne « changement » et elle cite encore l'ancien aliment, ou sa cuisson, ses temps ou l'ordre de ses étapes ne conviennent pas au nouvel aliment, (d) elle contient une faute. Quand tu la corriges, ne change que le nécessaire.",
+  "7. note (une phrase de 200 caractères au plus, aucune quantité, aucune calorie) : à corriger seulement si (a) le bloc a une ligne « changement » et la note actuelle contient « adapte-la si besoin » ou ne commence pas par « Variante de « <repas d'origine> » : <ancien aliment> remplacé par <nouvel aliment>. » : écris alors exactement cette phrase, suivie de « À vérifier : <raison> » seulement si la substitution te paraît douteuse en cuisine, (b) elle contredit les ingrédients ou la préparation, (c) elle contient une faute. N'invente jamais une note quand la note actuelle est « aucune » et que le bloc n'a pas de ligne « changement ».",
+  "8. tags : écris la liste COMPLÈTE des tags du repas après ta correction, séparés par des virgules, uniquement parmi ceux-ci :",
   "{TAGS}",
-  "N'écris cette clé que si tu ajoutes ou retires au moins un tag ; ne retire un tag que s'il est manifestement faux ; écris « aucun » pour n'en garder aucun.",
+  "Les tags sont à corriger seulement si (a) un tag actuel contredit manifestement sa définition d'après les ingrédients et la préparation, ou (b) la définition d'un tag absent est manifestement remplie. Écris « aucun » pour n'en garder aucun.",
   "9. Commence par la ligne « NUTRICIBLE REPAS v1 », garde les identifiants [v1], [v2]… tels que je les donne, un bloc par repas, et termine par la ligne « FIN ». Les seules clés autorisées sont statut, nom, preparation, note et tags, chacune au début d'une ligne et suivie de deux-points.",
   "",
-  "EXEMPLE DE RÉPONSE ATTENDUE (pour trois repas fictifs)",
+  "EXEMPLE DE RÉPONSE ATTENDUE (pour quatre repas fictifs)",
   "```",
   "NUTRICIBLE REPAS v1",
   "[v1]",
@@ -29,11 +29,15 @@ export const TEMPLATE = [
   "[v2]",
   "statut: ameliorer",
   "preparation: Faire revenir l'oignon 5 min, ajouter les lentilles et couvrir d'eau, cuire 20 min à feu doux, saler en fin de cuisson.",
-  "note: Se conserve trois jours au frais.",
   "[v3]",
   "statut: ameliorer",
   "nom: Bol de riz, saumon et edamame",
   "tags: Froid, À emporter",
+  "[v4]",
+  "statut: ameliorer",
+  "nom: Salade de pâtes complètes, thon et courgette",
+  "preparation: Cuire les pâtes, les rincer à l'eau froide, puis les mélanger avec le thon émietté et la courgette en dés.",
+  "note: Variante de « Salade de riz, thon et concombre » : Riz remplacé par Pâtes complètes.",
   "FIN",
   "```",
   "",
@@ -48,7 +52,6 @@ const orWord = (s, word) => oneLine(s) || word;
 export function renderBlock(item, ctx = {}) {
   const tags = Array.isArray(ctx.manualTags) ? ctx.manualTags.filter((t) => item.tags?.includes(t)) : [...(item.tags ?? [])];
   const out = [`[${item.id}]`];
-  if (item.mandatory) out.push('consigne : à renseigner obligatoirement');
   out.push(`catégorie : ${oneLine(item.category)}`);
   if (item.change) {
     const food = (id) => ctx.foodIdx?.get(id)?.name ?? id;

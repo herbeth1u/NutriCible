@@ -54,17 +54,21 @@ test('4.6 cas 11 à 21 : réponse coupée, repas absent, en-têtes, nom vide ou 
     refused(run('{"v1": {"nom": "Soupe"}}', items), /Ligne d'en-tête introuvable/);                          // 14
     refused(run(reply(full('v1'), full('v1')), items), /\[v1\] : identifiant en double/);                    // 18
   }
-  refused(run(reply(full('v1').replace('nom: Nom v1', 'nom:'), full('v2')), O2), /\[v1\] : nom vide/);      // 15
+  const emptyName = accepted(run(reply(full('v1').replace('nom: Nom v1', 'nom:'), full('v2')), O2));        // 15 (décision du lot C : clé vide = inchangé, avec avertissement)
+  assert.ok(emptyName.warnings.some((w) => /\[v1\] : clé nom vide, ignorée/.test(w)));
+  assert.equal(emptyName.replies.get('v1').nom, undefined);
   refused(run(reply(full('v1', { nom: 'x'.repeat(130) }), full('v2')), O2), /\[v1\] : nom trop long \(130 > 120\)/); // 16
   const extra = accepted(run(reply(full('v1'), full('v2'), full('v3')), O2));                               // 17
   assert.ok(extra.warnings.some((w) => /\[v3\] : repas absent du prompt, ignoré/.test(w)));
   assert.deepEqual([...extra.replies.keys()], ['v1', 'v2']);
-  refused(run(reply('[v1]\nstatut: ok', full('v2')), O2), /\[v1\] : ce repas devait être renseigné/);       // 19
+  const okMandatory = accepted(run(reply('[v1]\nstatut: ok', full('v2')), O2));                             // 19 (décision du lot C : aucun champ obligatoire, « ok » accepté)
+  assert.equal(patchesOf(O2, okMandatory).length, 1, 'v1 ne change rien, v2 change');
   accepted(run(reply(full('v1'), full('v2')).replace('statut: ameliorer', 'statut: ameliorer'), O2));       // 20
   // 21 (décision du lot C après l'essai réel d'une IA indépendante) : une clé absente signifie « inchangé », même sur un repas obligatoire ; une clé présente et vide reste refusée
   const noPrep = accepted(run(reply(full('v1').replace(/preparation: .*\n/, ''), full('v2')), O2));
   assert.equal(noPrep.replies.get('v1').preparation, undefined);
-  refused(run(reply(full('v1').replace(/preparation: .*\n/, 'preparation:\n'), full('v2')), O2), /\[v1\] : préparation vide/);
+  const emptyPrep = accepted(run(reply(full('v1').replace(/preparation: .*\n/, 'preparation:\n'), full('v2')), O2));
+  assert.ok(emptyPrep.warnings.some((w) => /\[v1\] : clé preparation vide, ignorée/.test(w)));
 });
 
 test('4.6 cas 22 à 33 : repas facultatifs (ok, ameliorer, tags, statut inconnu, champs identiques, calories et quantités)', () => {
@@ -163,5 +167,5 @@ test('essai réel d\'une IA indépendante : « nom » omis sur des repas obligat
   // tout absent : accepté, rien à appliquer (le statut ok reste refusé sur un repas obligatoire)
   const none = accepted(run(reply('[v1]\nstatut: ameliorer', '[v2]\nstatut: ameliorer', '[v3]\nstatut: ameliorer'), items));
   assert.equal(patchesOf(items, none).length, 0);
-  refused(run(reply('[v1]\nstatut: ok', noName('v2'), noName('v3')), items), /devait être renseigné/);
+  accepted(run(reply('[v1]\nstatut: ok', noName('v2'), noName('v3')), items)); // « ok » accepté aussi
 });
