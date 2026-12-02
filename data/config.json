@@ -106,5 +106,19 @@
   "variants": {
     "nameMax": 120,
     "qualifiers": ["dur", "durs", "brouillé", "brouillés", "poêlé", "poêlée", "poêlés", "poêlées", "sauté", "sautée", "sautés", "sautées", "rôti", "rôtie", "rôtis", "rôties", "vapeur", "écrasé", "écrasée", "frais", "fraîche", "crue", "crues", "cru", "crus", "mixé", "mixée", "mixés", "mixées", "garnie", "garnies"]
+  },
+  "ai": {
+    "formatVersion": 1,
+    "limits": { "nom": 120, "preparation": 800, "note": 300 },
+    "quantityTolerance": 0.5,
+    "tagHints": {
+      "Froid": "se mange froid",
+      "Chaud": "se mange chaud",
+      "Sans cuisson": "aucune cuisson nécessaire",
+      "À emporter": "se transporte facilement",
+      "Plaisir": "repas plaisir, gourmand",
+      "Abats": "contient des abats (foie, rognons, cœur, langue, tripes)",
+      "Blender": "préparé au blender"
+    }
   }
 }

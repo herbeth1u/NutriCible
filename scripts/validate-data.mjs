@@ -12,6 +12,7 @@ import { checkPrivacy } from './validate/privacy.js';
 import { checkConfig } from './validate/config.js';
 import { checkBalanceConfig } from './validate/balance-config.js';
 import { checkVariantsConfig } from './validate/variants-config.js';
+import { checkAiConfig } from './validate/ai-config.js';
 import { checkFoods } from './validate/foods.js';
 import { checkMeals } from './validate/meals.js';
 import { checkDays } from './validate/days.js';
@@ -31,6 +32,7 @@ export function validateData({ foods, internal, meals, days, config }) {
   const lists = checkConfig(config, out);
   checkBalanceConfig(config, out);
   checkVariantsConfig(config, out);
+  checkAiConfig(config, out);
   const { internalIds, foodList, foodIds } = checkFoods({ foods, internal, config }, lists, out);
   const { mealList, mealIds } = checkMeals({ meals }, { ...lists, foodIds, internalIds }, out);
   checkDays({ days }, config, out);
