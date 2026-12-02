@@ -43,3 +43,12 @@ Puis, onglet par onglet :
 - **Sauvegarde puis restauration** : « Tout remplacer » et « Garder l'existant », « Ma journée », planning et semaine type compris ; un fichier d'un format plus ancien est converti.
 - **Thème sombre** : bilan, notices (surplus, non remboursé) et pastilles lisibles.
 - **Mobile étroit (360 px)** : le bilan de la semaine défile dans son `table-wrap` sans élargir la page ; le champ et le curseur restent utilisables.
+
+## Vérification manuelle : améliorer avec une IA (lot C)
+
+- **Formulaire** (création, duplication, édition, substitution) : le volet est replié ; « Copier le prompt » est désactivé sans ingrédient ; le toast donne le nombre de caractères ; « Relire le texte à copier » montre le prompt courant, qui suit le nom, la préparation et les quantités modifiés avant la copie.
+- **Réponse valide** : le formulaire est rempli (nom, préparation, note, tags), le nom automatique ne le réécrit plus, un ⇄ ultérieur non plus ; « Enregistrer » ne change que ces quatre champs et les totaux restent identiques.
+- **Réponse refusée** (statut `ok`, nom vide ou trop long, repas manquant) : champs inchangés, erreurs sous la zone ; **coupée** (sans `FIN`) : message « Réponse incomplète : N repas reçus sur M », rien d'appliqué.
+- **Aperçu de substitution en masse** : volet absent sans variante à créer ; une réponse valide remplit les brouillons cochés, pastille « texte de l'IA », tags modifiables dans « Préparation, note et tags » ; tag d'abats : pastille « modifie la règle des abats du Planificateur » ; « Appliquer » crée les variantes.
+- **360 px** : le volet, la zone de réponse et les pastilles restent lisibles sans défilement horizontal de la page ; clavier seul (Tab, Entrée, Échap).
+- **Essai réel dans au moins 3 IA** : coller le prompt (3 repas, puis une semaine de variantes) et noter pour chacune : réponse acceptée du premier coup ou non, erreurs rencontrées, mises en forme non prévues. Mesure à confirmer, pas un critère bloquant.

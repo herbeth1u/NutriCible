@@ -12,7 +12,7 @@ Documentation par sujet. `CLAUDE.md` (à la racine) garde les règles, les invar
 - `modele-de-donnees.md` : aliment, repas, règles automatiques de `config.json`, volumes et manifeste.
 - `sauvegarde.md` : sauvegarde JSON, formats 1 à 8, migrations, fusion.
 - `procedures.md` : ajouter un repas, un aliment, une catégorie ; régler le planificateur ; conventions.
-- `variantes.md` : variantes d'un repas (noms automatiques, substitution en masse, retouches reportées, champ `court` des aliments).
+- `variantes.md` : variantes d'un repas (noms automatiques, substitution en masse, retouches reportées, champ `court` des aliments, amélioration par une IA en copier-coller).
 - `verifications.md` : tests automatiques et liste de contrôle manuelle de l'interface, par onglet, et vérification manuelle du budget.
 - `verifications-liste-de-courses.md` : liste de contrôle manuelle des compteurs de la liste de courses et de la modale « Où est-il ? ».
 - `utilisation/` : mode d'emploi de l'application (planificateur, fiche repas et substitution).
