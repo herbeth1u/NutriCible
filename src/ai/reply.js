@@ -11,9 +11,8 @@ const ID_LINE = /^[\s>*_#\-•]*\[\s*(v\d+)\s*\][\s*_:]*(.*)$/i;
 const KEY_LINE = /^[\s>*_\-•·]*[*_]*(\p{L}+)[*_]*\s*:\s*[*_]*\s*(.*)$/u;
 const QTY = /(?<![\p{L}\d.,])(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)(?![\p{L}\p{N}'’])/giu;
 const FACTOR = { kg: 1000, g: 1, ml: 1, cl: 10, l: 1000 };
-// Clé absente d'un repas obligatoire : le message dit quoi demander à l'IA (un nom déjà bon doit être recopié, pas omis).
-const HINT = ' (repas à renseigner obligatoirement : demande à l\'IA de répéter les trois clés nom, preparation et note, en recopiant celles qui sont déjà bonnes)';
-const LABEL = { nom: [`nom manquant${HINT}`, 'nom vide'], preparation: [`préparation manquante${HINT}`, 'préparation vide'], note: [`note manquante${HINT}`, 'note vide'] };
+// Clé présente mais vide sur un repas obligatoire : refusée. Une clé absente signifie « inchangé » (règle 4 du prompt), obligatoire ou non.
+const LABEL = { nom: 'nom vide', preparation: 'préparation vide', note: 'note vide' };
 const fail = (msg) => ({ ok: false, complete: true, replies: new Map(), missing: [], errors: [msg], warnings: [] });
 
 /** Découpe le corps (entre l'en-tête et FIN) en blocs [vN] ; les lignes de clôture de bloc de code et les en-têtes répétés sont ignorés. */
@@ -77,9 +76,10 @@ function replyOf(block, item, cfg, errors, warnings) {
   for (const k of ['nom', 'preparation', 'note']) {
     const g = get[k];
     const val = g ? (k === 'nom' ? unquote(g.v) : g.v) : '';
-    if (!g || !val) {
-      if (item.mandatory) err(LABEL[k][g ? 1 : 0]);
-      else if (g) warn(`clé ${k} vide, ignorée`);
+    if (!g) continue; // clé absente = champ inchangé
+    if (!val) {
+      if (item.mandatory) err(LABEL[k]);
+      else warn(`clé ${k} vide, ignorée`);
       continue;
     }
     if (k === 'nom' && g.lines > 1) { err('nom sur plusieurs lignes'); continue; }

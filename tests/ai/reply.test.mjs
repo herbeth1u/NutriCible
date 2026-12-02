@@ -61,7 +61,10 @@ test('4.6 cas 11 à 21 : réponse coupée, repas absent, en-têtes, nom vide ou 
   assert.deepEqual([...extra.replies.keys()], ['v1', 'v2']);
   refused(run(reply('[v1]\nstatut: ok', full('v2')), O2), /\[v1\] : ce repas devait être renseigné/);       // 19
   accepted(run(reply(full('v1'), full('v2')).replace('statut: ameliorer', 'statut: ameliorer'), O2));       // 20
-  refused(run(reply(full('v1').replace(/preparation: .*\n/, ''), full('v2')), O2), /\[v1\] : préparation manquante/); // 21
+  // 21 (décision du lot C après l'essai réel d'une IA indépendante) : une clé absente signifie « inchangé », même sur un repas obligatoire ; une clé présente et vide reste refusée
+  const noPrep = accepted(run(reply(full('v1').replace(/preparation: .*\n/, ''), full('v2')), O2));
+  assert.equal(noPrep.replies.get('v1').preparation, undefined);
+  refused(run(reply(full('v1').replace(/preparation: .*\n/, 'preparation:\n'), full('v2')), O2), /\[v1\] : préparation vide/);
 });
 
 test('4.6 cas 22 à 33 : repas facultatifs (ok, ameliorer, tags, statut inconnu, champs identiques, calories et quantités)', () => {
@@ -150,9 +153,15 @@ test('parseReply ne lève jamais d\'exception : 500 entrées aléatoires (vide, 
   assert.deepEqual([bad.ok, bad.errors], [false, ['Analyse impossible']]);
 });
 
-test('essai réel d\'une IA indépendante : « nom » omis sur des repas obligatoires (nom déjà bon) : refusé, avec la marche à suivre dans le message', () => {
+test('essai réel d\'une IA indépendante : « nom » omis sur des repas obligatoires (nom déjà bon) : accepté, nom inchangé', () => {
   const noName = (id) => `[${id}]\nstatut: ameliorer\npreparation: Faire.\nnote: Note.`;
-  const r = refused(run(reply(noName('v1'), noName('v2'), noName('v3')), O3), /\[v1\] : nom manquant/);
-  assert.equal(r.errors.length, 3);
-  assert.ok(r.errors.every((e) => /recopiant celles qui sont déjà bonnes/.test(e)), 'le message dit de recopier le nom actuel');
+  const items = O3;
+  const r = accepted(run(reply(noName('v1'), noName('v2'), noName('v3')), items));
+  const patches = patchesOf(items, r);
+  assert.equal(patches.length, 3);
+  assert.ok(patches.every((p) => p.patch.name === undefined && p.patch.prep !== undefined && p.patch.notes !== undefined), 'seuls préparation et note changent');
+  // tout absent : accepté, rien à appliquer (le statut ok reste refusé sur un repas obligatoire)
+  const none = accepted(run(reply('[v1]\nstatut: ameliorer', '[v2]\nstatut: ameliorer', '[v3]\nstatut: ameliorer'), items));
+  assert.equal(patchesOf(items, none).length, 0);
+  refused(run(reply('[v1]\nstatut: ok', noName('v2'), noName('v3')), items), /devait être renseigné/);
 });
