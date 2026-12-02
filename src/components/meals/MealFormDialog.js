@@ -1,16 +1,19 @@
 // src/components/meals/MealFormDialog.js — créer, modifier ou dupliquer un repas perso.
 // Aperçu en direct via la même fonction de calcul que le recueil (resolveMeal) : kcal, macros, densité, tags.
+// Volet IA facultatif dans tous les modes (AiReplyPanel) : une réponse acceptée remplit nom, préparation, note et tags du formulaire ; rien n'est enregistré avant « Enregistrer ».
 import { computed, reactive, ref, watch } from '../../vue.js';
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
 import { variantBase } from '../../substitute.js';
 import { formNameSuggestion, swapsOf, withOrigin } from '../../variants/form-name.js';
+import { fillDraft } from '../../ai/patch.js';
 import Modal from '../common/Modal.js';
 import FoodPicker from '../common/FoodPicker.js';
+import AiReplyPanel from '../common/AiReplyPanel.js';
 import SubstitutePanel from '../substitution/SubstitutePanel.js';
 
 export default {
-  components: { Modal, FoodPicker, SubstitutePanel },
+  components: { Modal, FoodPicker, SubstitutePanel, AiReplyPanel },
   props: {
     draft: { type: Object, required: true },
     mode: { type: String, default: 'create' },
@@ -44,6 +47,15 @@ export default {
 
     const def = () => ({ ...d, time: d.time === '' || d.time === null ? null : +d.time, items: lines.map((l) => [l.id, +l.g]), internal: internal.map((l) => [l.id, +l.g]) });
     const preview = computed(() => C.resolveMeal({ ...def(), id: d.id ?? 'brouillon', origin: 'perso' }, S.resolveCtx.value));
+    // Volet IA : le repas du formulaire tel qu'il est, avec le changement d'aliment si la fiche vient d'une substitution ; une réponse acceptée remplace nom, préparation, note et tags.
+    const aiItems = computed(() => { const it = S.formAiItem(def(), { stateOf: (f) => disp[f.id] ?? C.weighState(f), substitution: props.substitution }); return it ? [it] : []; });
+    const aiDone = (n) => (n ? "Formulaire rempli : relis le nom, la préparation, la note et les tags avant d'enregistrer." : 'Réponse valide : elle ne change rien au texte actuel.');
+    const aiApply = ([r]) => {
+      if (!r) return;
+      const out = fillDraft(d, r.patch);
+      d.name = out.name; d.prep = out.prep; d.notes = out.notes; d.tags = out.tags;
+      nameTouched.value = true; // le nom de l'IA n'est plus écrasé par le nom automatique
+    };
     const errors = computed(() => {
       const e = [];
       if (!d.name.trim()) e.push('Le nom est obligatoire.');
@@ -89,7 +101,7 @@ export default {
       emit('close');
     };
     const title = { create: 'Créer mon repas', edit: 'Modifier mon repas', duplicate: 'Dupliquer ce repas' }[props.mode];
-    return { cfg, d, auto, nameTouched, suggestion, useSuggestion, lines, internal, disp, food, stateOf, shown, setQty, portions, setPortions, add, toggle, removeLine, subOpen, toggleSub, pickSub, source, target, replaceLabel: computed(() => S.replaceLabel(target.value)), twin, useTwin, preview, errors, save, title, kcal: C.fmtKcal, g: C.fmtG, unitOf: C.unitOf, nameOf: (id) => S.internalIdx.value.get(id)?.name ?? id };
+    return { aiItems, aiApply, aiDone, analyze: S.aiReply, cfg, d, auto, nameTouched, suggestion, useSuggestion, lines, internal, disp, food, stateOf, shown, setQty, portions, setPortions, add, toggle, removeLine, subOpen, toggleSub, pickSub, source, target, replaceLabel: computed(() => S.replaceLabel(target.value)), twin, useTwin, preview, errors, save, title, kcal: C.fmtKcal, g: C.fmtG, unitOf: C.unitOf, nameOf: (id) => S.internalIdx.value.get(id)?.name ?? id };
   },
   template: `
     <modal :title="title" wide @close="$emit('close')">
@@ -139,6 +151,8 @@ export default {
         <label>Préparation <textarea rows="3" v-model="d.prep"></textarea></label>
         <label>Variante <textarea rows="2" v-model="d.variant"></textarea></label>
         <label>Notes <textarea rows="2" v-model="d.notes"></textarea></label>
+
+        <ai-reply-panel :items="aiItems" :analyze="analyze" action-label="Remplir le formulaire" one="repas" many="repas" :done-text="aiDone" @apply="aiApply" />
 
         <div class="preview" :class="'d-' + preview.density.id" aria-live="polite">
           <b>Aperçu :</b> {{ kcal(preview.totals.kcal) }} kcal · P {{ g(preview.totals.protein) }} g · G {{ g(preview.totals.carbs) }} g · L {{ g(preview.totals.fat) }} g · F {{ g(preview.totals.fiber) }} g
