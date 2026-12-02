@@ -20,6 +20,7 @@ Planificateur de semaine : fonctions pures (aucun DOM, aucun Vue, aucun stockage
 - `view.js` : lecture complète d'un planning (avec `week.macros`, bilan de la semaine). Export : `viewPlan`.
 - `plan-edit.js` : retrait, rétablissement, réalignement, remplacement équivalent. Exports : `removeMealAt`, `restoreMealAt`, `realignedDayAdjust`, `replacePlanMeal`.
 - `swap-plan.js` : remplacement d'un seul repas (classement : `src/swap.js`). Exports : `swapCandidates`, `swapIssues`, `replacePlanMealAt`.
+- `bulk-plan.js` : substitution en masse d'un aliment (remplace par rang chaque occurrence d'un repas par sa variante, retouches reportées ; échanges : `src/variants/bulk.js`). Export : `applyBulk`.
 - `sanitize.js` : relecture d'un planning enregistré. Export : `sanitizePlan`.
 
 ## Ordre des dépendances
@@ -30,6 +31,6 @@ Un module n'importe que ceux qui le précèdent ; aucun cycle (`tests/repo/impor
 2. `variety` ← `rules` ; `pool` ← `rules`, `variety` ; `draw` ← `rng`, `rules`, `pool` ;
 3. `budget`, `tune` et `read` ← `rules` ; `week-macros` ← `read`, `tune` ; `cheat-day` ← `rng`, `rules`, `pool`, `draw`, `budget` ; `generate` ← `rng`, `rules`, `pool`, `draw`, `budget`, `cheat-day`, `tune`, `week-macros`, `keep-day` ;
 4. `audit` ← `rules`, `variety` ; `shopping` ← `rules` ; `usage` ← `shopping` ; `view` ← `rules`, `budget`, `read`, `week-macros`, `audit`, `shopping` ;
-5. `plan-edit` ← `rules`, `budget`, `tune`, `view` ; `keep-day` ← `rng`, `rules`, `pool`, `draw`, `budget`, `tune`, `view` ; `swap-plan` ← `rules`, `pool`, `budget`, `tune` ; `sanitize` ← `rules`, `rng`, `budget`.
+5. `plan-edit` ← `rules`, `budget`, `tune`, `view` ; `keep-day` ← `rng`, `rules`, `pool`, `draw`, `budget`, `tune`, `view` ; `swap-plan` ← `rules`, `pool`, `budget`, `tune` ; `sanitize` ← `rules`, `rng`, `budget` ; `bulk-plan` ← `swap-plan`.
 
 Seuls les noms listés dans la façade sont publics ; les autres exports (`uint`, `poolFor`, `clonePlan`…) servent aux modules du dossier.

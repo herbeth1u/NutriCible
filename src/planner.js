@@ -9,6 +9,7 @@ export { tuneDay, tuneOpts } from './planner/tune.js';
 export { carryAdjust, generateWeek, regenerateDay, setDayActive, setDayCheat } from './planner/generate.js';
 export { realignedDayAdjust, removeMealAt, replacePlanMeal, restoreMealAt } from './planner/plan-edit.js';
 export { replacePlanMealAt, swapCandidates, swapIssues } from './planner/swap-plan.js';
+export { applyBulk } from './planner/bulk-plan.js';
 export { viewPlan } from './planner/view.js';
 export { auditPlan } from './planner/audit.js';
 export { RECIPE_GROUP, shopQty, shoppingCountLabel, shoppingList, shoppingToText } from './planner/shopping.js';
