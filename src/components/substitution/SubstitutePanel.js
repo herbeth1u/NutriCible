@@ -16,6 +16,7 @@ export default {
     qty: { type: Number, required: true }, // sa quantité, dans son état de référence
     factor: { type: Number, default: 1 }, // portion affichée (Ma journée) : n'agit que sur l'affichage des quantités
     mode: { type: String, default: 'pick' }, // 'pick' : choisir un aliment ; 'calc' : calculateur seul
+    badges: { type: Object, default: null }, // Map<idAliment, string[]> : pastilles des candidats (substitution en masse) ; absente ailleurs
   },
   emits: ['pick', 'open-food'],
   setup(props, { emit }) {
@@ -39,7 +40,8 @@ export default {
     });
     return {
       basis, query, base, rows, source, bases: BASES, baseHas, empty, shown,
-      pick: (r) => emit('pick', { foodId: r.food.id, qty: r.qty }),
+      pick: (r) => emit('pick', { foodId: r.food.id, qty: r.qty, basis: basis.value }),
+      badgesOf: (r) => props.badges?.get(r.food.id) ?? [],
       openFood: (r) => emit('open-food', r.food.id),
       kcal: C.fmtKcal, g: C.fmtG, q: C.fmtQty, p: C.fmtPer100, unitOf: C.unitOf,
     };
@@ -61,7 +63,7 @@ export default {
       <ul v-if="rows.length" class="sublist">
         <li v-for="r in rows" :key="r.food.id">
           <button v-if="mode === 'pick'" type="button" class="subitem" @click="pick(r)">
-            <strong>{{ q(shown(r.food, r.qty).q) }}&nbsp;{{ unitOf(r.food) }}<template v-if="shown(r.food, r.qty).state"> ({{ shown(r.food, r.qty).state }})</template> de {{ r.food.name }}<abbr v-if="r.food.estimated" title="valeur estimée">*</abbr></strong>
+            <strong>{{ q(shown(r.food, r.qty).q) }}&nbsp;{{ unitOf(r.food) }}<template v-if="shown(r.food, r.qty).state"> ({{ shown(r.food, r.qty).state }})</template> de {{ r.food.name }}<abbr v-if="r.food.estimated" title="valeur estimée">*</abbr><span v-for="b in badgesOf(r)" :key="b" class="badge warn">{{ b }}</span></strong>
             <small>{{ kcal(r.macros.kcal) }} kcal · P {{ g(r.macros.protein) }} · G {{ g(r.macros.carbs) }} · L {{ g(r.macros.fat) }} · F {{ g(r.macros.fiber) }}</small>
           </button>
           <div v-else class="subitem calc">

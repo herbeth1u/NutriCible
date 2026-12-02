@@ -58,3 +58,23 @@
 @media (min-width: 640px) {
   .backdrop { align-items: center; padding: 1rem; } .modal { border-radius: var(--radius); }
 }
+
+/* --- substitution en masse : aperçu des variantes (tableau, cartes empilées sous 640 px) */
+.bulk-table { width: 100%; border-collapse: collapse; }
+.bulk-table th, .bulk-table td { padding: .45rem .5rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+.bulk-table thead th { font-size: .85rem; color: var(--muted); }
+.bulk-table tr.off .b-src, .bulk-table tr.off .b-chg { opacity: .65; }
+.bulk-table .b-on input { width: 1.4rem; height: 1.4rem; }
+.bulk-table .b-where, .bulk-table .b-line { display: block; }
+.bulk-table .b-name { width: 42%; } .bulk-table .b-chg { width: 24%; }
+.bulk-table .b-name input[type=text] { width: 100%; min-height: 2.75rem; }
+.bulk-table .b-name .badges { margin: .3rem 0 0; align-items: center; }
+.bulk-table .b-more summary { cursor: pointer; margin-top: .3rem; } .bulk-table .b-more label { display: block; margin-top: .3rem; } .bulk-table .b-more textarea { width: 100%; }
+.b-sum { margin-right: auto; align-self: center; }
+@media (max-width: 639px) {
+  .bulk-table, .bulk-table tbody { display: block; }
+  .bulk-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .bulk-table tbody tr { display: grid; grid-template-columns: auto 1fr; gap: .3rem .6rem; margin-bottom: .6rem; padding: .5rem .6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); }
+  .bulk-table td { padding: 0; border-bottom: 0; }
+  .bulk-table .b-on { grid-area: 1 / 1; } .bulk-table .b-src { grid-area: 1 / 2; } .bulk-table .b-chg { grid-area: 2 / 1 / 3 / -1; } .bulk-table .b-name { grid-area: 3 / 1 / 4 / -1; }
+}

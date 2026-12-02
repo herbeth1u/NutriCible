@@ -4,9 +4,10 @@
 
 import * as C from '../calc.js';
 import { uid } from '../backup.js';
-import { findIdenticalMeal, substituteItems, variantBase } from '../substitute.js';
+import { findIdenticalMeal } from '../substitute.js';
+import { draftOf, variantOf } from '../variants/bulk.js';
 import { state } from './state.js';
-import { meals } from './derived.js';
+import { config, foodIdx, meals } from './derived.js';
 import { pushDialog } from './ui.js';
 
 // ------------------------------------------------------------------ repas perso
@@ -20,21 +21,15 @@ export function uniqueMealName(base) {
 }
 
 /** Brouillon de duplication : n'importe quel repas (recueil ou perso) devient un repas perso modifiable. */
-export function duplicateDraft(m) {
-  return {
-    id: null, name: uniqueMealName(`${m.name} (copie)`), category: m.category, tags: [...m.manualTags],
-    time: m.time, notes: m.notes, prep: m.prep, variant: m.variant,
-    items: m.lines.filter((l) => l.kind === 'food').map((l) => [l.id, l.qty]),
-    internal: m.lines.filter((l) => l.kind === 'internal').map((l) => [l.id, l.qty]),
-  };
-}
+export const duplicateDraft = (m) => ({ ...draftOf(m), name: uniqueMealName(`${m.name} (copie)`) });
 
-/** Brouillon de variante : le repas dupliqué, avec l'aliment de la ligne `foodIndex` (parmi les aliments) remplacé. */
+/**
+ * Brouillon de variante : le repas dupliqué, avec l'aliment de la ligne `foodIndex` (parmi les aliments) remplacé. Même calcul que la substitution
+ * en masse (`variantOf`) : nom par `variantName`, note automatique, champ « variante » vide ; le reste du brouillon est celui de `duplicateDraft`.
+ */
 export function substitutionDraft(m, foodIndex, foodId, qty) {
-  const d = duplicateDraft(m);
-  d.items = substituteItems(d.items, foodIndex, foodId, qty);
-  d.name = uniqueMealName(`${variantBase(m.name)} (variante)`);
-  return d;
+  const ctx = { foodIdx: foodIdx.value, config: config.value, meals: meals.value };
+  return variantOf(m, [{ foodIndex, qty }], foodId, ctx).draft;
 }
 
 /** Repas déjà présent (recueil ou perso) dont la composition est identique à celle du brouillon. */

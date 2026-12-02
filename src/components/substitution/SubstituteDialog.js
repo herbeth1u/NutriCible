@@ -24,7 +24,7 @@ export default {
       S.replaceDialog('meal', {
         draft: S.substitutionDraft(meal.value, props.foodIndex, foodId, qty),
         mode: 'duplicate',
-        substitution: { replace: props.replace, sourceMealId: meal.value.id },
+        substitution: { replace: props.replace, sourceMealId: meal.value.id, oldFoodId: line.value.id, newFoodId: foodId },
       });
     };
     return { meal, line, pick };

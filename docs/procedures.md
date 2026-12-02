@@ -8,7 +8,7 @@ Ajouts et réglages courants. Après chaque modification des données : `npm run
 
 **Donner une fenêtre de saison à un aliment** : renseigner `season` puis `months` dans le volume de son type de `data/foods/` (ex. `"season":"ete","months":[3,4,5,6,7,8,9]`), puis `npm run validate && npm test` ; `tests/data/season-data.test.mjs` fige les fenêtres validées et vérifie qu'aucun repas n'a de fenêtre commune vide.
 
-**Ajouter un aliment** : dans le volume de son type de `data/foods/` (valeurs d'étiquette en priorité, sinon Ciqual avec `estimated: true`). Un nom sans virgule, un type existant. Si l'écart kcal/macros dépasse 15 %, un avertissement non bloquant s'affiche (`ignoreKcalWarning: true` si l'écart est normal).
+**Ajouter un aliment** : dans le volume de son type de `data/foods/` (valeurs d'étiquette en priorité, sinon Ciqual avec `estimated: true`). Un nom sans virgule, un type existant. Si l'écart kcal/macros dépasse 15 %, un avertissement non bloquant s'affiche (`ignoreKcalWarning: true` si l'écart est normal). Ajouter aussi `court` juste après `name` : la forme courte de l'aliment dans un nom de repas, plusieurs formes séparées par `|`, la première étant celle que les noms de variantes écrivent (`docs/variantes.md`) ; `npm run validate` refuse deux aliments de même forme canonique.
 
 **Ajouter une catégorie ou un tag** : l'ajouter dans `data/config.json` (une catégorie demande aussi des seuils de densité), **garder exactement la même orthographe** partout (l'export Notion en dépend), puis ajouter au moins un repas qui l'utilise (un test le vérifie).
 

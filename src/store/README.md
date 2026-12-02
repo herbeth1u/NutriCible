@@ -8,9 +8,10 @@ Store de l'application : état Vue réactif, valeurs dérivées, persistance pr�
 - `derived.js` : tous les `computed` (aliments, repas, cible de « Ma journée », semaine type et son budget, mois, planning lu). Exports : `config`, `foodIdx`, `foods`, `meals`, `mealIdx`, `dayTarget`, `dayRows`, `dayTotals`, `week`, `weekCustom`, `weekPlan`, `weekTargets`, `clockMonth`, `monthSelected`, `plannerCtx`, `planView`…
 - `settings.js` : profil, semaine type `{ active, cheat }` par jour, mois forcé du Planificateur. Exports : `saveProfile`, `setWeekDay`, `resetWeek`, `setMonth`.
 - `meals.js` : repas perso, brouillons de duplication et de substitution, fiche repas. Exports : `duplicateDraft`, `substitutionDraft`, `saveMeal`, `deleteMeal`, `openMealSheet`, `startSubstitution`…
+- `variants.js` : substitution en masse, lecture seule : aperçu des variantes, pastilles des candidats, contrôle des noms. Exports : `bulkTotal`, `bulkBadges`, `bulkPreview`, `bulkIssues`. (L'application au planning est `applyBulkSubstitution`, dans `plan.js`.)
 - `foods.js` : aliments perso, modification, suppression, restauration. Exports : `addFood`, `updateFood`, `deleteFood`, `restoreFood`, `foodNames`, `mealsUsing`…
 - `day.js` : actions de « Ma journée ». Exports : `addToDay`, `replaceInDay`, `setDayFactor`, `setMyDayActive`, `setMyDayCheat`, `clearDay`, `loadDay`…
-- `plan.js` : actions du planificateur, annulation d'un niveau, ajustements, remplacement d'une variante. Exports : `generatePlan`, `setPlanDayActive`, `setPlanDayCheat`, `swapPlanMeal`, `undoPlan`, `addPlanDayToMyDay`, `usageOf`, `applyReplace`…
+- `plan.js` : actions du planificateur, annulation d'un niveau, ajustements, remplacement d'une variante. Exports : `generatePlan`, `setPlanDayActive`, `setPlanDayCheat`, `swapPlanMeal`, `undoPlan`, `addPlanDayToMyDay`, `usageOf`, `applyBulkSubstitution`, `applyReplace`…
 - `backup.js` : export et restauration d'une sauvegarde (format et fusion : `src/backup.js`). Exports : `exportBackup`, `restoreBackup`.
 - `init.js` : chargement des données, relecture du stockage et observateurs `watch` qui enregistrent l'état. Export : `init`.
 
@@ -21,7 +22,7 @@ Un module n'importe que ceux qui le précèdent ; aucun cycle (`tests/repo/impor
 1. `storage` (feuille), puis `state` ← `storage`, puis `ui` ← `state` ;
 2. `derived` ← `state` ; `settings` ← `state`, `derived`, `ui` ;
 3. `meals` ← `state`, `derived`, `ui` ; `foods` ← `state`, `derived` ; `day` ← `state`, `derived` ;
-4. `plan` ← `state`, `derived`, `ui`, `day` (jamais l'inverse : c'est pourquoi `applyReplace` est dans `plan.js`) ;
+4. `plan` ← `state`, `derived`, `ui`, `day`, `meals` (jamais l'inverse : c'est pourquoi `applyReplace` est dans `plan.js`) ; `variants` ← `derived`, `meals` ;
 5. `backup` ← `state`, `ui` ; `init` ← `storage`, `state`, `derived`, `ui`.
 
 Seuls les noms listés dans la façade sont publics ; `storageAvailable`, `readKey`, `writeKey`, `plain` et `applyTheme` servent aux modules du dossier.

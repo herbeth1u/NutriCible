@@ -10,6 +10,7 @@ export { resetWeek, saveProfile, setMonth, setWeekDay } from './store/settings.j
 export { deleteMeal, duplicateDraft, duplicateMeal, editMeal, findIdentical, mealNames, openMealSheet, saveMeal, startSubstitution, substitutionDraft, uniqueMealName } from './store/meals.js';
 export { addFood, cleanNum, deleteFood, foodNames, mealsUsing, resetAllFoodEdits, resetFood, restoreFood, updateFood } from './store/foods.js';
 export { addToDay, clearDay, loadDay, releaseDayFactor, removeFromDay, replaceInDay, setDayFactor, setDayGlobal, setMyDayActive, setMyDayCheat } from './store/day.js';
-export { addPlanDayToMyDay, applyReplace, copyShoppingList, generatePlan, realignPlanDay, regeneratePlanDay, removePlanMeal, replaceInPlan, replaceLabel, restorePlanMeal, setPlanAdjust, setPlanDayActive, setPlanDayAdjust, setPlanDayCheat, swapPlanMeal, undoPlan, usageOf } from './store/plan.js';
+export { addPlanDayToMyDay, applyBulkSubstitution, applyReplace, copyShoppingList, generatePlan, realignPlanDay, regeneratePlanDay, removePlanMeal, replaceInPlan, replaceLabel, restorePlanMeal, setPlanAdjust, setPlanDayActive, setPlanDayAdjust, setPlanDayCheat, swapPlanMeal, undoPlan, usageOf } from './store/plan.js';
+export { bulkBadges, bulkIssues, bulkPreview, bulkTotal } from './store/variants.js';
 export { exportBackup, restoreBackup } from './store/backup.js';
 export { init } from './store/init.js';
