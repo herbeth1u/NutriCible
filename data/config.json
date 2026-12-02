@@ -102,5 +102,9 @@
         "Fruits et fruits secs": { "min": 0.7, "max": 1.35, "step": 10 }
       }
     }
+  },
+  "variants": {
+    "nameMax": 120,
+    "qualifiers": ["dur", "durs", "brouillé", "brouillés", "poêlé", "poêlée", "poêlés", "poêlées", "sauté", "sautée", "sautés", "sautées", "rôti", "rôtie", "rôtis", "rôties", "vapeur", "écrasé", "écrasée", "frais", "fraîche", "crue", "crues", "cru", "crus", "mixé", "mixée", "mixés", "mixées", "garnie", "garnies"]
   }
 }
