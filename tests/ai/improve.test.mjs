@@ -132,3 +132,17 @@ test('D5 dans le magasin : un nom pris par le recueil ou par un autre repas reç
   const names = S.meals.value.map((m) => m.name.toLowerCase());
   assert.equal(new Set(names).size, names.length, 'aucun doublon dans le recueil entier');
 });
+
+test('repas voisins : un nom pollué (« (variante) », « (variante) 2 ») reçoit les repas de même nom de base, recueil et perso, avec leurs ingrédients ; un nom propre n\'en reçoit pas', async () => {
+  const S = await boot();
+  const [a, b, c] = addPerso(S, 3);
+  const origin = S.meals.value.find((m) => m.origin === 'recueil');
+  const set = (id, name) => { S.state.user.meals.find((m) => m.id === id).name = name; };
+  set(a, `${origin.name} (variante)`);
+  set(b, `${origin.name} (variante) 2`);
+  const { items } = S.improveItems();
+  const by = (n) => items.find((it) => it.name === n);
+  assert.deepEqual(by(`${origin.name} (variante)`).near.map((n) => n.name).sort(), [origin.name, `${origin.name} (variante) 2`].sort());
+  assert.ok(by(`${origin.name} (variante)`).near.every((n) => n.lines.length > 0));
+  assert.equal(items.find((it) => it.ref === c).near, undefined);
+});

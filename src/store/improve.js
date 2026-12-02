@@ -8,6 +8,7 @@ import { applyPatches, sigOf, undoPatches } from '../ai/patch.js';
 import { state } from './state.js';
 import { config, mealIdx } from './derived.js';
 import { toast } from './ui.js';
+import { variantBase } from '../substitute.js';
 import { aiLines, aiReply } from './variants.js';
 
 /** Dernière réponse acceptée : changements `{ id, ref, patch }`, repas envoyés (par repas) et empreintes relevées à la copie du prompt. */
@@ -27,6 +28,19 @@ const catRank = (c) => { const i = config.value.categories.indexOf(c); return i 
 const baseNames = () => state.base.meals.map((m) => m.name);
 const applyCtx = () => ({ baseNames: baseNames() });
 
+
+const RESIDUE = /\s\((?:copie|variante)\)(?:\s\d+)?$|\s\d+$/;
+/** Clé de ressemblance d'un nom : sans suffixe technique, accents, casse ni ponctuation. */
+const nameKey = (n) => fold(variantBase(n)).replace(/\s\d+$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const lineOf = (m) => aiLines({ items: m.lines.filter((l) => l.kind === 'food').map((l) => [l.id, l.qty]), internal: m.lines.filter((l) => l.kind === 'internal').map((l) => [l.id, l.qty]) });
+/** Repas voisins (recueil et perso) d'un repas au nom pollué : mêmes mots une fois le reste technique ôté ; ce sont les noms déjà pris, avec leurs ingrédients. */
+function neighbors(def) {
+  if (!RESIDUE.test(def.name)) return undefined;
+  const key = nameKey(def.name);
+  const near = [...mealIdx.value.values()].filter((m) => m.id !== def.id && !m.incomplete && nameKey(m.name) === key).map((m) => ({ name: m.name, lines: lineOf(m) }));
+  return near.length ? near : undefined;
+}
+
 /**
  * Les repas perso du recueil, en repas facultatifs du prompt (l'IA peut répondre `ok`), triés par catégorie de la config puis par nom ; `ref` = identifiant du repas.
  * Un repas dont un aliment est supprimé ou sans aucun ingrédient résolu n'est pas envoyé : `skipped` donne sa raison.
@@ -37,10 +51,10 @@ export function improveItems() {
   const skipped = [];
   for (const def of state.user.meals) {
     const m = mealIdx.value.get(def.id);
-    const lines = m ? aiLines({ items: m.lines.filter((l) => l.kind === 'food').map((l) => [l.id, l.qty]), internal: m.lines.filter((l) => l.kind === 'internal').map((l) => [l.id, l.qty]) }) : [];
+    const lines = m ? lineOf(m) : [];
     if (m?.incomplete) skipped.push({ id: def.id, name: def.name, reason: 'aliment supprimé' });
     else if (!lines.length) skipped.push({ id: def.id, name: def.name, reason: 'aucun ingrédient' });
-    else sendable.push({ ref: def.id, mandatory: false, category: def.category, lines, name: def.name, prep: def.prep ?? '', notes: def.notes ?? '', tags: [...(def.tags ?? [])] });
+    else sendable.push({ ref: def.id, mandatory: false, category: def.category, lines, name: def.name, prep: def.prep ?? '', notes: def.notes ?? '', tags: [...(def.tags ?? [])], near: neighbors(def) });
   }
   sendable.sort((a, b) => catRank(a.category) - catRank(b.category) || fold(a.name).localeCompare(fold(b.name)) || (a.ref < b.ref ? -1 : 1));
   return { items: sendable.map((it, i) => ({ id: `v${i + 1}`, ...it })), skipped };
