@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "foods": [
-    {"id":"the-froid-citron","name":"Thé bio froid et jus de citron","type":"Boissons","unit":"ml","per100":{"kcal":0,"protein":0,"carbs":0,"fat":0,"fiber":0},"note":"Boisson quotidienne, environ 0 kcal."}
+    {"id":"the-froid-citron","name":"Thé bio froid et jus de citron","court":"thé froid citron|thé citron","type":"Boissons","unit":"ml","per100":{"kcal":0,"protein":0,"carbs":0,"fat":0,"fiber":0},"note":"Boisson quotidienne, environ 0 kcal."}
   ]
 }

@@ -31,7 +31,7 @@ export async function world(overrides = {}) {
 
 /** Contexte du planificateur (profil fictif ; `profile: null` = profil vide, sans budget). `meals` : repas à utiliser à la place de ceux du recueil. `week` : semaine type de data/days.json. */
 export function plannerCtx(w, profile = FICTIVE, { meals = w.meals } = {}) {
-  return { meals, mealIdx: new Map(meals.map((m) => [m.id, m])), config: w.config, profile: profile && profileStatus(profile).complete ? profile : null, week: effectiveWeek(w.days.week, null), month: null };
+  return { meals, mealIdx: new Map(meals.map((m) => [m.id, m])), foodIdx: w.foodIdx, config: w.config, profile: profile && profileStatus(profile).complete ? profile : null, week: effectiveWeek(w.days.week, null), month: null };
 }
 
 /** Même contexte, retouche des quantités active (`true`) ou désactivée (`false`, comportement d'avant le lot) ; `null` retire le bloc `planner.tune`. */

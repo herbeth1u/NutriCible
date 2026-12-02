@@ -2,11 +2,12 @@
 
 Contrôles de `data/`, un fichier par sujet. `scripts/validate-data.mjs` est le lanceur (`npm run validate`) : il exporte `validateData` et `loadData`, que les tests importent, et appelle les contrôles dans l'ordre ci-dessous. Les messages d'erreur ne changent pas d'un lot à l'autre : les tests les cherchent par expression régulière.
 
-- `values.js` : prédicats et constantes partagés. Exports : `MACROS`, `STORED_TOTAL_KEYS`, `REMOVED_MEAL_KEYS` (clés retirées des repas, refusées), `SLUG`, `isNum`, `isObj`, `dup`.
+- `values.js` : prédicats et constantes partagés. Exports : `MACROS`, `STORED_TOTAL_KEYS`, `REMOVED_MEAL_KEYS` (clés retirées des repas, refusées), `SLUG`, `isNum`, `isObj`, `dup`, `fold` (minuscules, accents et ’ retirés).
 - `privacy.js` : `schemaVersion` de chaque bloc et champs de profil interdits (règle n° 1). Export : `checkPrivacy`.
 - `config.js` : listes de `config.json` (catégories, tags, types d'aliment, saisons) et seuils de densité. Export : `checkConfig`, qui rend ces listes.
 - `balance-config.js` : blocs `cheat`, `balance`, `activity` et `calc.fatPerKg` (budget de la semaine, maximum et pas des calories actives). Export : `checkBalanceConfig`.
-- `foods.js` : ingrédients internes et aliments. Export : `checkFoods`, qui rend les identifiants d'aliments et d'ingrédients internes.
+- `variants-config.js` : bloc `variants` de `config.json` (longueur maximale d'un nom de variante, qualificatifs de cuisson), obligatoire. Export : `checkVariantsConfig`.
+- `foods.js` : ingrédients internes et aliments (dont le champ facultatif `court`, formes d'écriture d'un aliment dans un nom de variante). Export : `checkFoods`, qui rend les identifiants d'aliments et d'ingrédients internes.
 - `meals.js` : repas du recueil. Export : `checkMeals`.
 - `days.js` : semaine type (7 jours `{ label, active, cheat }`). Export : `checkDays`.
 - `planner-config.js` : `config.planner`, structure du tirage (seuils d'activité, règles dures, variété, créneaux optionnels, tentatives). Export : `checkPlannerConfig`.
@@ -15,9 +16,9 @@ Contrôles de `data/`, un fichier par sujet. `scripts/validate-data.mjs` est le 
 
 ## Ordre des dépendances
 
-Chaque contrôle importe `values.js` et, pour `foods.js`, `src/calc.js` et `src/season.js` ; aucun ne s'importe entre eux, et aucun n'importe le lanceur (`tests/repo/imports.test.mjs` détecte les cycles).
+Chaque contrôle importe `values.js` (qui lit `src/calc.js` pour `fold`) et, pour `foods.js`, `src/calc.js` et `src/season.js` ; aucun ne s'importe entre eux, et aucun n'importe le lanceur (`tests/repo/imports.test.mjs` détecte les cycles).
 
-1. `privacy`, puis `config` et `balance-config` (indépendants) ; `foods` ← listes de `config` ; `meals` ← listes de `config`, identifiants de `foods` ; `days` ← `activity.max` de `config`.
+1. `privacy`, puis `config`, `balance-config` et `variants-config` (indépendants) ; `foods` ← listes de `config` ; `meals` ← listes de `config`, identifiants de `foods` ; `days` ← `activity.max` de `config`.
 2. `planner-config` et `planner-tuning` ← listes de `config`, identifiants de `foods`, repas de `meals`.
 3. `manifest` à part : il lit `data/` sur le disque, après le chargement, et ajoute ses erreurs à celles de `validateData`.
 

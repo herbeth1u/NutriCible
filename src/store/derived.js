@@ -59,9 +59,9 @@ export const refreshClockMonth = (date = new Date()) => { clockMonth.value = mon
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshClockMonth(); });
 /** Mois de référence : le mois forcé s'il existe, sinon celui de l'horloge (entier 1–12). */
 export const monthSelected = computed(() => effectiveMonth(state.ui.month, clockMonth.value));
-/** Contexte du planificateur : repas résolus, config, profil complet (null sans profil), semaine type, mois de référence. */
+/** Contexte du planificateur : repas résolus, index des aliments (substitution en masse), config, profil complet (null sans profil), semaine type, mois de référence. */
 export const plannerCtx = computed(() => ({
-  meals: meals.value, mealIdx: mealIdx.value, config: config.value, profile: profile.value,
+  meals: meals.value, mealIdx: mealIdx.value, foodIdx: foodIdx.value, config: config.value, profile: profile.value,
   week: week.value, month: monthSelected.value,
 }));
 /** Planning lu : jours, budgets, facteurs, bilan, avertissements, liste de courses (tout est recalculé, rien n'est stocké). */

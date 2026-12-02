@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hasMilkCocoa } from '../../src/planner.js';
+import { validateData } from '../../scripts/validate-data.mjs';
 import { world } from '../helpers.mjs';
 
 test('règle : cacao sucré en récupération uniquement, cacao non sucré en repas uniquement', async () => {
@@ -64,4 +65,49 @@ test('règle : repas au blender (tag « Blender », mixage dans la préparation,
   }
   // le déjeuner reste une salade froide : aucune recette au blender à ce créneau
   assert.ok(!blender.some((m) => m.category === 'Déjeuner'));
+});
+
+// ------------------------------------------------------------------ champ « court » (lot B, 6.2 et annexe 6.5)
+const courtErrors = async (mutate) => {
+  const w = await world();
+  const d = { foods: structuredClone(w.foods), internal: { schemaVersion: 1, ingredients: structuredClone(w.internal) }, meals: { schemaVersion: 1, meals: w.meals.map((m) => structuredClone(m.def)) }, days: structuredClone(w.days), config: structuredClone(w.config) };
+  mutate(d.foods.foods);
+  return validateData(d).errors.filter((e) => /court|forme canonique/.test(e));
+};
+
+test('court : les 102 aliments du recueil ont un court valide ; formes canoniques uniques, première forme = mot écrit dans un nom', async () => {
+  const w = await world();
+  const foods = w.foods.foods;
+  assert.equal(foods.length, 102);
+  assert.ok(foods.every((f) => typeof f.court === 'string'), 'chaque aliment porte court (annexe 6.5)');
+  assert.deepEqual(await courtErrors(() => {}), []);
+  const canon = foods.map((f) => f.court.split('|')[0]);
+  assert.equal(new Set(canon.map((c) => c.toLowerCase())).size, 102);
+  const of = (id) => foods.find((f) => f.id === id).court;
+  assert.equal(of('flocons-avoine'), "flocons d'avoine|avoine|flocons");
+  assert.equal(of('riz-complet'), 'riz complet|riz');
+  assert.equal(of('lait-ecreme'), 'lait écrémé|lait');
+  assert.equal(of('saint-nectaire'), 'Saint-Nectaire');
+  assert.equal(of('oeufs'), 'œufs');
+  // court atteint les aliments résolus du contexte (index des aliments, repas résolus, Planificateur)
+  assert.equal(w.foodIdx.get('riz-complet').court, 'riz complet|riz');
+  assert.equal(w.mealIdx.get('dej-gros-riz-poulet-haricots').lines.find((l) => l.id === 'riz-complet').food.court, 'riz complet|riz');
+});
+
+test('court : chaque règle de 6.2 déclenche une erreur qui commence par le lieu', async () => {
+  const set = (id, court) => (foods) => { foods.find((f) => f.id === id).court = court; };
+  const one = async (mut, re) => { const e = await courtErrors(mut); assert.ok(e.some((x) => re.test(x) && x.startsWith('aliment « ')), `${re} : ${JSON.stringify(e)}`); };
+  await one(set('kiwi', '   '), /court doit être une chaîne non vide/);
+  await one(set('kiwi', 42), /court doit être une chaîne non vide/);
+  await one(set('kiwi', 'kiwi|kiwis|kiwi vert|le kiwi|un kiwi'), /5 formes \(au plus 4\)/);
+  await one(set('kiwi', 'kiwi|'), /1 à 60 attendus/);
+  await one(set('kiwi', 'x'.repeat(61)), /61 caractère/);
+  await one(set('kiwi', 'kiwi, vert'), /virgule/);
+  await one(set('kiwi', 'kiwi|Kiwi'), /en double/);
+  await one(set('kiwi', 'kiwis|KÎWI|kiwi'), /en double/); // égalité après fold : accents et casse
+  await one(set('kiwi', 'kiwi\nvert'), /saut de ligne/);
+  await one(set('kiwi', 'melon'), /forme canonique « melon » est déjà celle de l'aliment « kiwi »/);
+  await one(set('kiwi', 'Pomme'), /forme canonique « pomme » est déjà celle de l'aliment « kiwi »/); // comparaison après fold : casse ignorée
+  // une forme non canonique peut être partagée entre aliments (riz, lait, muesli…)
+  assert.deepEqual(await courtErrors(set('kiwi', 'kiwi|riz')), []);
 });
