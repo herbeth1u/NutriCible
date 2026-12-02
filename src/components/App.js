@@ -16,13 +16,14 @@ import BackupDialog from './backup/BackupDialog.js';
 import MealSheetDialog from './meals/MealSheetDialog.js';
 import SubstituteDialog from './substitution/SubstituteDialog.js';
 import MealSwapDialog from './meals/MealSwapDialog.js';
+import ImproveMealsDialog from './meals/ImproveMealsDialog.js';
 import ShoppingUsageDialog from './planner/ShoppingUsageDialog.js';
 import BulkChooseDialog from './planner/BulkChooseDialog.js';
 import BulkPreviewDialog from './planner/BulkPreviewDialog.js';
 
 const TABS = [['meals', 'Repas'], ['planner', 'Planificateur'], ['targets', 'Cibles et hypothèses'], ['subs', 'Substitutions et ajustements'], ['foods', 'Aliments']];
 const VIEWS = { meals: 'meals-tab', planner: 'planner-tab', targets: 'targets-tab', subs: 'substitutions-tab', foods: 'foods-tab' };
-const DIALOGS = { profile: ProfileDialog, meal: MealFormDialog, food: FoodFormDialog, foodDelete: FoodDeleteDialog, export: ExportDialog, backup: BackupDialog, mealSheet: MealSheetDialog, substitute: SubstituteDialog, mealSwap: MealSwapDialog, shoppingUsage: ShoppingUsageDialog, bulkChoose: BulkChooseDialog, bulkPreview: BulkPreviewDialog };
+const DIALOGS = { profile: ProfileDialog, meal: MealFormDialog, food: FoodFormDialog, foodDelete: FoodDeleteDialog, export: ExportDialog, backup: BackupDialog, mealSheet: MealSheetDialog, substitute: SubstituteDialog, mealSwap: MealSwapDialog, shoppingUsage: ShoppingUsageDialog, bulkChoose: BulkChooseDialog, bulkPreview: BulkPreviewDialog, improveMeals: ImproveMealsDialog };
 const THEMES = { auto: ['🌓', 'automatique'], dark: ['🌙', 'sombre'], light: ['☀️', 'clair'] };
 
 export default {

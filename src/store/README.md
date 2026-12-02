@@ -9,6 +9,7 @@ Store de l'application : état Vue réactif, valeurs dérivées, persistance pr�
 - `settings.js` : profil, semaine type `{ active, cheat }` par jour, mois forcé du Planificateur. Exports : `saveProfile`, `setWeekDay`, `resetWeek`, `setMonth`.
 - `meals.js` : repas perso, brouillons de duplication et de substitution, fiche repas. Exports : `duplicateDraft`, `substitutionDraft`, `saveMeal`, `deleteMeal`, `openMealSheet`, `startSubstitution`…
 - `variants.js` : substitution en masse, lecture seule : aperçu des variantes, pastilles des candidats, contrôle des noms ; prompt et réponse d'une IA par copier-coller (config et repas lus ici, logique dans `src/ai/`). Exports : `bulkTotal`, `bulkBadges`, `bulkPreview`, `bulkIssues`, `aiLines`, `aiPrompt`, `aiReply`, `variantsItems`, `variantsPrompt`, `variantsReply`, `formAiItem`. (L'application au planning est `applyBulkSubstitution`, dans `plan.js`.)
+- `improve.js` : « Améliorer mes repas avec une IA » (lot D) : repas perso envoyés, aperçu avant / après, application en une écriture, annulation en mémoire. Exports : `improveItems`, `improveReply`, `improvePreview`, `applyImprove`, `undoImprove`, `dismissImproveUndo`, `improveUndo`.
 - `foods.js` : aliments perso, modification, suppression, restauration. Exports : `addFood`, `updateFood`, `deleteFood`, `restoreFood`, `foodNames`, `mealsUsing`…
 - `day.js` : actions de « Ma journée ». Exports : `addToDay`, `replaceInDay`, `setDayFactor`, `setMyDayActive`, `setMyDayCheat`, `clearDay`, `loadDay`…
 - `plan.js` : actions du planificateur, annulation d'un niveau, ajustements, remplacement d'une variante. Exports : `generatePlan`, `setPlanDayActive`, `setPlanDayCheat`, `swapPlanMeal`, `undoPlan`, `addPlanDayToMyDay`, `usageOf`, `applyBulkSubstitution`, `applyReplace`…
@@ -22,7 +23,7 @@ Un module n'importe que ceux qui le précèdent ; aucun cycle (`tests/repo/impor
 1. `storage` (feuille), puis `state` ← `storage`, puis `ui` ← `state` ;
 2. `derived` ← `state` ; `settings` ← `state`, `derived`, `ui` ;
 3. `meals` ← `state`, `derived`, `ui` ; `foods` ← `state`, `derived` ; `day` ← `state`, `derived` ;
-4. `plan` ← `state`, `derived`, `ui`, `day`, `meals` (jamais l'inverse : c'est pourquoi `applyReplace` est dans `plan.js`) ; `variants` ← `derived`, `meals` ;
+4. `plan` ← `state`, `derived`, `ui`, `day`, `meals` (jamais l'inverse : c'est pourquoi `applyReplace` est dans `plan.js`) ; `variants` ← `derived`, `meals` ; `improve` ← `state`, `derived`, `ui`, `variants` ;
 5. `backup` ← `state`, `ui` ; `init` ← `storage`, `state`, `derived`, `ui`.
 
 Seuls les noms listés dans la façade sont publics ; `storageAvailable`, `readKey`, `writeKey`, `plain` et `applyTheme` servent aux modules du dossier.

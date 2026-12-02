@@ -1,5 +1,5 @@
 // src/components/meals/MealsTab.js — onglet Repas : recherche, filtres combinables (ET entre groupes, OU dans un groupe),
-// curseurs, tri, compteur, réinitialisation et création de repas perso.
+// curseurs, tri, compteur, réinitialisation, création de repas perso, « Améliorer mes repas avec une IA » (lot D) et son bandeau « Annuler ».
 import { computed } from '../../vue.js';
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
@@ -43,7 +43,10 @@ export default {
     const reset = () => Object.assign(f, C.defaultFilters());
     const active = computed(() => activeFilterCount(f));
     const create = () => S.openDialog('meal', { draft: { id: null, name: '', category: 'Dîner', tags: [], time: null, notes: '', prep: '', variant: '', items: [], internal: [] }, mode: 'create' });
-    return { f, cfg, active, filtered, bounds, densities, tagOptions, sortedFoods, foodName, addFood, reset, create, total: computed(() => S.meals.value.length) };
+    const hasPerso = computed(() => S.state.user.meals.length > 0);
+    const improve = () => { if (hasPerso.value) S.openDialog('improveMeals'); };
+    const undoCount = S.improveUndo;
+    return { f, cfg, active, hasPerso, improve, undoCount, undo: S.undoImprove, dismiss: S.dismissImproveUndo, filtered, bounds, densities, tagOptions, sortedFoods, foodName, addFood, reset, create, total: computed(() => S.meals.value.length) };
   },
   template: `
     <section aria-labelledby="t-meals">
@@ -51,6 +54,12 @@ export default {
       <div class="toolbar">
         <input type="search" class="grow" v-model="f.q" placeholder="Rechercher un repas, un ingrédient, un tag…" aria-label="Rechercher un repas">
         <button type="button" class="btn primary" @click="create">+ Créer mon repas</button>
+        <button type="button" class="btn" :aria-disabled="!hasPerso" :title="hasPerso ? null : 'Aucun repas perso à améliorer'" :class="{ off: !hasPerso }" @click="improve">Améliorer mes repas avec une IA</button>
+      </div>
+      <div v-if="undoCount" class="notice info improve-undo" role="status">
+        <span>{{ undoCount }} {{ undoCount > 1 ? 'repas améliorés' : 'repas amélioré' }}.</span>
+        <button type="button" class="btn sm" @click="undo">Annuler</button>
+        <button type="button" class="icon" aria-label="Fermer le bandeau" @click="dismiss">✕</button>
       </div>
       <details class="filters" open>
         <summary>Filtres<template v-if="active"> ({{ active }} actif<template v-if="active > 1">s</template>)</template></summary>

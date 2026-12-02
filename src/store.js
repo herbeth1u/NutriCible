@@ -12,5 +12,6 @@ export { addFood, cleanNum, deleteFood, foodNames, mealsUsing, resetAllFoodEdits
 export { addToDay, clearDay, loadDay, releaseDayFactor, removeFromDay, replaceInDay, setDayFactor, setDayGlobal, setMyDayActive, setMyDayCheat } from './store/day.js';
 export { addPlanDayToMyDay, applyBulkSubstitution, applyReplace, copyShoppingList, generatePlan, realignPlanDay, regeneratePlanDay, removePlanMeal, replaceInPlan, replaceLabel, restorePlanMeal, setPlanAdjust, setPlanDayActive, setPlanDayAdjust, setPlanDayCheat, swapPlanMeal, undoPlan, usageOf } from './store/plan.js';
 export { aiLines, aiPrompt, aiReply, bulkBadges, bulkIssues, bulkPreview, bulkTotal, formAiItem, variantsItems, variantsPrompt, variantsReply } from './store/variants.js';
+export { applyImprove, dismissImproveUndo, improveItems, improvePreview, improveReply, improveUndo, undoImprove } from './store/improve.js';
 export { exportBackup, restoreBackup } from './store/backup.js';
 export { init } from './store/init.js';

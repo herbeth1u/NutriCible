@@ -43,3 +43,6 @@ tbody th { font-weight: 600; } tr.perso th:first-child { border-left: 4px dashed
 @media (max-width: 899px) {
   .foods-wrap { display: none; } .foods-cards { display: grid; } /* tableau des aliments remplacé par des cartes ; les autres .table-wrap défilent */
 }
+
+.btn.off { opacity: .5; cursor: not-allowed; }
+.improve-undo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .improve-undo span { margin-right: auto; }

@@ -13,6 +13,7 @@ export default {
     one: { type: String, default: 'repas' },
     many: { type: String, default: 'repas' },
     doneText: { type: Function, default: null },
+    replaceNote: { type: String, default: "Appliquer remplace le nom, la préparation, la note et les tags actuels, même retouchés à la main." },
   },
   emits: ['apply'],
   setup(props, { emit }) {
@@ -53,7 +54,7 @@ export default {
       </details>
       <div class="ai-step"><b>2. Réponse</b></div>
       <label>Colle ici la réponse de l'IA <textarea v-model="text" rows="6" spellcheck="false"></textarea></label>
-      <p class="muted small">Appliquer remplace le nom, la préparation, la note et les tags actuels, même retouchés à la main.</p>
+      <p class="muted small">{{ replaceNote }}</p>
       <p><button type="button" class="btn sm primary" :disabled="!text.trim()" @click="run">{{ actionLabel }}</button></p>
       <template v-if="result">
         <p v-if="!result.complete && result.errors.length === 0" class="notice" role="status">Réponse incomplète : {{ result.replies.size }} {{ result.replies.size > 1 ? many : one }} reçus sur {{ result.total }}. Demande la suite à l'IA dans la même discussion, puis colle ici la réponse complète : rien n'est appliqué tant qu'elle n'est pas complète.</p>

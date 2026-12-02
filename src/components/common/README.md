@@ -7,5 +7,5 @@ Composants partagés par plusieurs domaines de l'interface ; aucun n'importe un 
 - `Pills.js` : groupe de pastilles à bascule (OU dans le groupe, `v-model` sur un tableau).
 - `TweakMark.js` : pastille « ± » d'un repas dont des quantités ont été retouchées par le planificateur (niveau lu dans `src/tweaks.js`).
 - `ActiveKcalField.js` : calories actives d'un jour (champ et curseur ; valeur lue par `src/activity.js`) ; utilisé par Cibles, Planificateur, Ma journée et Substitutions.
-- `AiReplyPanel.js` : volet repliable « Améliorer avec une IA » (copier le prompt, coller la réponse, analyser) ; utilisé par l'aperçu de substitution en masse et le formulaire de repas ; n'écrit nulle part, émet `apply` avec les changements de texte (`src/ai/`).
+- `AiReplyPanel.js` : volet repliable « Améliorer avec une IA » (copier le prompt, coller la réponse, analyser) ; utilisé par l'aperçu de substitution en masse, le formulaire de repas et la boîte « Améliorer mes repas » (lot D) ; n'écrit nulle part, émet `apply` avec les changements de texte (`src/ai/`).
 - `FoodPicker.js` : sélecteur d'aliments (recherche et filtre par type) parmi tous les aliments, sauf les ingrédients internes.
