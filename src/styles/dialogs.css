@@ -86,3 +86,14 @@
 .ai-step { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; }
 .ai-read summary { cursor: pointer; margin: .3rem 0; }
 .ai-list { margin: .3rem 0; padding-left: 1.1rem; list-style: none; } .ai-warn { color: var(--warn-ink); background: var(--warn-bg); border-radius: 8px; padding: .4rem .6rem; }
+
+/* --- « Améliorer mes repas avec une IA » (lot D) : aperçu avant / après, une carte par repas */
+.improve-skipped summary { cursor: pointer; margin: .3rem 0; } .improve-skipped ul { margin: .2rem 0; padding-left: 1.2rem; }
+.improve-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .8rem 0 .4rem; } .improve-bar b { margin-right: auto; }
+.improve-card { margin: .5rem 0; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); } .improve-card.off .improve-grid { opacity: .55; }
+.improve-head { display: flex; align-items: center; gap: .5rem; min-height: 2.4rem; } .improve-head input { width: 1.4rem; height: 1.4rem; }
+.improve-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem .8rem; } .improve-field { margin: .2rem 0; white-space: pre-line; } .improve-field .muted { display: block; } .improve-after { font-weight: 600; }
+@media (max-width: 639px) {
+  .improve-grid { grid-template-columns: 1fr; } .improve-col { display: none; }
+  .improve-field:not(.improve-after)::before { content: 'Avant'; display: block; font-size: .8rem; color: var(--muted); } .improve-after::before { content: 'Après'; display: block; font-size: .8rem; color: var(--muted); font-weight: 400; }
+}
