@@ -11,7 +11,9 @@ const ID_LINE = /^[\s>*_#\-•]*\[\s*(v\d+)\s*\][\s*_:]*(.*)$/i;
 const KEY_LINE = /^[\s>*_\-•·]*[*_]*(\p{L}+)[*_]*\s*:\s*[*_]*\s*(.*)$/u;
 const QTY = /(?<![\p{L}\d.,])(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)(?![\p{L}\p{N}'’])/giu;
 const FACTOR = { kg: 1000, g: 1, ml: 1, cl: 10, l: 1000 };
-const LABEL = { nom: ['nom manquant', 'nom vide'], preparation: ['préparation manquante', 'préparation vide'], note: ['note manquante', 'note vide'] };
+// Clé absente d'un repas obligatoire : le message dit quoi demander à l'IA (un nom déjà bon doit être recopié, pas omis).
+const HINT = ' (repas à renseigner obligatoirement : demande à l\'IA de répéter les trois clés nom, preparation et note, en recopiant celles qui sont déjà bonnes)';
+const LABEL = { nom: [`nom manquant${HINT}`, 'nom vide'], preparation: [`préparation manquante${HINT}`, 'préparation vide'], note: [`note manquante${HINT}`, 'note vide'] };
 const fail = (msg) => ({ ok: false, complete: true, replies: new Map(), missing: [], errors: [msg], warnings: [] });
 
 /** Découpe le corps (entre l'en-tête et FIN) en blocs [vN] ; les lignes de clôture de bloc de code et les en-têtes répétés sont ignorés. */

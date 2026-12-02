@@ -149,3 +149,10 @@ test('parseReply ne lève jamais d\'exception : 500 entrées aléatoires (vide, 
   const bad = parseReply('NUTRICIBLE REPAS v1\n[v1]\nFIN', [{ id: 'v1' }], null);
   assert.deepEqual([bad.ok, bad.errors], [false, ['Analyse impossible']]);
 });
+
+test('essai réel d\'une IA indépendante : « nom » omis sur des repas obligatoires (nom déjà bon) : refusé, avec la marche à suivre dans le message', () => {
+  const noName = (id) => `[${id}]\nstatut: ameliorer\npreparation: Faire.\nnote: Note.`;
+  const r = refused(run(reply(noName('v1'), noName('v2'), noName('v3')), O3), /\[v1\] : nom manquant/);
+  assert.equal(r.errors.length, 3);
+  assert.ok(r.errors.every((e) => /recopiant celles qui sont déjà bonnes/.test(e)), 'le message dit de recopier le nom actuel');
+});
