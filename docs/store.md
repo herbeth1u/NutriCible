@@ -14,4 +14,6 @@ Le store porte l'état Vue, les valeurs dérivées, la persistance et les action
 
 **Boîtes de dialogue empilées** : `state.ui.dialogs` est une pile. `openDialog` repart de zéro, `pushDialog` empile (fermer revient à la boîte précédente), `replaceDialog` remplace celle du dessus, `closeAllDialogs` vide la pile.
 
+**Substitution en masse** : `bulkPreview(foodId, newFoodId, basis)` rend les variantes de `planBulk` (`src/variants/bulk.js`, calcul pur) avec le drapeau `offSeason` ; `bulkBadges(foodId)` donne les pastilles des candidats ; `bulkIssues(variants)` contrôle les noms (vide, au plus `variants.nameMax`, pas déjà pris, `C.nameTaken`). `applyBulkSubstitution(foodId, variants)` crée un repas perso par variante cochée non réutilisée, remplace par rang chaque occurrence dans le planning (`applyBulk`) et ne passe qu'une fois par `commitPlan` : **un seul niveau d'annulation** (« substitution de <aliment> »). Rien n'est créé si rien ne change. Règles : `docs/variantes.md`.
+
 **« Où est-il ? »** : `usageOf(foodId)` rend `foodUsage(planView.days, foodId)` (liste vide sans planning). Rien n'est stocké : la boîte `shoppingUsage` (`openDialog('shoppingUsage', { foodId })`) relit `usageOf` et `planView`, donc suit un remplacement (`pushDialog('mealSwap', …)`), un retrait ou « Annuler ». Règles : `docs/planificateur/liste-de-courses.md`.

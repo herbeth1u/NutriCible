@@ -1,8 +1,10 @@
 // src/components/meals/MealFormDialog.js — créer, modifier ou dupliquer un repas perso.
 // Aperçu en direct via la même fonction de calcul que le recueil (resolveMeal) : kcal, macros, densité, tags.
-import { computed, reactive, ref } from '../../vue.js';
+import { computed, reactive, ref, watch } from '../../vue.js';
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
+import { variantBase } from '../../substitute.js';
+import { formNameSuggestion, swapsOf, withOrigin } from '../../variants/form-name.js';
 import Modal from '../common/Modal.js';
 import FoodPicker from '../common/FoodPicker.js';
 import SubstitutePanel from '../substitution/SubstitutePanel.js';
@@ -19,7 +21,12 @@ export default {
   setup(props, { emit }) {
     const cfg = S.config;
     const d = reactive({ id: props.draft.id ?? null, name: props.draft.name, category: props.draft.category || 'Dîner', tags: [...props.draft.tags], time: props.draft.time ?? null, notes: props.draft.notes ?? '', prep: props.draft.prep ?? '', variant: props.draft.variant ?? '' });
-    const lines = reactive(props.draft.items.map(([id, g]) => ({ id, g })));
+    // Nom automatique (duplication, édition, substitution ; pas en création) : chaque ligne garde `from` = aliment de même rang du repas d'origine (champ local, jamais enregistré).
+    const auto = props.mode !== 'create';
+    const origin = props.substitution ? S.mealIdx.value.get(props.substitution.sourceMealId) ?? null : null;
+    const originIds = !auto ? null : origin ? origin.lines.filter((l) => l.kind === 'food').map((l) => l.id) : props.draft.items.map(([id]) => id);
+    const openName = props.draft.name;
+    const lines = reactive(withOrigin(props.draft.items.map(([id, g]) => ({ id, g })), originIds));
     const internal = reactive(props.draft.internal.map(([id, g]) => ({ id, g })));
     const disp = reactive({});
     const food = (id) => S.foodIdx.value.get(id) ?? null;
@@ -28,7 +35,11 @@ export default {
     const setQty = (l, v) => { const f = food(l.id); const n = +v; l.g = f && f.convertible ? C.convertQty(f, n, stateOf(l), f.state) : n; };
     const portions = (l) => { const p = food(l.id)?.portion; return p ? Math.round((l.g / p.g) * 100) / 100 : null; };
     const setPortions = (l, v) => { const p = food(l.id)?.portion; if (p && +v >= 0) l.g = Math.round(+v * p.g * 10) / 10; };
-    const add = (id) => { const f = food(id); lines.push({ id, g: f && f.portion ? f.portion.g : 100 }); };
+    const add = (id) => { const f = food(id); lines.push({ id, g: f && f.portion ? f.portion.g : 100, from: null }); };
+    const nameTouched = ref(false); // vrai dès la première saisie dans « Nom » : le nom n'est plus jamais écrasé
+    const suggestion = computed(() => (auto ? formNameSuggestion(variantBase(origin ? origin.name : openName), swapsOf(lines), { foodIdx: S.foodIdx.value, config: S.config.value, names: S.mealNames(d.id) }) : null));
+    watch(suggestion, (n) => { if (auto && !nameTouched.value) d.name = n ?? openName; });
+    const useSuggestion = () => { d.name = suggestion.value; nameTouched.value = false; };
     const toggle = (arr, v) => { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); };
 
     const def = () => ({ ...d, time: d.time === '' || d.time === null ? null : +d.time, items: lines.map((l) => [l.id, +l.g]), internal: internal.map((l) => [l.id, +l.g]) });
@@ -45,7 +56,7 @@ export default {
     // Substitution intégrée : le panneau s'ouvre sous la ligne choisie ; on peut substituer plusieurs aliments avant d'enregistrer.
     const subOpen = ref(null);
     const toggleSub = (i) => { subOpen.value = subOpen.value === i ? null : i; };
-    const pickSub = (i, { foodId, qty }) => { lines.splice(i, 1, { id: foodId, g: qty }); subOpen.value = null; };
+    const pickSub = (i, { foodId, qty }) => { lines.splice(i, 1, { id: foodId, g: qty, from: lines[i].from }); subOpen.value = null; };
     const removeLine = (i) => { lines.splice(i, 1); subOpen.value = null; };
     const source = computed(() => (props.substitution ? S.mealIdx.value.get(props.substitution.sourceMealId) ?? null : null));
     const target = computed(() => (props.substitution?.replace && source.value ? props.substitution.replace : null));
@@ -78,16 +89,17 @@ export default {
       emit('close');
     };
     const title = { create: 'Créer mon repas', edit: 'Modifier mon repas', duplicate: 'Dupliquer ce repas' }[props.mode];
-    return { cfg, d, lines, internal, disp, food, stateOf, shown, setQty, portions, setPortions, add, toggle, removeLine, subOpen, toggleSub, pickSub, source, target, replaceLabel: computed(() => S.replaceLabel(target.value)), twin, useTwin, preview, errors, save, title, kcal: C.fmtKcal, g: C.fmtG, unitOf: C.unitOf, nameOf: (id) => S.internalIdx.value.get(id)?.name ?? id };
+    return { cfg, d, auto, nameTouched, suggestion, useSuggestion, lines, internal, disp, food, stateOf, shown, setQty, portions, setPortions, add, toggle, removeLine, subOpen, toggleSub, pickSub, source, target, replaceLabel: computed(() => S.replaceLabel(target.value)), twin, useTwin, preview, errors, save, title, kcal: C.fmtKcal, g: C.fmtG, unitOf: C.unitOf, nameOf: (id) => S.internalIdx.value.get(id)?.name ?? id };
   },
   template: `
     <modal :title="title" wide @close="$emit('close')">
       <form class="form" @submit.prevent="save">
         <div class="grid2">
-          <label>Nom <input v-model="d.name" required maxlength="120" aria-describedby="meal-err"></label>
+          <label>Nom <input v-model="d.name" required maxlength="120" aria-describedby="meal-err" @input="nameTouched = true"></label>
           <label>Catégorie <select v-model="d.category"><option v-for="c in cfg.categories" :key="c" :value="c">{{ c }}</option></select></label>
           <label>Temps de préparation (min) <input type="number" min="0" step="1" v-model="d.time"></label>
         </div>
+        <p v-if="auto" class="muted small" aria-live="polite">{{ !nameTouched && suggestion ? "Nom proposé d'après le remplacement ; modifie-le pour le garder tel quel." : '' }}<button v-if="nameTouched && suggestion && suggestion !== d.name" type="button" class="btn sm" @click="useSuggestion">Utiliser le nom proposé : {{ suggestion }}</button></p>
         <fieldset class="pills"><legend>Tags manuels</legend>
           <button v-for="t in cfg.manualTags" :key="t" type="button" class="pill" :class="{ on: d.tags.includes(t) }" :aria-pressed="d.tags.includes(t)" @click="toggle(d.tags, t)">{{ t }}</button>
         </fieldset>

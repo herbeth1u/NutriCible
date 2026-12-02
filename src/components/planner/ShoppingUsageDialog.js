@@ -1,6 +1,6 @@
 // src/components/planner/ShoppingUsageDialog.js — modale « Où est-il ? » : les repas de la semaine qui contiennent un aliment de la liste de courses.
 // Entrées : prop `foodId` (aliment ou ingrédient interne) ; `S.usageOf` et `S.planView` (tout est dérivé : la modale suit un remplacement, un retrait ou « Annuler »).
-// Sorties : ⇄ (`S.pushDialog('mealSwap', …)`, la boîte revient ici une fois fermée), ✕ (`S.removePlanMeal`, la modale reste ouverte), le nom du repas ouvre sa fiche.
+// Sorties : « Substituer cet aliment partout » (`bulkChoose`, aliments seulement), ⇄ (`S.pushDialog('mealSwap', …)`, la boîte revient ici une fois fermée), ✕ (`S.removePlanMeal`, la modale reste ouverte), le nom du repas ouvre sa fiche.
 import { computed } from '../../vue.js';
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
@@ -25,7 +25,10 @@ export default {
     const where = (r) => `${r.meal.name}, ${r.dayLabel.toLowerCase()} ${r.slot.toLowerCase()}`;
     // La fiche s'ouvre comme depuis PlannerDay : portion du jour, repas retouché de ce jour, variante qui prend le créneau.
     const sheet = (r) => S.openMealSheet(r.mealId, null, { portion: S.planView.value.days[r.dayIndex].factor, replaceWhere: { where: 'plan', day: r.dayIndex, mealId: r.mealId }, planDay: r.dayIndex, slot: r.slot });
+    // « Substituer cet aliment partout » : absent pour un ingrédient interne de recette, désactivé sans repas.
+    const canBulk = computed(() => !!S.foodIdx.value.get(props.foodId) && !S.internalIdx.value.get(props.foodId));
     return {
+      canBulk, bulk: () => S.pushDialog('bulkChoose', { foodId: props.foodId }),
       rows, name, summary, total, qty, where, sheet, factorOf: (r) => S.planView.value.days[r.dayIndex].factor, kcal: C.fmtKcal,
       swap: (r) => S.pushDialog('mealSwap', { dayIndex: r.dayIndex, mealIndex: r.mealIndex }),
       remove: (r) => S.removePlanMeal(r.dayIndex, r.mealIndex),
@@ -55,6 +58,9 @@ export default {
         </table></div>
       </template>
       <p v-else class="empty" role="status">Cet aliment n'est plus dans aucun repas de la semaine.</p>
-      <template #footer><button type="button" class="btn" @click="$emit('close')">Fermer</button></template>
+      <template #footer>
+        <button v-if="canBulk" type="button" class="btn" :disabled="!rows.length" @click="bulk"><span aria-hidden="true">⇄</span> Substituer cet aliment partout</button>
+        <button type="button" class="btn" @click="$emit('close')">Fermer</button>
+      </template>
     </modal>`,
 };

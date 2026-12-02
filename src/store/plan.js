@@ -1,12 +1,15 @@
 // src/store/plan.js — actions du planificateur : génération, remplacement, retrait, ajustements, annulation d'un niveau, passage dans « Ma journée ».
 // Entrées : state.plan, le contexte et le planning lu (derived.js) ; les fonctions pures de src/planner.js ; loadDay (day.js du dossier).
-// Sorties : generatePlan, regeneratePlanDay, setPlanDayActive, setPlanDayCheat, replaceInPlan, swapPlanMeal, removePlanMeal, restorePlanMeal, setPlanAdjust, setPlanDayAdjust, realignPlanDay, undoPlan, addPlanDayToMyDay, copyShoppingList, usageOf, applyReplace, replaceLabel.
+// Sorties : generatePlan, regeneratePlanDay, setPlanDayActive, setPlanDayCheat, replaceInPlan, swapPlanMeal, removePlanMeal, restorePlanMeal, setPlanAdjust, setPlanDayAdjust, realignPlanDay, undoPlan, addPlanDayToMyDay, copyShoppingList, usageOf, applyBulkSubstitution, applyReplace, replaceLabel.
 
 import { itemsFromPlanDay } from '../day.js';
-import { carryAdjust, clampAdjust, foodUsage, generateWeek, realignedDayAdjust, regenerateDay, removeMealAt, replacePlanMeal, replacePlanMealAt, restoreMealAt, setDayActive, setDayCheat, shoppingToText } from '../planner.js';
+import { uid } from '../backup.js';
+import { bulkSwaps } from '../variants/bulk.js';
+import { applyBulk, carryAdjust, clampAdjust, foodUsage, generateWeek, realignedDayAdjust, regenerateDay, removeMealAt, replacePlanMeal, replacePlanMealAt, restoreMealAt, setDayActive, setDayCheat, shoppingToText } from '../planner.js';
 import { plain, state } from './state.js';
-import { config, mealIdx, plannerCtx, planView, refreshClockMonth } from './derived.js';
-import { copyWithToast, toast } from './ui.js';
+import { config, foodIdx, mealIdx, plannerCtx, planView, refreshClockMonth } from './derived.js';
+import { saveMeal } from './meals.js';
+import { closeAllDialogs, copyWithToast, toast } from './ui.js';
 import { loadDay, replaceInDay } from './day.js';
 
 // ------------------------------------------------------------------ planificateur de semaine
@@ -98,6 +101,29 @@ export function addPlanDayToMyDay(index) {
 export const copyShoppingList = () => planView.value && copyWithToast(shoppingToText(planView.value.shopping), 'Liste de courses copiée.');
 /** Repas de la semaine qui contiennent l'aliment `foodId` (modale « Où est-il ? ») : dérivé du planning lu, donc à jour après un remplacement, un retrait ou « Annuler » ; liste vide sans planning. */
 export const usageOf = (foodId) => foodUsage(planView.value?.days ?? [], foodId);
+
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+/**
+ * Substitution en masse (aperçu validé) : crée un repas perso par variante cochée sans repas identique (`reuseId`), puis remplace dans le planning
+ * chaque occurrence du repas d'origine par sa variante. UN seul niveau d'annulation (« substitution de riz complet »). Rien n'est créé si rien ne change
+ * (aucune case cochée, aucune occurrence qui porte encore le repas attendu). `variants` : lignes de `bulkPreview` (nom, préparation et note éventuellement modifiés).
+ * Les noms ont été contrôlés par `bulkIssues` ; les boîtes se ferment et un toast résume.
+ */
+export function applyBulkSubstitution(foodId, variants) {
+  if (!state.plan) return false;
+  const chosen = variants.filter((v) => v.checked && v.status !== 'impossible');
+  const ids = new Map(chosen.filter((v) => !v.reuseId).map((v) => [v.key, uid('meal')]));
+  const swaps = bulkSwaps(chosen, (v) => v.reuseId ?? ids.get(v.key));
+  const next = applyBulk(plannerCtx.value, state.plan, swaps);
+  if (next === state.plan) return false;
+  const created = chosen.filter((v) => !v.reuseId);
+  for (const v of created) saveMeal({ ...v.draft, id: ids.get(v.key), name: v.draft.name.trim() });
+  const replaced = next.days.reduce((n, d, i) => n + d.meals.filter((m, k) => m[1] !== state.plan.days[i].meals[k]?.[1]).length, 0);
+  commitPlan(next, `substitution de ${(foodIdx.value.get(foodId)?.name ?? 'l\'aliment').toLowerCase()}`);
+  closeAllDialogs();
+  toast(`${created.length ? plural(created.length, 'variante enregistrée', 'variantes enregistrées') : 'Aucune variante créée'}, ${plural(replaced, 'repas remplacé', 'repas remplacés')} dans le planning. Annuler (en-tête du Planificateur) défait le remplacement.`);
+  return true;
+}
 
 // Où va une variante (« Ma journée » ou planning) : ici et non dans day.js, car applyReplace appelle replaceInPlan (plan.js importe day.js, jamais l'inverse).
 /**
