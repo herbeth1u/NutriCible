@@ -9,3 +9,7 @@
 ## Remplacer un aliment dans toute la semaine
 
 Dans le Planificateur, le bouton **« Où ? »** d'une ligne de la liste de courses ouvre les repas qui contiennent l'aliment ; **« Substituer cet aliment partout »** (aliments seulement) propose le nouvel aliment, avec la quantité équivalente calculée sur le total de la semaine, puis un **aperçu** : une variante par repas distinct, avec son nom, sa préparation et sa note modifiables, des cases pour garder ou ignorer chaque repas, et des pastilles (réutilisée, déjà présent, hors saison, équivalence impossible). **Appliquer** crée les variantes dans « Mes repas » et les met à la place des repas de la semaine ; **Annuler** (en-tête du Planificateur) défait le remplacement d'un seul coup.
+
+## Améliorer un repas avec une IA (facultatif)
+
+Le formulaire de repas et l'aperçu de substitution en masse ont un volet **« Améliorer avec une IA (facultatif) »**. L'appli ne contacte aucune IA : **1.** « Copier le prompt » ; **2.** colle-le dans l'IA de ton choix (aucun compte ni contexte nécessaire) ; **3.** recolle sa réponse dans la zone prévue et clique sur « Remplir le formulaire » (ou « Appliquer la réponse » dans l'aperçu). Seuls le **nom, la préparation, la note et les tags** sont remplacés, même s'ils avaient été retouchés : relis-les avant d'enregistrer. Les quantités, les calories et les macros ne viennent jamais de l'IA. Si la réponse est coupée, demande-lui la suite dans la même discussion puis recolle la réponse complète ; si elle est refusée, rien ne change et les erreurs s'affichent sous la zone.
