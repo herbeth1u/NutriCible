@@ -7,7 +7,7 @@ Règles de taille et de découpage du dépôt. Raison d'être : un fichier se re
 Aucun fichier édité à la main ne dépasse son plafond, et il n'existe aucune liste d'exceptions : un fichier trop gros se découpe.
 
 - **Données** : `data/manifest.json` déclare les volumes ; `data/meals/` (un fichier par volume de catégorie) et `data/foods/` (un fichier par type) sont assemblés au chargement par `src/data-loader.js`. `config.json`, `days.json` et `internal-ingredients.json` restent entiers.
-- **Code métier** : quatre façades derrière lesquelles vivent les modules, chacune avec l'index de son dossier : `src/planner.js` → `src/planner/` (19 modules), `src/store.js` → `src/store/` (11), `src/calc.js` → `src/calc/` (10), `src/backup.js` → `src/backup/` (4). Les petits modules (`day`, `week`, `prefs`, `season`, `substitute`, `swap`, `tweaks`, `notion-export`) restent à plat.
+- **Code métier** : trois façades derrière lesquelles vivent les modules, chacune avec l'index de son dossier : `src/planner.js` → `src/planner/` (19 modules), `src/store.js` → `src/store/` (11), `src/calc.js` → `src/calc/` (10). Les petits modules (`day`, `week`, `prefs`, `season`, `substitute`, `swap`, `tweaks`, `notion-export`) restent à plat.
 - **Validation** : lanceur `scripts/validate-data.mjs`, contrôles dans `scripts/validate/`.
 - **Interface** : `src/components/App.js` à la racine, un dossier par domaine dans `src/components/` (index : `src/components/README.md`), sept feuilles de style dans `src/styles/`.
 - **Tests** : `tests/<domaine>/` ; les petits modules gardent un fichier de test à plat.
@@ -54,7 +54,7 @@ Les règles 2 et 6 ne sont pas contrôlées par un test : elles se relisent en P
 
 ## Façades
 
-`src/planner.js`, `src/store.js`, `src/calc.js` et `src/backup.js` sont des façades : elles restent en place et se réduisent à des réexports depuis `./<dossier>/…` (`export * from` quand tous les exports du module sont publics, `export { … } from` avec des noms explicites quand le module partage des helpers avec ses voisins). Les composants, le store et les tests importent donc toujours les mêmes chemins. Une façade ne contient aucune logique. Les sous-modules s'importent directement entre eux, jamais via la façade (sinon un cycle apparaît, détecté par `tests/repo/imports.test.mjs`). `scripts/validate-data.mjs` est un lanceur du même genre : il exporte `validateData` et `loadData` pour les tests et appelle les contrôles de `scripts/validate/`.
+`src/planner.js`, `src/store.js` et `src/calc.js` sont des façades : elles restent en place et se réduisent à des réexports depuis `./<dossier>/…` (`export * from` quand tous les exports du module sont publics, `export { … } from` avec des noms explicites quand le module partage des helpers avec ses voisins). Les composants, le store et les tests importent donc toujours les mêmes chemins. Une façade ne contient aucune logique. Les sous-modules s'importent directement entre eux, jamais via la façade (sinon un cycle apparaît, détecté par `tests/repo/imports.test.mjs`). `scripts/validate-data.mjs` est un lanceur du même genre : il exporte `validateData` et `loadData` pour les tests et appelle les contrôles de `scripts/validate/`.
 
 ## Volumes de données
 
