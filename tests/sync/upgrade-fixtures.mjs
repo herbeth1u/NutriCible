@@ -1,4 +1,4 @@
-// tests/sync/upgrade-fixtures.mjs — contenus des sauvegardes des formats 1 à 7 (mêmes formes que tests/format/migration-8.test.mjs), en sauvegarde JSON et en enregistrements d'un dépôt (ce fichier n'est pas un test).
+// tests/sync/upgrade-fixtures.mjs — contenus de données des formats 1 à 7 (mêmes formes que tests/format/migration-8.test.mjs), en objet utilisateur et en enregistrements d'un dépôt (ce fichier n'est pas un test).
 import { APP } from '../format/files.mjs';
 import { toRecords } from '../../src/sync/records.js';
 import { meal } from '../format/fixtures.mjs';
