@@ -1,5 +1,5 @@
 // src/sync/engine.js — moteur de synchronisation : machine à états (§ 5.1), déclencheurs (§ 5.3), erreurs et reprise (§ 5.4), vérification « dépôt privé » (§ 5.7).
-// Entrées : `{ provider, codec, clock, port, limiter, now, timers, dataFormat, env?, random? }` ; le port est `{ snapshot(), apply(partiel), readSync(), writeSync(obj) }`.
+// Entrées : `{ provider, codec, clock, port, limiter, now, timers, dataFormat, upgrade?, env?, random? }` ; le port est `{ snapshot(), apply(partiel), readSync(), writeSync(obj) }`.
 // Sorties : createEngine → { start, stop, notifyChange, syncNow, getStatus, subscribe } ; ni `state`, ni stockage, ni réseau, ni DOM en direct (tout est injecté).
 
 import { PUSH_DEBOUNCE_MS, RATELIMIT_MIN_WAIT_MS, REPO_CHECK_MS } from './config.js';
@@ -19,9 +19,9 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
  * (assainis, sans écho) ; `readSync()` / `writeSync(obj)` : la clé `sync` (`writeSync` renvoie faux si le stockage est plein). `timers` : `{ setTimer, clearTimer }`.
  * `env` (facultatif) : `{ doc, win, nav }`, les objets de la page ; sans lui, aucun déclencheur d'événement n'est branché. `status` : `off`, `syncing`, `idle`,
  * `pending`, `offline`, `error`, `blocked` ; `replaced` : modifications locales non envoyées remplacées par celles d'un autre appareil au dernier cycle (à signaler une fois par valeur de `cycles`) ; `kind` précise `error` (`auth`, `notfound`, `public`, `conflict`, `ratelimit`, `server`, `format`, `storage`, `upgrade`)
- * et `offline` (`network`). `upgrade` est provisoire : la mise à niveau d'un dépôt d'un ancien format arrive au lot 5.
+ * et `offline` (`network`). `upgrade(records, fromFormat)` (facultatif) migre un dépôt d'un ancien format (§ 6.3), que le cycle réécrit ; sans lui : erreur `upgrade`, sans écriture.
  */
-export function createEngine({ provider, codec, clock, port, limiter, now, timers, dataFormat, env = null, random = Math.random }) {
+export function createEngine({ provider, codec, clock, port, limiter, now, timers, dataFormat, upgrade = null, env = null, random = Math.random }) {
   for (const [name, dep] of Object.entries({ provider, codec, clock, port, limiter, now, timers })) if (!dep) throw new TypeError(`createEngine : « ${name} » est requis`);
   if (!Number.isInteger(dataFormat)) throw new TypeError('createEngine : « dataFormat » = entier');
   const s = newSession();
@@ -125,7 +125,7 @@ export function createEngine({ provider, codec, clock, port, limiter, now, timer
         lastCheckAt = now(); checkDue = false; s.privateOk = res?.isPrivate === true;
         if (!s.privateOk) throw new SyncError('public', 'Dépôt public : synchronisation refusée.');
       }
-      ({ outcome } = await runCycle({ provider, codec, clock, port, dataFormat, slot, alive, persist }, s, { keepalive: withKeepalive }));
+      ({ outcome } = await runCycle({ provider, codec, clock, port, dataFormat, upgrade, slot, alive, persist }, s, { keepalive: withKeepalive }));
       alive();
     } catch (e) {
       if (e === CANCELLED || epoch !== my) { mine.forEach((resolve) => resolve(snapshot())); return; }

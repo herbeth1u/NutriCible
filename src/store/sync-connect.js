@@ -17,7 +17,7 @@ import { fingerprint, kindOf, toRecords } from '../sync/records.js';
 import { state } from './state.js';
 import { readKey, removeKey, storageAvailable, writeKey } from './storage.js';
 import { toast } from './ui.js';
-import { copyInfo, createPort, isSyncActive, readConn, startSync, stopSync, syncNow } from './sync.js';
+import { storedInfo, createPort, isSyncActive, readConn, startSync, stopSync, syncNow } from './sync.js';
 import { failOf, isDefault, pullRemote } from './sync-remote.js';
 
 const DEVICE_ID = /^[0-9a-z]{8}$/;
@@ -33,6 +33,7 @@ let connecting = false;
  * est déjà enregistré pour le même dépôt. Ordre : `check` (dépôt joignable, jeton valable, dépôt privé) ; copie de sécurité `sync-copy` ; `sync-conn` ; si le dépôt diffère de `sync.repo`
  * (ou sans état `sync`) : `meta`, `rev`, `dirty` réinitialisés, `deviceId` gardé ; `pull` ; contrôles de format (mise à niveau si le dépôt est plus ancien) ; horodatage de tout le local ;
  * réconciliation (le dépôt l'emporte) ; application à l'état ; `push` si besoin (`conflict` : reprise depuis `pull`, MAX_CONFLICT_RETRIES fois au plus, cas 26) ; bilan (toast) ; moteur.
+ * Le marqueur `sync.connecting` reste posé jusqu'au bilan : une page fermée entre-temps ne démarre aucun cycle (`state.sync.interrupted`), et la connexion suivante au même dépôt reprend la première connexion en gardant la copie d'origine.
  * Même dépôt que `sync.repo` : ni copie ni réconciliation, la fusion normale reprend (cas 30). Un échec avant toute application rend le stockage et l'état exactement comme avant
  * (clés `sync-copy`, `sync-conn` et `sync` remises) ; après l'application, il laisse l'état connecté avec `dirty` : le moteur renvoie les modifications et signale l'erreur.
  * `deps` (tests) : `provider`, `now`, et ceux de `startSync`. Résultat : `{ ok: true, first, report, pending? }` ou `{ ok: false, kind, message }`.
@@ -54,7 +55,8 @@ async function connect({ repo, token }, deps) {
   if (state.sync.otherTab) return fail('othertab', 'Synchronisation active dans un autre onglet : connecte-toi depuis cet onglet.');
 
   const saved = readKey('sync', undefined);
-  const first = !(isObj(saved) && saved.repo === name); // § 5.5 : dépôt différent, ou aucun état de synchronisation
+  const resume = isObj(saved) && saved.repo === name && saved.connecting === true; // première connexion interrompue (page fermée avant son bilan) : on la reprend
+  const first = resume || !(isObj(saved) && saved.repo === name); // § 5.5 : dépôt différent, ou aucun état de synchronisation
   const deviceId = isObj(saved) && DEVICE_ID.test(saved.deviceId) ? saved.deviceId : newDeviceId();
   const provider = deps.provider ?? createProvider({ provider: 'github', repo: name, token: secret }, { fetch: (...args) => globalThis.fetch(...args), label: deviceId });
   const port = createPort();
@@ -69,15 +71,16 @@ async function connect({ repo, token }, deps) {
   let wasActive = false;
   const abort = (result) => { // les clés écrites par cette connexion retrouvent leur valeur d'avant
     for (const key of wrote) put(key, was[key]);
-    Object.assign(state.sync, copyInfo());
+    Object.assign(state.sync, storedInfo());
     if (wasActive) startSync(deps);
     return result;
   };
 
-  if (first && !write('sync-copy', { at: now(), user: port.snapshot() })) { // 2. copie de sécurité : sans elle, rien ne continue
+  const keepCopy = resume && isObj(readKey('sync-copy', null)); // la copie d'origine est la seule trace de l'état d'avant la fusion : jamais réécrite à la reprise
+  if (first && !keepCopy && !write('sync-copy', { at: now(), user: port.snapshot() })) { // 2. copie de sécurité : sans elle, rien ne continue
     return fail('storage', "Impossible d'enregistrer la copie de sécurité (stockage plein) : connexion abandonnée, rien n'a changé.");
   }
-  Object.assign(state.sync, copyInfo());
+  Object.assign(state.sync, storedInfo());
   wasActive = isSyncActive();
   if (wasActive) stopSync(); // le moteur écrit une dernière fois la clé `sync` : à relire ensuite
   was['sync-conn'] = readKey('sync-conn', undefined);
@@ -85,7 +88,7 @@ async function connect({ repo, token }, deps) {
 
   if (!write('sync-conn', { provider: 'github', repo: name, token: secret })) return abort(fail('storage', "Impossible d'enregistrer les paramètres (stockage plein)."));
   if (!first) { startSync(deps); return { ok: true, first: false, report: null }; }
-  const base = { v: 1, deviceId, repo: name, clock: isObj(saved?.clock) ? saved.clock : { wall: 0, cnt: 0 }, meta: {}, rev: null, dirty: false, lastSyncAt: null };
+  const base = { v: 1, deviceId, repo: name, clock: isObj(saved?.clock) ? saved.clock : { wall: 0, cnt: 0 }, meta: {}, rev: null, dirty: false, lastSyncAt: null, connecting: true }; // `connecting` : marqueur effacé au bilan
   if (!write('sync', base)) return abort(fail('storage', "Impossible d'enregistrer l'état de synchronisation (stockage plein)."));
 
   const clock = createClock({ deviceId, now, state: base.clock });
@@ -133,7 +136,8 @@ async function connect({ repo, token }, deps) {
   }
 
   const dirty = !pushed; // l'état est appliqué mais pas envoyé : le moteur reprend l'envoi
-  write('sync', { ...base, clock: clock.snapshot(), meta: session.meta, rev: session.rev, dirty, lastSyncAt: dirty ? null : now() });
+  const { connecting: _marker, ...settled } = base;
+  write('sync', { ...settled, clock: clock.snapshot(), meta: session.meta, rev: session.rev, dirty, lastSyncAt: dirty ? null : now() });
   const report = { fetched: total.fetched, sent: total.sent, replaced: total.replaced.size, replacedKeys: [...total.replaced].sort() };
   toast(`Synchronisation activée : ${report.fetched} récupéré(s), ${report.sent} envoyé(s), ${report.replaced} remplacé(s) par la version du dépôt.${report.replaced > 0 ? ' La copie de sécurité est dans Synchronisation.' : ''}`);
   startSync(deps);
@@ -144,7 +148,7 @@ async function connect({ repo, token }, deps) {
 export function disconnectSync() {
   stopSync();
   const ok = removeKey('sync-conn');
-  Object.assign(state.sync, { repo: '', ...copyInfo() });
+  Object.assign(state.sync, { repo: '', ...storedInfo() });
   if (ok) toast('Synchronisation désactivée : tes données restent sur cet appareil.');
   return ok ? { ok: true } : fail('storage', 'Impossible de supprimer le jeton de ce navigateur.');
 }

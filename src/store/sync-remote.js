@@ -28,6 +28,9 @@ export function migrateInMemory(user, from, to) {
   return Object.fromEntries(STORED_KEYS.map((k) => [k, table.get(k)]));
 }
 
+/** La mise à niveau du dépôt (§ 6.3) pour une horloge : `(records, fromFormat) → enregistrements au format courant`, celle que le moteur et la connexion appellent. */
+export const upgradeWith = (clock) => (records, fromFormat) => upgradeRemote({ records, fromFormat, toFormat: FORMAT, migrate: migrateInMemory, clock }).records;
+
 /** Échec typé → résultat { ok: false } : jamais le message d'origine (il pourrait citer le jeton), seulement le texte du § 5.4. */
 export function failOf(e, now) {
   const kind = typeof e?.kind === 'string' && statusMessage(e.kind) !== null ? e.kind : 'server';
@@ -43,6 +46,5 @@ export async function pullRemote(provider, clock) {
   if (file.status === 'invalid') throw new SyncError('format', 'Fichier distant non reconnu.');
   if (file.status === 'blocked') throw Object.assign(new Error('format plus récent'), { kind: 'blocked' });
   if (file.status === 'ok') return { remote: file.records, rev: res.rev ?? null, upgraded: false };
-  const up = upgradeRemote({ records: file.records, fromFormat: file.dataFormat, toFormat: FORMAT, migrate: migrateInMemory, clock });
-  return { remote: up.records, rev: res.rev ?? null, upgraded: true };
+  return { remote: upgradeWith(clock)(file.records, file.dataFormat), rev: res.rev ?? null, upgraded: true };
 }
