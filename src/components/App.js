@@ -13,6 +13,8 @@ import FoodFormDialog from './foods/FoodFormDialog.js';
 import FoodDeleteDialog from './foods/FoodDeleteDialog.js';
 import ExportDialog from './backup/ExportDialog.js';
 import BackupDialog from './backup/BackupDialog.js';
+import SyncIndicator from './sync/SyncIndicator.js';
+import SyncDialog from './sync/SyncDialog.js';
 import MealSheetDialog from './meals/MealSheetDialog.js';
 import SubstituteDialog from './substitution/SubstituteDialog.js';
 import MealSwapDialog from './meals/MealSwapDialog.js';
@@ -23,11 +25,11 @@ import BulkPreviewDialog from './planner/BulkPreviewDialog.js';
 
 const TABS = [['meals', 'Repas'], ['planner', 'Planificateur'], ['targets', 'Cibles et hypothèses'], ['subs', 'Substitutions et ajustements'], ['foods', 'Aliments']];
 const VIEWS = { meals: 'meals-tab', planner: 'planner-tab', targets: 'targets-tab', subs: 'substitutions-tab', foods: 'foods-tab' };
-const DIALOGS = { profile: ProfileDialog, meal: MealFormDialog, food: FoodFormDialog, foodDelete: FoodDeleteDialog, export: ExportDialog, backup: BackupDialog, mealSheet: MealSheetDialog, substitute: SubstituteDialog, mealSwap: MealSwapDialog, shoppingUsage: ShoppingUsageDialog, bulkChoose: BulkChooseDialog, bulkPreview: BulkPreviewDialog, improveMeals: ImproveMealsDialog };
+const DIALOGS = { profile: ProfileDialog, meal: MealFormDialog, food: FoodFormDialog, foodDelete: FoodDeleteDialog, export: ExportDialog, backup: BackupDialog, sync: SyncDialog, mealSheet: MealSheetDialog, substitute: SubstituteDialog, mealSwap: MealSwapDialog, shoppingUsage: ShoppingUsageDialog, bulkChoose: BulkChooseDialog, bulkPreview: BulkPreviewDialog, improveMeals: ImproveMealsDialog };
 const THEMES = { auto: ['🌓', 'automatique'], dark: ['🌙', 'sombre'], light: ['☀️', 'clair'] };
 
 export default {
-  components: { MealsTab, PlannerTab, TargetsTab, SubstitutionsTab, FoodsTab, MyDayPanel },
+  components: { MealsTab, PlannerTab, TargetsTab, SubstitutionsTab, FoodsTab, MyDayPanel, SyncIndicator },
   setup() {
     // Pile de boîtes de dialogue : la dernière est au premier plan, les précédentes restent montées dessous.
     const dialogs = computed(() => S.state.ui.dialogs.map((d) => ({ id: d.id, comp: DIALOGS[d.name], props: d.props })));
@@ -56,6 +58,7 @@ export default {
           <button type="button" class="btn" @click="open('profile')">Mon profil<span v-if="!status.complete" class="dot" title="À renseigner"></span></button>
           <button type="button" class="btn primary" @click="open('export')">Exporter vers Notion</button>
           <button type="button" class="btn" @click="open('backup')">Sauvegarde</button>
+          <sync-indicator />
           <button type="button" class="btn" @click="cycle" :aria-label="'Thème : ' + themeName + ' (changer)'" :title="'Thème : ' + themeName">{{ themeIcon }}</button>
           <button type="button" class="btn only-mobile" @click="toggleDay" :aria-expanded="state.ui.dayOpen">Ma journée ({{ count }})</button>
         </div>

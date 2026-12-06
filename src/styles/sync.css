@@ -1,0 +1,26 @@
+/* src/styles/sync.css — indicateur de synchronisation de l'en-tête (bouton, teintes, rotation) et dialogue « Synchronisation ». Couleurs : variables de tokens.css uniquement. */
+.sync-wrap { display: inline-flex; }
+.sync-btn { display: inline-flex; align-items: center; gap: .4rem; }
+.sync-icon { display: inline-block; line-height: 1; font-weight: 700; }
+.sync-icon sup { font-size: .65em; margin-left: .05em; }
+.sync-icon.spin { animation: sync-spin 1.2s linear infinite; }
+@keyframes sync-spin { to { transform: rotate(360deg); } }
+.sync-btn.sync-green { border-color: var(--green); } .sync-btn.sync-green .sync-icon { color: var(--green); }
+.sync-btn.sync-yellow { border-color: var(--yellow); } .sync-btn.sync-yellow .sync-icon { color: var(--yellow); }
+.sync-btn.sync-red { border-color: var(--red); } .sync-btn.sync-red .sync-icon { color: var(--red); }
+
+/* --- dialogue */
+.sync-status { margin: 0 0 .6rem; font-weight: 600; }
+/* le texte garde la couleur du texte (le vert et le jaune clairs n'atteignent pas 4,5:1) ; seule l'icône prend la teinte */
+.sync-status.sync-green .sync-glyph { color: var(--green); } .sync-status.sync-yellow .sync-glyph { color: var(--yellow); } .sync-status.sync-red .sync-glyph { color: var(--red); }
+.sync-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sync-form .errors { padding-left: 0; list-style: none; }
+.sync-danger, .sync-copy { margin: .8rem 0; display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; }
+.sync-copy > .notice { flex: 1 1 100%; margin: 0; }
+
+/* sous 640 px : icône seule (le texte complet reste dans aria-label et title) */
+@media (max-width: 639px) {
+  .sync-short { display: none; }
+  .sync-btn { min-width: 2.4rem; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .sync-icon.spin { animation: none; } }

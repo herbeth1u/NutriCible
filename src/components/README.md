@@ -11,6 +11,7 @@ Composants Vue de l'interface (objets avec `template`, compilés dans le navigat
 - `day/` : panneau « Ma journée » (`MyDayPanel`).
 - `targets/` : onglet Cibles et hypothèses et boîte de dialogue « Mon profil » (`TargetsTab`, `TargetsBalance`, `ProfileDialog`).
 - `backup/` : boîtes de dialogue d'export Notion et de sauvegarde JSON (`ExportDialog`, `BackupDialog`).
+- `sync/` : indicateur de synchronisation de l'en-tête et dialogue « Synchronisation » (`SyncIndicator`, `SyncDialog`, `labels.js`) ; index : `src/components/sync/README.md`.
 
 ## Règles d'import
 

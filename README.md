@@ -65,6 +65,21 @@ La sauvegarde JSON est au **format 8** (elle contient « Ma journée », le plan
 
 Pour changer d'appareil ou de navigateur : **Sauvegarde → Sauvegarder mes données (JSON)**, puis **Restaurer** sur l'autre appareil (fusion avec gestion des conflits de noms, ou remplacement complet). Si le stockage du navigateur est indisponible, l'appli reste utilisable en mémoire et un bandeau l'indique.
 
+## Synchronisation entre appareils
+
+Le bouton d'état de l'en-tête (« Synchro off » tant que rien n'est réglé) garde tes données identiques sur tous tes appareils, par un **dépôt GitHub privé** à toi : l'appli y écrit un seul fichier, `nutricible-sync.json`, et le relit toutes les 20 secondes onglet visible. Rien n'est envoyé tant que tu n'as rien réglé. Les données restent aussi dans ton navigateur : hors ligne, l'appli fonctionne et envoie les modifications au retour du réseau.
+
+1. **Crée un dépôt privé** sur GitHub (nom au choix, visibilité **Private**) et coche **Add a README file** : un dépôt sans aucun commit refuse la première écriture. L'appli refuse tout dépôt public.
+2. **Crée un jeton à permissions fines** limité à ce seul dépôt : GitHub, **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Donne-lui un nom (**Token name**), choisis l'**Expiration**, sous **Repository access** prends **Only select repositories** et choisis ton dépôt, puis sous **Permissions** donne **Contents** en **Read and write** (la permission **Metadata** en lecture seule s'ajoute d'elle-même). Clique **Generate token** et copie la valeur : GitHub ne l'affiche qu'une fois.
+3. Dans l'appli, clique sur le bouton d'état, puis colle le **dépôt** (`propriétaire/nom-du-dépôt`, ou l'adresse du dépôt) et le **jeton** dans « Synchronisation ».
+4. Clique **Tester la connexion** (elle ne modifie rien), puis **Enregistrer et synchroniser**. Le bouton passe à « Synchronisé ».
+
+**Autre appareil** : ouvre « Synchronisation » et colle les mêmes deux valeurs (un gestionnaire de mots de passe aide). À la première connexion d'un appareil qui a déjà des données, les deux ensembles sont réunis ; en cas de désaccord sur un même élément, la version du dépôt l'emporte, et une **copie de sécurité** de l'appareil est gardée dans « Synchronisation » (**Restaurer la copie de sécurité**).
+
+**Expiration du jeton** : GitHub te fait choisir une durée (**Expiration**) ; un jeton sans expiration est permis, sauf si une politique de durée maximale (par exemple d'une organisation) l'interdit. À l'expiration (ou si tu révoques le jeton), le bouton passe en « Erreur synchro » (« Jeton refusé ») : tes données restent utilisables ; crée un nouveau jeton et colle-le dans « Synchronisation ».
+
+**Sécurité** : le jeton est stocké dans le navigateur, sous l'origine du site, et n'est envoyé qu'à `api.github.com` ; il n'est jamais inclus dans les données synchronisées ni affiché après l'enregistrement. Tout script de la même origine peut le lire : n'héberge pas d'autre appli non fiable sous la même origine. Limite le jeton à ce seul dépôt, avec la seule permission Contents ; **Se déconnecter** le supprime de ce navigateur. Le dépôt de synchronisation contient ton profil et tes repas : ne le rends pas public.
+
 ## Exporter vers Notion
 
 Bouton **Exporter vers Notion** (en-tête) : un CSV (`nutricible-notion-AAAA-MM-JJ.csv`, UTF-8 avec BOM, séparateur virgule, point décimal) est généré à la volée à partir des données actuelles, repas perso compris si tu le souhaites. Les repas « ⚠ Incomplet » sont exclus et listés. Le profil n'est jamais exporté.

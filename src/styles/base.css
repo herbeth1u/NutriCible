@@ -32,7 +32,7 @@ code { background: var(--surface2); padding: .1rem .3rem; border-radius: 4px; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
 main { min-width: 0; }
 main:focus { outline: none; }
-.toast { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 60; background: var(--text); color: var(--bg); padding: .6rem 1rem; border-radius: 999px; box-shadow: var(--shadow); max-width: 92vw; }
+.toast { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); width: max-content; z-index: 60; background: var(--text); color: var(--bg); padding: .6rem 1rem; border-radius: 999px; box-shadow: var(--shadow); max-width: 92vw; }
 
 /* --- boutons, pastilles, badges */
 .btn { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: .45rem .8rem; min-height: 2.4rem; cursor: pointer; }
