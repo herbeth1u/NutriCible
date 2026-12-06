@@ -10,7 +10,7 @@ Composants Vue de l'interface (objets avec `template`, compilés dans le navigat
 - `substitution/` : onglet Substitutions et ajustements, panneau et boîte de dialogue de substitution (`SubstitutionsTab`, `SubstitutePanel`, `SubstituteDialog`).
 - `day/` : panneau « Ma journée » (`MyDayPanel`).
 - `targets/` : onglet Cibles et hypothèses et boîte de dialogue « Mon profil » (`TargetsTab`, `TargetsBalance`, `ProfileDialog`).
-- `backup/` : boîtes de dialogue d'export Notion et de sauvegarde JSON (`ExportDialog`, `BackupDialog`).
+- `backup/` : boîte de dialogue d'export Notion (`ExportDialog`).
 - `sync/` : indicateur de synchronisation de l'en-tête et dialogue « Synchronisation » (`SyncIndicator`, `SyncDialog`, `labels.js`) ; index : `src/components/sync/README.md`.
 
 ## Règles d'import

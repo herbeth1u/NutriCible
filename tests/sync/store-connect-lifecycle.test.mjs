@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { memory, KEY, CONN, setup, stored } from './store-harness.mjs';
 import { createMemoryProvider } from './helpers.mjs';
 import { serialize } from '../../src/sync/file.js';
-import { parseBackup } from '../../src/backup.js';
+import { fromFile } from '../format/files.mjs';
 import { FICTIVE } from '../helpers.mjs';
 import { stampedAt } from './connect-helpers.mjs';
 import { backup, remoteOf } from './upgrade-fixtures.mjs';
@@ -80,7 +80,7 @@ test('mise à niveau du dépôt à la connexion : le fichier ancien est migré e
     assert.equal(r.ok, true, `format ${f}`);
     const file = remoteRecords(provider);
     assert.equal(file.status, 'ok', `format ${f} : le fichier est au format courant`);
-    const expected = parseBackup(backup(f)).data;
+    const expected = fromFile(backup(f)).data;
     assert.deepEqual(ids(S.state.user.meals), ['local-seul', 'perso-m1', 'perso-m2'], `format ${f}`);
     assert.deepEqual(S.state.user.meals.find((m) => m.id === 'perso-m1'), expected.meals.find((m) => m.id === 'perso-m1'), `format ${f} : repas migré`);
     assert.equal(S.state.user.profile.age, expected.profile.age);

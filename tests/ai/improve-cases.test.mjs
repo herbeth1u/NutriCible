@@ -1,10 +1,9 @@
-// tests/ai/improve-cases.test.mjs : cas limites du lot D côté magasin : cas 53 à 55, 60 à 62, 65 à 67, 69, 70 et 72 de la section 8 (réponses « ok », refusées ou coupées, planning, sauvegarde, 120 repas, abats).
+// tests/ai/improve-cases.test.mjs : cas limites du lot D côté magasin : cas 53 à 55, 60 à 62, 65 à 67, 69, 70 et 72 de la section 8 (réponses « ok », refusées ou coupées, planning, données utilisateur, 120 repas, abats).
 // Outils communs : tests/ai/improve-boot.mjs (store sur stockage factice, profil FICTIF) ; `fetch` neutralisé quand il compte.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { generateWeek } from '../../src/planner.js';
-import { FORMAT, parseBackup, serialize } from '../../src/backup.js';
 import { addPerso, analyze, block, boot, H, json, reply } from './improve-boot.mjs';
 
 test('cas 53 : tout « ok » : « Aucun repas à améliorer », rien ne change, pas de bandeau ; cas 54 et 55 : repas non mentionné, « ok » avec champs, « ameliorer » sans clé utile', async () => {
@@ -72,22 +71,17 @@ test('cas 65 et 72 : le planning, « Ma journée » et les totaux ne changent pa
   assert.equal(json(S.mealIdx.value.get(id).totals), totalsBefore, 'totaux resolveMeal inchangés');
 });
 
-test('cas 66 : sauvegarde exportée après amélioration : FORMAT 8, mêmes clés de repas ; un fichier d\'avant le lot D s\'importe comme avant', async () => {
+test('cas 66 : après amélioration, les repas perso gardent les mêmes clés et les données utilisateur ne contiennent ni annulation ni état d\'amélioration', async () => {
   const S = await boot();
   addPerso(S, 2);
   const keysBefore = Object.keys(S.state.user.meals[0]).sort();
-  const old = serialize({ ...JSON.parse(json(S.state.user)) });
   const { items } = analyze(S, reply(block('v1', { nom: 'Après', prep: 'Cuire.', tags: 'Froid' }), block('v2', { note: 'Ok.' })));
   S.applyImprove(items.map((it) => it.ref));
-  const file = JSON.parse(serialize(JSON.parse(json(S.state.user))));
-  assert.equal(FORMAT, 8);
-  assert.equal(file.format, 8);
-  assert.deepEqual(Object.keys(file.data.meals[0]).sort(), keysBefore);
-  assert.ok(file.data.meals.every((m) => Object.keys(m).sort().join() === keysBefore.join()));
-  const back = parseBackup(old);
-  assert.equal(back.ok, true);
-  assert.equal(back.data.meals.length, 2);
-  assert.ok(!('improve' in file.data) && !JSON.stringify(file).includes('undo'));
+  const user = JSON.parse(json(S.state.user));
+  assert.deepEqual(Object.keys(user.meals[0]).sort(), keysBefore);
+  assert.ok(user.meals.every((m) => Object.keys(m).sort().join() === keysBefore.join()));
+  assert.equal(user.meals.length, 2);
+  assert.ok(!('improve' in user) && !JSON.stringify(user).includes('undo'));
 });
 
 test('cas 67 : 120 repas perso : un seul prompt sans découpage, identifiants v1 à v120 ; cas 69 : aucun appel réseau, avertissement de confidentialité dans la boîte', async () => {

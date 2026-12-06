@@ -25,5 +25,5 @@ export const REPO_CHECK_MS = 1_800_000;
 export const REQUEST_TIMEOUT_MS = 15_000;
 /** Chemin du fichier distant, à la racine du dépôt. */
 export const SYNC_PATH = 'nutricible-sync.json';
-/** Format du fichier distant (structure des enregistrements) ; `dataFormat` suit `FORMAT` de `src/backup/migrations.js`. */
+/** Format du fichier distant (structure des enregistrements) ; `dataFormat` suit `FORMAT` de `src/store/format/migrations.js`. */
 export const SYNC_FORMAT = 1;

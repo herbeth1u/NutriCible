@@ -1,7 +1,9 @@
 // tests/sync/upgrade.test.mjs — mise à niveau d'un dépôt resté dans un ancien format (§ 6.3, cas 30 à 32) : fixtures des formats 1 à 7, résultat égal à la migration directe d'une sauvegarde.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FORMAT, parseBackup, sanitizeUser } from '../../src/backup.js';
+import { FORMAT } from '../../src/store/format/migrations.js';
+import { sanitizeUser } from '../../src/store/format/sanitize.js';
+import { fromFile } from '../format/files.mjs';
 import { migrateInMemory } from '../../src/store/sync-remote.js';
 import { upgradeRemote } from '../../src/sync/upgrade.js';
 import { fromRecords, toRecords, fingerprint } from '../../src/sync/records.js';
@@ -17,7 +19,7 @@ const stateOf = (records) => sanitizeUser(fromRecords(liveValues(records)));
 
 for (const f of [1, 2, 3, 4, 5, 6, 7]) {
   test(`mise à niveau du dépôt de format ${f} : l'état obtenu est celui de la migration directe d'une sauvegarde du même format`, () => {
-    const direct = parseBackup(backup(f));
+    const direct = fromFile(backup(f));
     assert.equal(direct.ok, true);
     const up = upgrade(f);
     assert.equal(up.dataFormat, FORMAT);
@@ -64,7 +66,7 @@ test('pierres tombales, clés de type inconnu et valeurs invalides : conservées
 });
 
 test('un dépôt déjà à jour pour le contenu (rien à migrer) ne réécrit aucun enregistrement', () => {
-  const current = Object.fromEntries([...toRecords(parseBackup(backup(8)).data)].map(([k, v], i) => [k, rec(NOW - 9_000 + i, REMOTE, v)]));
+  const current = Object.fromEntries([...toRecords(fromFile(backup(8)).data)].map(([k, v], i) => [k, rec(NOW - 9_000 + i, REMOTE, v)]));
   const up = upgrade(7, current);
   assert.deepEqual(up.changed, []);
   assert.deepEqual(up.records, current);
@@ -83,7 +85,7 @@ test('la mise à niveau est idempotente : relire le résultat comme un fichier d
   const again = parse(text, { dataFormat: FORMAT });
   assert.equal(again.status, 'ok');
   assert.deepEqual(again.records, up.records);
-  assert.equal(fingerprint(stateOf(again.records)), fingerprint(parseBackup(backup(6)).data));
+  assert.equal(fingerprint(stateOf(again.records)), fingerprint(fromFile(backup(6)).data));
 });
 
 test('upgradeRemote refuse un sens inverse ou un format égal ; migrateInMemory refuse un format d\'arrivée autre que le courant', () => {

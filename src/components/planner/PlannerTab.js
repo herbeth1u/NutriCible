@@ -64,7 +64,7 @@ export default {
 
       <p v-if="!sameAsTemplate" class="muted small">Cette semaine ne suit pas ta semaine type : « Semaine type » la rétablit.</p>
 
-      <p v-if="!view" class="empty">Aucune semaine pour l'instant : « Générer une nouvelle semaine » tire les repas de chaque jour. Le planning est enregistré dans ce navigateur et dans la sauvegarde JSON.</p>
+      <p v-if="!view" class="empty">Aucune semaine pour l'instant : « Générer une nouvelle semaine » tire les repas de chaque jour. Le planning est enregistré dans ce navigateur, et synchronisé entre tes appareils si la synchronisation est configurée.</p>
 
       <template v-else>
         <div v-if="warnings(null).length" class="notice warn" role="status" aria-live="polite">

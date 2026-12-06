@@ -1,6 +1,9 @@
+// tests/format/migration-6.test.mjs : format 6, fenêtre de mois (`months`) des aliments perso et des retouches : un fichier de format 5 est lu sans perte.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP, FORMAT, MIGRATIONS, emptyUser, parseBackup, sanitizeUser, serialize } from '../src/backup.js';
+import { FORMAT, MIGRATIONS } from '../../src/store/format/migrations.js';
+import { emptyUser, sanitizeUser } from '../../src/store/format/sanitize.js';
+import { APP, fromFile, toFile } from './files.mjs';
 
 const food = (id, name, kcal = 100) => ({ id, name, type: 'Autres', state: 'tel quel', unit: 'g', per100: { kcal, protein: 5, carbs: 10, fat: 2, fiber: 1 }, estimated: false });
 const user = (o = {}) => ({ ...emptyUser(), ...o });
@@ -9,7 +12,7 @@ const user = (o = {}) => ({ ...emptyUser(), ...o });
 test('format 6 : un fichier de format 5 est lu sans perte ni changement', () => {
   const u = user({ foods: [food('perso-f1', 'Mon aliment')], foodEdits: { banane: { note: 'modifié' } } });
   const f5 = JSON.stringify({ app: APP, format: 5, exportedAt: '2026-11-20T10:00:00.000Z', data: u });
-  const r = parseBackup(f5);
+  const r = fromFile(f5);
   assert.equal(r.ok, true);
   assert.deepEqual(r.data.foods, u.foods);
   assert.deepEqual(r.data.foodEdits, u.foodEdits);
@@ -21,7 +24,7 @@ test('format 6 : months d\'un aliment utilisateur et d\'une retouche conservés 
     foods: [{ ...food('perso-f1', 'Mon aliment'), season: 'ete', months: [6, 7, 8] }],
     foodEdits: { courgette: { months: [4, 5, 6] }, melon: { months: null } },
   });
-  const r = parseBackup(serialize(u, new Date('2026-11-20T10:00:00Z')));
+  const r = fromFile(toFile(u, new Date('2026-11-20T10:00:00Z')));
   assert.equal(r.ok, true);
   assert.deepEqual(r.data.foods[0].months, [6, 7, 8]);
   assert.deepEqual(r.data.foodEdits.courgette, { months: [4, 5, 6] });
@@ -38,6 +41,3 @@ test('format 6 : un months invalide est ignoré sans rejeter l\'aliment ni la re
   assert.equal('melon' in r.foodEdits, false, 'une retouche sans clé valide disparaît');
 });
 
-test('format 9 : un fichier de format supérieur au format courant est refusé', () => {
-  assert.match(parseBackup(JSON.stringify({ app: APP, format: FORMAT + 1, data: {} })).error, /version plus récente/);
-});

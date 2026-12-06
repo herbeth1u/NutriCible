@@ -3,7 +3,7 @@
 // Sorties : mealNames, uniqueMealName, duplicateDraft, substitutionDraft, findIdentical, duplicateMeal, editMeal, openMealSheet, startSubstitution, saveMeal, deleteMeal.
 
 import * as C from '../calc.js';
-import { uid } from '../backup.js';
+import { uid } from './ids.js';
 import { findIdenticalMeal } from '../substitute.js';
 import { draftOf, variantOf } from '../variants/bulk.js';
 import { state } from './state.js';

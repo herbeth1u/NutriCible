@@ -1,5 +1,5 @@
-// tests/backup/fixtures.mjs — constructeurs partagés par les tests de la sauvegarde (aliment, repas, données utilisateur, « Ma journée », planning).
-import { emptyUser } from '../../src/backup.js';
+// tests/format/fixtures.mjs — constructeurs partagés par les tests des formats de données (aliment, repas, données utilisateur, « Ma journée », planning).
+import { emptyUser } from '../../src/store/format/sanitize.js';
 
 export const food = (id, name, kcal = 100) => ({ id, name, type: 'Autres', state: 'tel quel', unit: 'g', per100: { kcal, protein: 5, carbs: 10, fat: 2, fiber: 1 }, estimated: false });
 export const meal = (id, name, items = [['banane', 100]]) => ({ id, name, category: 'Collation', tags: [], time: 5, notes: '', prep: 'p', variant: 'v', items, internal: [] });

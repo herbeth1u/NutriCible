@@ -1,4 +1,4 @@
-// src/backup/migrations.js — format courant de la sauvegarde, migrations successives et migration des données du stockage local.
+// src/store/format/migrations.js — format courant de la sauvegarde, migrations successives et migration des données du stockage local.
 // Entrées : des données ou un fichier lus (forme quelconque), un accès clé-valeur au stockage pour migrateLocal.
 // Sorties : FORMAT, MIGRATIONS, RAW_REFERENCE, toRawReference, dropMealContexts, DAY_TABLE, toActiveCheat, migrateData, migrate, STORED_KEYS, migrateLocal.
 // Pour faire évoluer le format : incrémenter FORMAT et ajouter une migration (n → n+1) dans MIGRATIONS.

@@ -1,7 +1,7 @@
 // tests/sync/records.test.mjs — projection état ↔ enregistrements (§ 3.2, § 4.2, § 4.6), clés, JSON canonique, empreinte ; invariant 5.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeUser } from '../../src/backup/sanitize.js';
+import { sanitizeUser } from '../../src/store/format/sanitize.js';
 import { canonical, fingerprint, fromRecords, isDeletable, kindOf, toRecords } from '../../src/sync/records.js';
 import { richUser, fictiveUser, SIZES } from './fixtures.mjs';
 

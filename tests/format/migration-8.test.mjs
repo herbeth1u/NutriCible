@@ -1,11 +1,13 @@
-// tests/backup/migration-8.test.mjs : format 8, jour { active, cheat } (lot 3) — migration 7 → 8 et sauvegardes de tous les formats 1 à 7.
-// Seul fichier de tests, avec la migration (src/backup/migrations.js), à citer `dayType` et `longActiveKcal` : les fichiers de format 7 et moins en contiennent.
+// tests/format/migration-8.test.mjs : format 8, jour { active, cheat } (lot 3) — migration 7 → 8 et sauvegardes de tous les formats 1 à 7.
+// Seul fichier de tests, avec la migration (src/store/format/migrations.js), à citer `dayType` et `longActiveKcal` : les fichiers de format 7 et moins en contiennent.
 // La table de conversion est figée : ces tests ne lisent jamais data/config.json.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP, FORMAT, MIGRATIONS, emptyUser, migrate, migrateLocal, parseBackup, serialize } from '../../src/backup.js';
-import { DAY_TABLE, toActiveCheat } from '../../src/backup/migrations.js';
-import { sanitizeProfile } from '../../src/backup/sanitize.js';
+import { FORMAT, MIGRATIONS, migrate, migrateLocal } from '../../src/store/format/migrations.js';
+import { emptyUser } from '../../src/store/format/sanitize.js';
+import { APP, fromFile, toFile } from './files.mjs';
+import { DAY_TABLE, toActiveCheat } from '../../src/store/format/migrations.js';
+import { sanitizeProfile } from '../../src/store/format/sanitize.js';
 import { meal, user } from './fixtures.mjs';
 import { FICTIVE } from '../helpers.mjs';
 
@@ -17,11 +19,10 @@ const day7 = (dayType) => ({ dayType, global: 1.15, items: [{ meal: 'col-fb-noix
 const plan7 = (types) => ({ v: 1, seed: 42, adjust: 0.95, days: types.map((dayType, i) => ({ label: `J${i + 1}`, dayType, seed: 10 + i, adjust: 1.1, meals: [['Dîner', 'perso-m1'], ['Déjeuner', 'dej-pois-casses-poulet']], removed: [['Collation', 'col-fb-noix-miel']], tweaks: [['Dîner', 'perso-m1', 0, 'banane', 120]] })) });
 const file = (format, data) => JSON.stringify({ app: APP, format, exportedAt: '2026-11-29T10:00:00.000Z', data: { profile: profile7(null), meals: [meal('perso-m1', 'M')], foods: [], foodEdits: {}, deletedFoods: [], replacements: {}, ...data } });
 
-test('format 8 : le format courant est 8, une migration 7 → 8 existe, un fichier de format 9 est refusé', () => {
+test('format 8 : le format courant est 8, une migration 7 → 8 existe', () => {
   assert.equal(FORMAT, 8);
   assert.equal(typeof MIGRATIONS[7], 'function');
   assert.deepEqual(MIGRATIONS[7]({ day: { dayType: 'courte' } }), toActiveCheat({ day: { dayType: 'courte' } }));
-  assert.match(parseBackup(JSON.stringify({ app: APP, format: 9, data: {} })).error, /version plus récente/);
 });
 
 test('format 8 : table figée type de journée → { active, cheat } (aucune lecture de config.json)', () => {
@@ -88,7 +89,7 @@ test('format 8 : une sauvegarde de chaque format 1 à 7 s\'importe au format 8, 
       if (data.day) data.day = { ...data.day, items: data.day.items.map(({ tweaks, ...it }) => it) };
       if (data.plan) data.plan = { ...data.plan, days: data.plan.days.map(({ tweaks, ...d }) => d) };
     }
-    const r = parseBackup(file(f, { profile: profile7(f >= 3 ? 1800 : null), ...data }));
+    const r = fromFile(file(f, { profile: profile7(f >= 3 ? 1800 : null), ...data }));
     assert.equal(r.ok, true, `format ${f}`);
     assert.deepEqual(r.data.meals.map((m) => m.id), ['perso-m1'], `format ${f} : repas perso`);
     assert.equal(r.data.profile.age, FICTIVE.age);
@@ -119,12 +120,12 @@ test('format 8 : la migration est idempotente, un fichier réexporté est au for
   assert.deepEqual(toActiveCheat(once), once, 'déjà converti : rien ne change');
   assert.deepEqual(MIGRATIONS[7](raw), once);
   assert.ok('dayType' in raw.day && 'longActiveKcal' in raw.profile, 'l\'entrée n\'est pas modifiée en place');
-  const r = parseBackup(file(7, raw));
-  const out = JSON.parse(serialize(r.data, new Date('2026-11-29T10:00:00Z')));
+  const r = fromFile(file(7, raw));
+  const out = JSON.parse(toFile(r.data, new Date('2026-11-29T10:00:00Z')));
   assert.equal(out.format, 8);
   assert.ok(!/dayType|longActiveKcal/.test(JSON.stringify(out)));
-  assert.deepEqual(parseBackup(JSON.stringify(out)).data, r.data);
-  const again = parseBackup(file(8, { ...r.data, meals: r.data.meals }));
+  assert.deepEqual(fromFile(JSON.stringify(out)).data, r.data);
+  const again = fromFile(file(8, { ...r.data, meals: r.data.meals }));
   assert.deepEqual(again.data.plan, r.data.plan, 'un fichier de format 8 passe sans conversion');
 });
 
@@ -164,7 +165,7 @@ test('format 8 : stockage local d\'un navigateur au format 7 : « profil », sem
 });
 
 test('format 8 : un utilisateur vide s\'exporte au format 8 avec ses raccourcis vides', () => {
-  const out = JSON.parse(serialize(user(), new Date('2026-11-29T10:00:00Z')));
+  const out = JSON.parse(toFile(user(), new Date('2026-11-29T10:00:00Z')));
   assert.equal(out.format, 8);
   assert.ok(!('activeShortcuts' in out.data.profile));
   assert.ok(!('activeShortcuts' in emptyUser().profile));

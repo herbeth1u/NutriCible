@@ -1,5 +1,5 @@
 // tests/sync/engine-helpers.mjs — banc d'essai du moteur : un appareil complet (horloge, port d'état simulé, plafond, moteur) sur un fournisseur en mémoire (ce fichier n'est pas un test).
-import { sanitizeUser } from '../../src/backup/sanitize.js';
+import { sanitizeUser } from '../../src/store/format/sanitize.js';
 import { identityCodec } from '../../src/sync/codec.js';
 import { createEngine } from '../../src/sync/engine.js';
 import { SyncError } from '../../src/sync/errors.js';

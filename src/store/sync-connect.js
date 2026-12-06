@@ -3,7 +3,8 @@
 // Sorties : connectSync, disconnectSync, restoreSyncCopy (résultats { ok, … } sans exception) ; ordre sûr : contrôle, copie de sécurité, lecture, puis seulement toute écriture.
 
 import { nextTick } from '../vue.js';
-import { FORMAT, sanitizeUser } from '../backup.js';
+import { FORMAT } from './format/migrations.js';
+import { sanitizeUser } from './format/sanitize.js';
 import { identityCodec } from '../sync/codec.js';
 import { MAX_CONFLICT_RETRIES } from '../sync/config.js';
 import { SyncError } from '../sync/errors.js';

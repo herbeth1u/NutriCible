@@ -3,7 +3,8 @@
 // Sorties : startSync, stopSync, syncNow, et pour sync-connect.js : readConn, storedInfo, createPort, isSyncActive ; aucune requête tant que `sync-conn` est absente, et le jeton n'est jamais publié ni copié ailleurs que sous `sync-conn`.
 
 import { nextTick, watch } from '../vue.js';
-import { FORMAT, sanitizeUser } from '../backup.js';
+import { FORMAT } from './format/migrations.js';
+import { sanitizeUser } from './format/sanitize.js';
 import { sanitizeDay } from '../day.js';
 import { sanitizePlan } from '../planner.js';
 import { normalizeUserWeek } from '../week.js';

@@ -4,7 +4,7 @@
 
 import { watch } from '../vue.js';
 import { loadAssembled } from '../data-loader.js';
-import { migrateLocal } from '../backup.js';
+import { migrateLocal } from './format/migrations.js';
 import { sanitizeFilters, sanitizeFoodFilters, sanitizeMonth, sanitizeTab } from '../prefs.js';
 import { readKey, writeKey } from './storage.js';
 import { state } from './state.js';

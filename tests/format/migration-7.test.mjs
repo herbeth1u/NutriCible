@@ -1,9 +1,11 @@
-// tests/backup/migration-7.test.mjs : format 7, fin des catégories de repas (lot 2) — le champ `contexts` des repas perso disparaît.
-// Seul fichier de tests, avec la migration (src/backup/migrations.js), à citer ce champ : les sauvegardes de format 6 en contiennent.
+// tests/format/migration-7.test.mjs : format 7, fin des catégories de repas (lot 2) — le champ `contexts` des repas perso disparaît.
+// Seul fichier de tests, avec la migration (src/store/format/migrations.js), à citer ce champ : les données de format 6 en contiennent.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP, FORMAT, MIGRATIONS, emptyUser, migrate, parseBackup, serialize } from '../../src/backup.js';
-import { dropMealContexts } from '../../src/backup/migrations.js';
+import { FORMAT, MIGRATIONS, migrate } from '../../src/store/format/migrations.js';
+import { emptyUser } from '../../src/store/format/sanitize.js';
+import { APP, fromFile, toFile } from './files.mjs';
+import { dropMealContexts } from '../../src/store/format/migrations.js';
 import { meal, user, plan } from './fixtures.mjs';
 import { FICTIVE } from '../helpers.mjs';
 
@@ -19,7 +21,7 @@ test('format 7 : une sauvegarde de format 6 perd `contexts` sur chaque repas per
   const a = old('perso-a', 'A', ['Jour de repos', 'Sortie courte']);
   const b = old('perso-b', 'B', []);
   const c = meal('perso-c', 'C'); // sans le champ : déjà valide
-  const r = parseBackup(f6({ meals: [a, b, c], plan: plan({ month: 7 }), deletedFoods: ['kiwi'] }));
+  const r = fromFile(f6({ meals: [a, b, c], plan: plan({ month: 7 }), deletedFoods: ['kiwi'] }));
   assert.equal(r.ok, true);
   assert.equal(r.data.meals.length, 3);
   for (const m of r.data.meals) assert.ok(!('contexts' in m), `${m.id} : plus de contextes`);
@@ -36,15 +38,15 @@ test('format 7 : la migration est idempotente, et un fichier réexporté est au 
   assert.deepEqual(MIGRATIONS[6](raw), once);
   assert.equal(once.other, raw.other, 'les autres blocs passent sans copie ni changement');
   assert.ok('contexts' in raw.meals[0], 'l\'entrée n\'est pas modifiée en place');
-  const out = JSON.parse(serialize(user({ meals: [meal('perso-a', 'A')] }), new Date('2026-11-29T10:00:00Z')));
+  const out = JSON.parse(toFile(user({ meals: [meal('perso-a', 'A')] }), new Date('2026-11-29T10:00:00Z')));
   assert.equal(out.format, FORMAT);
   assert.ok(!JSON.stringify(out).includes('"contexts"'));
-  assert.equal(parseBackup(JSON.stringify(out)).ok, true);
+  assert.equal(fromFile(JSON.stringify(out)).ok, true);
 });
 
 test('format 7 : une sauvegarde de format 0 à 5 passe aussi par la migration', () => {
   for (const format of [1, 2, 3, 4, 5]) {
-    const r = parseBackup(JSON.stringify({ app: APP, format, data: { profile: { ...FICTIVE }, meals: [old('perso-a', 'A', ['Jour de repos'])], foods: [], foodEdits: {}, deletedFoods: [], replacements: {} } }));
+    const r = fromFile(JSON.stringify({ app: APP, format, data: { profile: { ...FICTIVE }, meals: [old('perso-a', 'A', ['Jour de repos'])], foods: [], foodEdits: {}, deletedFoods: [], replacements: {} } }));
     assert.equal(r.ok, true, `format ${format}`);
     assert.ok(!('contexts' in r.data.meals[0]), `format ${format}`);
   }
@@ -57,6 +59,3 @@ test('format 7 : données de forme inattendue : rien ne casse, rien n\'est inven
   assert.deepEqual(dropMealContexts({ meals: [null, { id: 'a', contexts: ['x'] }] }), { meals: [null, { id: 'a' }] });
 });
 
-test('format 7 : un fichier de format supérieur au format courant est refusé', () => {
-  assert.match(parseBackup(JSON.stringify({ app: APP, format: FORMAT + 1, data: {} })).error, /version plus récente/);
-});

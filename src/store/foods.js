@@ -3,7 +3,8 @@
 // Sorties : foodNames, addFood, updateFood, resetFood, resetAllFoodEdits, mealsUsing, deleteFood, restoreFood, cleanNum.
 
 import * as C from '../calc.js';
-import { EDIT_KEYS, uid } from '../backup.js';
+import { EDIT_KEYS } from './format/sanitize.js';
+import { uid } from './ids.js';
 import { isValidMonths } from '../season.js';
 import { state } from './state.js';
 import { foodIdx, foods, meals } from './derived.js';
