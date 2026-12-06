@@ -1,6 +1,6 @@
 # Planificateur : liste de courses, compteurs et « Où est-il ? »
 
-La liste de courses (`src/planner/shopping.js`, composant `PlannerShopping.js`) cumule les aliments des repas de la semaine, convertis en cru, groupés par type. Elle compte ses aliments et chaque ligne ouvre une modale qui dit dans quels repas il sert. Tout est dérivé de `viewPlan` : rien n'est stocké, aucune donnée ni le format de la sauvegarde ne changent. Contexte : `docs/planificateur/vue-d-ensemble.md`.
+La liste de courses (`src/planner/shopping.js`, composant `PlannerShopping.js`) cumule les aliments des repas de la semaine, convertis en cru, groupés par type. Elle compte ses aliments et chaque ligne ouvre une modale qui dit dans quels repas il sert. Tout est dérivé de `viewPlan` : rien n'est stocké, aucune donnée ni le format des données ne changent. Contexte : `docs/planificateur/vue-d-ensemble.md`.
 
 ## Compteurs
 

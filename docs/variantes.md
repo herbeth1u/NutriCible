@@ -1,6 +1,6 @@
 # Variantes d'un repas : noms, substitution en masse, champ `court`, amélioration par une IA
 
-Une **variante** est un repas perso ordinaire (`saveMeal`) : un repas dont un aliment est remplacé. Aucun champ « parent » ni « origine », aucune clé de sauvegarde ajoutée (FORMAT 8). Les variantes déjà enregistrées (« Nom (variante) ») ne sont jamais renommées ni réécrites.
+Une **variante** est un repas perso ordinaire (`saveMeal`) : un repas dont un aliment est remplacé. Aucun champ « parent » ni « origine », aucune clé de stockage ajoutée (FORMAT 8). Les variantes déjà enregistrées (« Nom (variante) ») ne sont jamais renommées ni réécrites.
 
 ## Le champ `court` d'un aliment
 
@@ -9,7 +9,7 @@ Champ facultatif de `data/foods/*.json`, posé juste après `name` : des formes 
 - 1 à 4 formes, de 1 à 60 caractères, sans virgule (séparateur de l'export Notion), sans saut de ligne ; deux formes d'un même aliment ne sont pas égales après minuscules et accents retirés.
 - Les formes canoniques sont **uniques** entre tous les aliments (sinon deux aliments s'écriraient pareil dans un nom) ; une forme non canonique peut être partagée (`lait`, `riz`, `muesli`, `gnocchis`).
 - Casse naturelle : minuscules, majuscule pour un nom propre (`All-Bran`, `Saint-Nectaire`).
-- Contrôle : `scripts/validate/foods.js` ; valeurs de départ : les 102 aliments du recueil. Le champ n'est ni sauvegardé ni exporté : rien à migrer.
+- Contrôle : `scripts/validate/foods.js` ; valeurs de départ : les 102 aliments du recueil. Le champ n'est ni stocké ni synchronisé ni exporté : rien à migrer.
 - **Ajouter un aliment au recueil** : renseigner `court` (`docs/procedures.md`). Sans lui, la variante contient le nom complet de l'aliment.
 
 ## Paramètres : `config.variants`
@@ -61,6 +61,6 @@ Bouton « Améliorer mes repas avec une IA » de l'onglet Repas (désactivé san
 - **Champs améliorables** : `name`, `prep`, `notes` et la liste des tags manuels (ajout et retrait) ; jamais un aliment, une quantité, la catégorie, le temps ni un chiffre. Le **tag d'abats** est proposé comme les autres (avec son indice `ai.tagHints`) : son changement est signalé dans l'aperçu (« modifie la règle des abats du Planificateur ») car il pilote les semaines générées ensuite, jamais un planning déjà généré.
 - **Aperçu avant / après** : seuls les repas à changement réel ont une carte, une case chacune, cochées par défaut. Le nom « Après » est celui qui sera écrit : un nom pris (recueil, autre repas perso, repas traité plus haut) reçoit le suffixe « 2 », « 3 »… ; le premier de l'ordre d'envoi garde le nom exact.
 - **Application** (`applyImprove` → `applyPatches`, `src/ai/patch.js`) : une seule écriture de `state.user.meals`, aucun repas créé ni supprimé, `id`, `items`, `internal`, `category`, `time` et `variant` inchangés. L'**empreinte** `sigOf` (`[name, prep, notes, tags]`) est relevée à la copie du prompt : un repas modifié, importé ou supprimé depuis est **ignoré et compté** (« M modifiés entre-temps, ignorés »).
-- **Annulation** (`undoImprove` → `undoPatches`) : version d'avant de chaque repas modifié gardée **en mémoire de module**, jamais stockée ni sauvegardée (FORMAT 8 inchangé). Le bandeau « Annuler » de l'onglet Repas restitue d'un coup les repas dont l'empreinte est encore celle d'après ; il disparaît après l'annulation, sa fermeture (✕), un nouvel enregistrement ou une suppression de repas (un `watch` efface l'annulation pour toute écriture qui ne vient pas de l'application ou de l'annulation), une nouvelle amélioration ou un rechargement.
+- **Annulation** (`undoImprove` → `undoPatches`) : version d'avant de chaque repas modifié gardée **en mémoire de module**, jamais stockée ni synchronisée (FORMAT 8 inchangé). Le bandeau « Annuler » de l'onglet Repas restitue d'un coup les repas dont l'empreinte est encore celle d'après ; il disparaît après l'annulation, sa fermeture (✕), un nouvel enregistrement ou une suppression de repas (un `watch` efface l'annulation pour toute écriture qui ne vient pas de l'application ou de l'annulation), une nouvelle amélioration ou un rechargement.
 - **Invariants D1 à D7** (specs 5.9) : totaux `resolveMeal` identiques ; seuls les quatre champs changent ; un repas `ok`, non coché, inchangé ou périmé est identique octet pour octet ; tags écrits dans `manualTags` (ceux hors liste conservés) ; aucun nom en double ; l'annulation restitue exactement ; FORMAT 8. Tests : `tests/ai/patch-invariants.test.mjs` (100 tirages), `tests/ai/improve*.test.mjs`.
 - **Taille** : la capacité réelle des IA (prompt de 40 à 120 repas collé en une fois, réponse complète avec `FIN`) est une mesure à confirmer (résultats dans la PR du lot D) ; sans limite mesurée, ni plafond ni découpage.

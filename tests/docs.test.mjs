@@ -100,6 +100,13 @@ test('documentation : README et CLAUDE.md rappellent la règle de confidentialit
   }
 });
 
+test('documentation : CLAUDE.md porte les invariants de synchronisation et de migration (lot 8)', async () => {
+  const claude = await read('CLAUDE.md');
+  for (const phrase of ['**Synchronisation**', 'src/sync/providers/github.js', 'jamais synchronisé, exporté, journalisé', 'MAX_REQ_PER_MIN', 'au fichier distant de synchronisation', 'docs/synchronisation.md']) {
+    assert.ok(claude.includes(phrase), `CLAUDE.md : « ${phrase} »`);
+  }
+});
+
 test('documentation : plus de référence au dossier github-workflows/ (les workflows sont dans .github/workflows/)', async () => {
   for (const f of ['README.md', 'CLAUDE.md']) assert.ok(!(await read(f)).includes('github-workflows'), `${f} : phrase obsolète sur github-workflows/`);
   assert.ok(!(await exists('github-workflows')), 'le dossier github-workflows/ ne doit pas exister');

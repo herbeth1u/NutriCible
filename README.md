@@ -134,7 +134,7 @@ index.html            page d'entrée (chemins relatifs uniquement)
 src/main.js           démarrage
 src/vue.js            point d'entrée unique de Vue
 src/store.js          façade du store (réexporte src/store/)
-src/store/            état, valeurs dérivées, persistance préfixée, actions de l'interface, 11 modules
+src/store/            état, valeurs dérivées, persistance préfixée, actions de l'interface, 18 modules
 src/calc/             fonctions pures, 10 modules (dont le budget de la semaine, `balance.js`) : une seule fonction de calcul (façade : src/calc.js)
 src/data-loader.js    assemblage des volumes de data/ d'après data/manifest.json
 src/substitute.js     substitution d'aliments (aliments proches, quantité équivalente, variante identique)
@@ -144,6 +144,7 @@ src/planner.js        façade du planificateur de semaine (réexporte src/planne
 src/planner/          planificateur de semaine, 19 modules (tirage à graine, budgets, règles, jour de cheat meal, macros de la semaine, saison, ajustements, retrait et remplacement de repas, liste de courses)
 src/tweaks.js         retouches de quantités : niveaux léger et important, lecture d'un repas retouché, textes de l'infobulle
 src/notion-export.js  génération du CSV
+src/sync/             synchronisation entre appareils par un dépôt GitHub privé : fusion, moteur, fournisseur (index : src/sync/README.md ; détail : docs/synchronisation.md)
 src/store/format/     modèle des données utilisateur : assainissement et migrations de format (index : src/store/format/README.md)
 src/components/       interface Vue par domaine (index : src/components/README.md)
 src/styles/           CSS maison (thèmes clair et sombre)

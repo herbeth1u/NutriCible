@@ -1,6 +1,6 @@
 # src/store/
 
-Store de l'application : état Vue réactif, valeurs dérivées, persistance préfixée et actions de l'interface. `src/store.js` est la façade : elle réexporte les noms publics, et les composants (`S.generatePlan()`, `S.state`…) et les tests gardent ce chemin. Les sous-modules s'importent directement entre eux, jamais via la façade. Actions et état décrits dans `docs/store.md`.
+Store de l'application : état Vue réactif, valeurs dérivées, persistance préfixée et actions de l'interface. `src/store.js` est la façade : elle réexporte les noms publics, et les composants (`S.generatePlan()`, `S.state`…) et les tests gardent ce chemin. Les sous-modules s'importent directement entre eux, jamais via la façade. Actions et état décrits dans `docs/store.md` ; synchronisation : `docs/synchronisation.md`.
 
 - `storage.js` : seul module qui touche au stockage (clés préfixées, repli en mémoire). Exports : `PREFIX`, `storageAvailable`, `readKey`, `writeKey`, `removeKey`.
 - `ids.js` : identifiants des repas et aliments perso. Export : `uid`.
@@ -17,9 +17,9 @@ Store de l'application : état Vue réactif, valeurs dérivées, persistance pr�
 - `plan.js` : actions du planificateur, annulation d'un niveau, ajustements, remplacement d'une variante. Exports : `generatePlan`, `setPlanDayActive`, `setPlanDayCheat`, `swapPlanMeal`, `undoPlan`, `addPlanDayToMyDay`, `usageOf`, `applyBulkSubstitution`, `applyReplace`…
 - `stored.js` : lecture et assainissement des données utilisateur du stockage (au chargement et à la prise de verrou de la synchronisation). Exports : `USER_KEYS`, `readStoredUser`.
 - `sync.js` : intégration de la synchronisation (src/sync/) : port du moteur, observateur des neuf sources de données, verrou d'onglet (`nutricible-sync`), état publié dans `state.sync` ; clés `sync`, `sync-conn`, `sync-copy` jamais exportées. Aucune requête sans `sync-conn`. Exports : `startSync`, `stopSync`, `syncNow`, et pour `sync-connect.js` : `readConn`, `copyInfo`, `createPort`, `isSyncActive`.
-- `sync-remote.js` : aides de la connexion : valeurs par défaut des singletons, lecture du fichier distant avec mise à niveau en mémoire (`MIGRATIONS`), échecs en résultats § 5.4. Exports : `isDefault`, `migrateInMemory`, `upgradeWith`, `pullRemote`, `failOf`.
-- `sync-connect.js` : connexion à un dépôt (§ 5.5), déconnexion et restauration de la copie de sécurité (§ 5.6) ; ordre sûr : contrôle, copie, lecture, puis toute écriture. Exports : `connectSync`, `disconnectSync`, `restoreSyncCopy`.
-- `sync-test.js` : « Tester la connexion » du dialogue : contrôle du dépôt et lecture du fichier distant, sans rien écrire ; textes du § 5.4. Export : `testSync`.
+- `sync-remote.js` : aides de la connexion : valeurs par défaut des singletons, lecture du fichier distant avec mise à niveau en mémoire (`MIGRATIONS`), échecs en résultats. Exports : `isDefault`, `migrateInMemory`, `upgradeWith`, `pullRemote`, `failOf`.
+- `sync-connect.js` : connexion à un dépôt, déconnexion et restauration de la copie de sécurité ; ordre sûr : contrôle, copie, lecture, puis toute écriture. Exports : `connectSync`, `disconnectSync`, `restoreSyncCopy`.
+- `sync-test.js` : « Tester la connexion » du dialogue : contrôle du dépôt et lecture du fichier distant, sans rien écrire ; textes de `src/sync/messages.js`. Export : `testSync`.
 - `init.js` : chargement des données, observateurs `watch` qui enregistrent l'état, puis `startSync()`. Export : `init`.
 
 ## Ordre des dépendances
