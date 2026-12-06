@@ -1,39 +1,34 @@
 // src/store/init.js — chargement des données et relecture du stockage ; les observateurs (watch) qui enregistrent l'état restent ici.
 // Entrées : les fichiers de data/ (via `load`, par défaut fetch), le stockage (storage.js) ; state.
-// Sorties : init (renseigne state.base, state.user, state.day, state.plan, state.ui, puis state.ready ; ou state.error).
+// Sorties : init (renseigne state.base, state.user, state.day, state.plan, state.ui, puis state.ready et démarre la synchronisation s'il y a des paramètres ; ou state.error).
 
 import { watch } from '../vue.js';
 import { loadAssembled } from '../data-loader.js';
-import { migrateLocal, sanitizeUser } from '../backup.js';
-import { sanitizeDay } from '../day.js';
-import { sanitizePlan } from '../planner.js';
+import { migrateLocal } from '../backup.js';
 import { sanitizeFilters, sanitizeFoodFilters, sanitizeMonth, sanitizeTab } from '../prefs.js';
-import { normalizeUserWeek } from '../week.js';
 import { readKey, writeKey } from './storage.js';
 import { state } from './state.js';
 import { foodIdx } from './derived.js';
 import { applyTheme } from './ui.js';
+import { USER_KEYS, readStoredUser } from './stored.js';
+import { startSync } from './sync.js';
 
 const FORMAT_VERSION = 1;
-const USER_KEYS = ['profile', 'meals', 'foods', 'foodEdits', 'deletedFoods', 'replacements', 'week'];
 
 // Une écriture refusée (quota, mode privé) ne coupe rien : l'appli reste utilisable en mémoire, et `state.storageOk` le signale.
 const persist = (k, v) => { if (!writeKey(k, v)) state.storageOk = false; };
 
 const fetchJson = (file) => fetch(`./data/${file}`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`data/${file} : HTTP ${r.status}`); return r.json(); });
 
-const readDay = () => sanitizeDay(readKey('day', null), { maxTweaks: state.base.config?.planner?.tune?.maxTweaks, activeMax: state.base.config?.activity?.max });
-
 export async function init(load = fetchJson) {
   try {
     const { foods: fj, internal, meals: mj, days, config: cfg } = await loadAssembled(load);
     migrateLocal({ get: (k) => readKey(k, undefined), set: persist }); // données d'un ancien format (référence « cuit » du recueil) converties avant toute relecture
     state.base = { foods: fj.foods, internal: internal.ingredients, meals: mj.meals, week: days.week, config: cfg };
-    const { day: _day, plan: _plan, ...stored } = sanitizeUser(Object.fromEntries(USER_KEYS.map((k) => [k, readKey(k, undefined)])));
-    state.user = stored;
-    state.user.week = normalizeUserWeek(state.base.week, state.user.week, { activeMax: cfg.activity?.max }); // revalidée : days.json et le plafond ont pu changer
-    state.day = readDay();
-    state.plan = sanitizePlan(readKey('plan', null), { adjust: cfg.planner?.adjust, maxTweaks: cfg.planner?.tune?.maxTweaks, activeMax: cfg.activity?.max });
+    const { user, day, plan } = readStoredUser();
+    state.user = user;
+    state.day = day;
+    state.plan = plan;
     // Préférences d'interface : revalidées à la lecture (le contenu de data/ ou les aliments ont pu changer).
     Object.assign(state.ui.filters, sanitizeFilters(readKey('filters', null), { config: cfg, foodIds: [...foodIdx.value.keys()] }));
     Object.assign(state.ui.foodFilters, sanitizeFoodFilters(readKey('foodFilters', null), cfg));
@@ -51,6 +46,7 @@ export async function init(load = fetchJson) {
     watch(() => state.ui.month, (v) => persist('month', v));
     watch(() => state.theme, (v) => { persist('theme', v); applyTheme(); });
     state.ready = true;
+    startSync(); // sans effet tant qu'aucun paramètre de synchronisation n'est enregistré : aucune requête
   } catch (e) {
     state.error = `Impossible de charger les données (${e.message}). Ouvre le site via GitHub Pages ou un serveur local (voir le README).`;
   }

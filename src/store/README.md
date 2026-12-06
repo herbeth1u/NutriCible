@@ -3,7 +3,7 @@
 Store de l'application : état Vue réactif, valeurs dérivées, persistance préfixée et actions de l'interface. `src/store.js` est la façade : elle réexporte les noms publics, et les composants (`S.generatePlan()`, `S.state`…) et les tests gardent ce chemin. Les sous-modules s'importent directement entre eux, jamais via la façade. Actions et état décrits dans `docs/store.md`.
 
 - `storage.js` : seul module qui touche au stockage (clés préfixées, repli en mémoire). Exports : `PREFIX`, `storageAvailable`, `readKey`, `writeKey`.
-- `state.js` : l'objet `state`, créé ici et nulle part ailleurs. Exports : `state`, `plain`.
+- `state.js` : l'objet `state`, créé ici et nulle part ailleurs (dont `state.sync`, publié par `sync.js`). Exports : `state`, `plain`.
 - `ui.js` : onglet, pile de boîtes de dialogue, toast, thème, copie, téléchargement. Exports : `setTab`, `openDialog`, `pushDialog`, `replaceDialog`, `closeDialog`, `closeAllDialogs`, `toast`, `cycleTheme`, `copyText`, `copyWithToast`, `downloadFile`, `applyTheme`.
 - `derived.js` : tous les `computed` (aliments, repas, cible de « Ma journée », semaine type et son budget, mois, planning lu). Exports : `config`, `foodIdx`, `foods`, `meals`, `mealIdx`, `dayTarget`, `dayRows`, `dayTotals`, `week`, `weekCustom`, `weekPlan`, `weekTargets`, `clockMonth`, `monthSelected`, `plannerCtx`, `planView`…
 - `settings.js` : profil, semaine type `{ active, cheat }` par jour, mois forcé du Planificateur. Exports : `saveProfile`, `setWeekDay`, `resetWeek`, `setMonth`.
@@ -14,7 +14,9 @@ Store de l'application : état Vue réactif, valeurs dérivées, persistance pr�
 - `day.js` : actions de « Ma journée ». Exports : `addToDay`, `replaceInDay`, `setDayFactor`, `setMyDayActive`, `setMyDayCheat`, `clearDay`, `loadDay`…
 - `plan.js` : actions du planificateur, annulation d'un niveau, ajustements, remplacement d'une variante. Exports : `generatePlan`, `setPlanDayActive`, `setPlanDayCheat`, `swapPlanMeal`, `undoPlan`, `addPlanDayToMyDay`, `usageOf`, `applyBulkSubstitution`, `applyReplace`…
 - `backup.js` : export et restauration d'une sauvegarde (format et fusion : `src/backup.js`). Exports : `exportBackup`, `restoreBackup`.
-- `init.js` : chargement des données, relecture du stockage et observateurs `watch` qui enregistrent l'état. Export : `init`.
+- `stored.js` : lecture et assainissement des données utilisateur du stockage (au chargement et à la prise de verrou de la synchronisation). Exports : `USER_KEYS`, `readStoredUser`.
+- `sync.js` : intégration de la synchronisation (src/sync/) : port du moteur, observateur des neuf sources de données, verrou d'onglet (`nutricible-sync`), état publié dans `state.sync` ; clés `sync`, `sync-conn`, `sync-copy` jamais exportées. Aucune requête sans `sync-conn`. Exports : `startSync`, `stopSync`, `syncNow`.
+- `init.js` : chargement des données, observateurs `watch` qui enregistrent l'état, puis `startSync()`. Export : `init`.
 
 ## Ordre des dépendances
 
@@ -24,6 +26,6 @@ Un module n'importe que ceux qui le précèdent ; aucun cycle (`tests/repo/impor
 2. `derived` ← `state` ; `settings` ← `state`, `derived`, `ui` ;
 3. `meals` ← `state`, `derived`, `ui` ; `foods` ← `state`, `derived` ; `day` ← `state`, `derived` ;
 4. `plan` ← `state`, `derived`, `ui`, `day`, `meals` (jamais l'inverse : c'est pourquoi `applyReplace` est dans `plan.js`) ; `variants` ← `derived`, `meals` ; `improve` ← `state`, `derived`, `ui`, `variants` ;
-5. `backup` ← `state`, `ui` ; `init` ← `storage`, `state`, `derived`, `ui`.
+5. `backup` ← `state`, `ui` ; `stored` ← `storage`, `state` ; `sync` ← `state`, `storage`, `ui`, `stored` ; `init` ← `storage`, `state`, `derived`, `ui`, `stored`, `sync`.
 
-Seuls les noms listés dans la façade sont publics ; `storageAvailable`, `readKey`, `writeKey`, `plain` et `applyTheme` servent aux modules du dossier.
+Seuls les noms listés dans la façade sont publics ; `storageAvailable`, `readKey`, `writeKey`, `plain`, `applyTheme` et `readStoredUser` servent aux modules du dossier.

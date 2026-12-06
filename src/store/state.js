@@ -20,6 +20,7 @@ export const state = reactive({
   day: emptyDay(), // « Ma journée » : { active, cheat, global, items: [{ meal, base, own?, tweaks? }] } (voir src/day.js)
   plan: null, // planning de la semaine : { v, seed, adjust, days: [{ label, active, cheat, seed, adjust, meals: [[créneau, idRepas]], removed: [[créneau, idRepas]], tweaks? }] } (voir src/planner.js)
   planUndo: null, // un niveau d'annulation, en mémoire seulement : { plan, label }
+  sync: { status: 'off', lastSyncAt: null, error: null, retryAt: null, repo: '', deviceId: '', hasCopy: false, copyAt: null, otherTab: false }, // synchronisation entre appareils, publiée par src/store/sync.js (jamais le jeton)
   theme: 'auto',
   ui: { tab: 'meals', month: null, dialogs: [], dayOpen: false, filters: C.defaultFilters(), foodFilters: { q: '', types: [], seasons: [], origins: [], usage: '', sort: 'name', dir: 1 }, toast: '' },
 });
