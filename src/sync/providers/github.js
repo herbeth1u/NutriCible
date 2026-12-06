@@ -58,12 +58,12 @@ export function createGithubProvider({ repo, token } = {}, { fetch = globalThis.
   const fileUrl = `${repoUrl}/contents/${SYNC_PATH}`;
 
   /** Une requête, délai maximal compris (la lecture du corps l'est aussi). Succès ou 304 → { status, headers, text } ; échec HTTP → SyncError ; échec fetch ou délai → `network`. */
-  async function request(url, { method = 'GET', headers = {}, body, accept = [200] } = {}) {
+  async function request(url, { method = 'GET', headers = {}, body, accept = [200], keepalive = false } = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     let response; let text;
     try {
-      response = await fetch(url, { method, headers: { ...base, ...headers }, body, cache: 'no-store', signal: controller.signal });
+      response = await fetch(url, { method, headers: { ...base, ...headers }, body, cache: 'no-store', signal: controller.signal, ...(keepalive ? { keepalive: true } : {}) });
       text = response.status === 304 ? '' : await response.text();
     } catch {
       throw new SyncError('network', 'Réseau indisponible ou délai dépassé.'); // le message d'origine est écarté : il pourrait citer la requête
@@ -103,10 +103,10 @@ export function createGithubProvider({ repo, token } = {}, { fetch = globalThis.
       return { status: 'ok', text: raw.text, rev: next };
     },
 
-    /** Écrit le fichier (création sans `rev`, mise à jour avec `rev.sha`). Une révision périmée donne `conflict`. */
-    async push(text, rev = null) {
+    /** Écrit le fichier (création sans `rev`, mise à jour avec `rev.sha`). Une révision périmée donne `conflict`. `{ keepalive: true }` : l'envoi survit à la fermeture de la page. */
+    async push(text, rev = null, { keepalive = false } = {}) {
       const payload = { message: label ? `sync ${label}` : 'sync', content: toBase64(text), sha: rev?.sha ?? undefined };
-      const { headers, text: body } = await request(fileUrl, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), accept: [200, 201] });
+      const { headers, text: body } = await request(fileUrl, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), accept: [200, 201], keepalive });
       const sha = json(body)?.content?.sha;
       if (typeof sha !== 'string') throw new SyncError('server', 'GitHub : réponse d\'écriture sans révision.');
       return { rev: { sha, etag: headers.get('etag') } };
