@@ -47,6 +47,8 @@ main:focus { outline: none; }
 .linklike { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; text-align: left; font-weight: inherit; }
 .dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--red); margin-left: .4rem; }
 .pills { border: 0; padding: 0; margin: .5rem 0; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.pills { min-width: 0; } /* un fieldset ne rétrécit pas sous son contenu : sans cela, le <select> d'aliments (largeur de sa plus longue option) élargit la page */
+.pills select { max-width: 100%; }
 .pills legend { float: left; width: 100%; font-weight: 600; font-size: .9rem; padding: 0 0 .25rem; }
 .pill { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: .25rem .7rem; cursor: pointer; font-size: .9rem; }
 .pill.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
