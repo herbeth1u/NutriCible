@@ -16,4 +16,5 @@ export { applyImprove, dismissImproveUndo, improveItems, improvePreview, improve
 export { exportBackup, restoreBackup } from './store/backup.js';
 export { startSync, stopSync, syncNow } from './store/sync.js';
 export { connectSync, disconnectSync, restoreSyncCopy } from './store/sync-connect.js';
+export { testSync } from './store/sync-test.js';
 export { init } from './store/init.js';

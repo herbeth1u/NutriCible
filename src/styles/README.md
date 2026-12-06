@@ -1,6 +1,6 @@
 # src/styles/
 
-CSS maison de NutriCible, en sept feuilles chargées par `index.html` dans cet ordre (c'est l'ordre de la cascade : ne pas le changer sans relire ce fichier). Aucun préprocesseur : l'application est servie telle quelle. Thèmes clair et sombre par variables CSS (`prefers-color-scheme`, ou `data-theme` posé par l'interface), mobile d'abord.
+CSS maison de NutriCible, en huit feuilles chargées par `index.html` dans cet ordre (c'est l'ordre de la cascade : ne pas le changer sans relire ce fichier). Aucun préprocesseur : l'application est servie telle quelle. Thèmes clair et sombre par variables CSS (`prefers-color-scheme`, ou `data-theme` posé par l'interface), mobile d'abord.
 
 - `tokens.css` : variables CSS et thèmes clair et sombre (couleurs, ombre, rayon, police), teinte d'information (bleu).
 - `base.css` : éléments de base, structure de la page (en-tête, onglets, mise en page, toast), boutons, pastilles, badges, avis (`.notice.info`), `prefers-reduced-motion`.
@@ -9,6 +9,7 @@ CSS maison de NutriCible, en sept feuilles chargées par `index.html` dans cet o
 - `day-targets.css` : « Ma journée », onglet Cibles (barres, semaine type), curseur global de portions, fiche repas en popup, impression.
 - `substitution.css` : substitution d'aliments (bouton ⇄, panneau, liste d'aliments proches).
 - `planner.css` : Planificateur de semaine (jours, bilan, liste de courses), remplacement d'un repas, pastille de retouche « ± ».
+- `sync.css` : indicateur de synchronisation de l'en-tête (teintes, rotation coupée en mouvement réduit, icône seule sous 640 px) et dialogue « Synchronisation ».
 
 ## Ordre de la cascade
 

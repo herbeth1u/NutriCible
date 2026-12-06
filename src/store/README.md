@@ -18,6 +18,7 @@ Store de l'application : état Vue réactif, valeurs dérivées, persistance pr�
 - `sync.js` : intégration de la synchronisation (src/sync/) : port du moteur, observateur des neuf sources de données, verrou d'onglet (`nutricible-sync`), état publié dans `state.sync` ; clés `sync`, `sync-conn`, `sync-copy` jamais exportées. Aucune requête sans `sync-conn`. Exports : `startSync`, `stopSync`, `syncNow`, et pour `sync-connect.js` : `readConn`, `copyInfo`, `createPort`, `isSyncActive`.
 - `sync-remote.js` : aides de la connexion : valeurs par défaut des singletons, lecture du fichier distant avec mise à niveau en mémoire (`MIGRATIONS`), échecs en résultats § 5.4. Exports : `isDefault`, `migrateInMemory`, `upgradeWith`, `pullRemote`, `failOf`.
 - `sync-connect.js` : connexion à un dépôt (§ 5.5), déconnexion et restauration de la copie de sécurité (§ 5.6) ; ordre sûr : contrôle, copie, lecture, puis toute écriture. Exports : `connectSync`, `disconnectSync`, `restoreSyncCopy`.
+- `sync-test.js` : « Tester la connexion » du dialogue : contrôle du dépôt et lecture du fichier distant, sans rien écrire ; textes du § 5.4. Export : `testSync`.
 - `init.js` : chargement des données, observateurs `watch` qui enregistrent l'état, puis `startSync()`. Export : `init`.
 
 ## Ordre des dépendances
@@ -28,6 +29,6 @@ Un module n'importe que ceux qui le précèdent ; aucun cycle (`tests/repo/impor
 2. `derived` ← `state` ; `settings` ← `state`, `derived`, `ui` ;
 3. `meals` ← `state`, `derived`, `ui` ; `foods` ← `state`, `derived` ; `day` ← `state`, `derived` ;
 4. `plan` ← `state`, `derived`, `ui`, `day`, `meals` (jamais l'inverse : c'est pourquoi `applyReplace` est dans `plan.js`) ; `variants` ← `derived`, `meals` ; `improve` ← `state`, `derived`, `ui`, `variants` ;
-5. `backup` ← `state`, `ui` ; `stored` ← `storage`, `state` ; `sync-remote` ← `src/sync/`, `src/backup/` ; `sync` ← `state`, `storage`, `ui`, `stored`, `sync-remote` ; `sync-connect` ← `state`, `storage`, `ui`, `sync`, `sync-remote` ; `init` ← `storage`, `state`, `derived`, `ui`, `stored`, `sync`.
+5. `backup` ← `state`, `ui` ; `stored` ← `storage`, `state` ; `sync-remote` ← `src/sync/`, `src/backup/` ; `sync` ← `state`, `storage`, `ui`, `stored`, `sync-remote` ; `sync-connect` ← `state`, `storage`, `ui`, `sync`, `sync-remote` ; `sync-test` ← `sync`, `sync-remote`, `src/sync/` ; `init` ← `storage`, `state`, `derived`, `ui`, `stored`, `sync`.
 
 Seuls les noms listés dans la façade sont publics ; `storageAvailable`, `readKey`, `writeKey`, `removeKey`, `plain`, `applyTheme` et `readStoredUser` servent aux modules du dossier.
