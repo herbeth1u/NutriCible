@@ -1,6 +1,6 @@
 // src/store/sync.js — intégration de la synchronisation au store : port du moteur (§ 5.8), observateur des données, verrou d'onglet, état publié (state.sync).
 // Entrées : state (user, day, plan), les clés `sync`, `sync-conn` et `sync-copy` du stockage ; le moteur et le fournisseur (src/sync/), le toast (ui.js).
-// Sorties : startSync, stopSync, syncNow ; aucune requête tant que `sync-conn` est absente, et le jeton n'est jamais publié ni copié ailleurs que sous `sync-conn`.
+// Sorties : startSync, stopSync, syncNow, et pour sync-connect.js : readConn, storedInfo, createPort, isSyncActive ; aucune requête tant que `sync-conn` est absente, et le jeton n'est jamais publié ni copié ailleurs que sous `sync-conn`.
 
 import { nextTick, watch } from '../vue.js';
 import { FORMAT, sanitizeUser } from '../backup.js';
@@ -16,6 +16,7 @@ import { createProvider } from '../sync/providers/index.js';
 import { plain, state } from './state.js';
 import { readKey, storageAvailable, writeKey } from './storage.js';
 import { readStoredUser } from './stored.js';
+import { upgradeWith } from './sync-remote.js';
 import { toast } from './ui.js';
 
 const LOCK = 'nutricible-sync';
@@ -32,15 +33,16 @@ let applying = false; // vrai pendant l'écriture de données distantes dans sta
 let toastedCycles = -1;
 
 /** Paramètre saisi par l'utilisateur (`sync-conn`), ou null s'il est absent ou incomplet. */
-function readConn() {
+export function readConn() {
   const c = readKey('sync-conn', null);
   return isObj(c) && typeof c.provider === 'string' && typeof c.repo === 'string' && c.repo && typeof c.token === 'string' && c.token ? c : null;
 }
 
-/** Copie de sécurité d'avant la première fusion : seulement son existence et sa date sont publiées. */
-function copyInfo() {
+/** Copie de sécurité d'avant la première fusion (existence et date) et marqueur de connexion interrompue (`sync.connecting`) : seuls ces faits sont publiés. */
+export function storedInfo() {
   const c = readKey('sync-copy', null);
-  return isObj(c) && isObj(c.user) ? { hasCopy: true, copyAt: Number.isFinite(c.at) ? c.at : null } : { hasCopy: false, copyAt: null };
+  const interrupted = readKey('sync', null)?.connecting === true;
+  return isObj(c) && isObj(c.user) ? { hasCopy: true, copyAt: Number.isFinite(c.at) ? c.at : null, interrupted } : { hasCopy: false, copyAt: null, interrupted };
 }
 
 const defaultTimers = { setTimer: (fn, ms) => setTimeout(fn, ms), clearTimer: (h) => clearTimeout(h) };
@@ -60,17 +62,20 @@ function reload() {
   release();
 }
 
-/** Le port du moteur (§ 5.8) : l'état utilisateur complet, et l'écriture de champs de premier niveau revalidés comme au chargement. */
-function createPort() {
+/**
+ * Le port du moteur (§ 5.8) : l'état utilisateur complet, et l'écriture de champs de premier niveau revalidés comme au chargement.
+ * `apply(partiel, { notify: true })` : une modification de l'utilisateur (restauration de la copie de sécurité), que le moteur doit voir et envoyer.
+ */
+export function createPort() {
   return {
     snapshot: () => ({ ...plain(state.user), day: plain(state.day), plan: plain(state.plan) }),
-    apply(partial) {
+    apply(partial, { notify = false } = {}) {
       const cfg = state.base.config;
       const activeMax = cfg?.activity?.max;
       const maxTweaks = cfg?.planner?.tune?.maxTweaks;
       const { day, plan, ...rest } = partial;
       const clean = sanitizeUser(rest);
-      applying = true;
+      if (!notify) applying = true;
       for (const key of Object.keys(rest)) {
         if (key === 'week') state.user.week = normalizeUserWeek(state.base.week, clean.week, { activeMax });
         else if (Object.hasOwn(clean, key)) state.user[key] = clean[key];
@@ -103,13 +108,16 @@ function launch(deps, deferred) {
   if (!conn) { teardown(); return; }
   if (deferred) reload();
   const saved = readKey('sync', null);
+  if (isObj(saved) && saved.connecting === true) { teardown(); Object.assign(state.sync, { repo: conn.repo, ...storedInfo() }); return; } // première connexion interrompue : aucun cycle avant sa reprise
   const base = isObj(saved) && DEVICE_ID.test(saved.deviceId) ? saved : { v: 1, deviceId: newDeviceId(), repo: conn.repo, clock: { wall: 0, cnt: 0 }, meta: {}, rev: null, dirty: false, lastSyncAt: null };
   if (base !== saved) writeKey('sync', base); // un refus (quota) laisse l'état en mémoire : le moteur le signale
   const now = deps.now ?? (() => Date.now());
+  const clock = createClock({ deviceId: base.deviceId, now, state: base.clock });
   engine = (deps.createEngine ?? createEngine)({
     provider: deps.provider ?? createProvider(conn, { fetch: (...args) => globalThis.fetch(...args), label: base.deviceId }),
     codec: identityCodec,
-    clock: createClock({ deviceId: base.deviceId, now, state: base.clock }),
+    clock,
+    upgrade: upgradeWith(clock),
     port: createPort(),
     limiter: createLimiter({ now, maxPerMin: MAX_REQ_PER_MIN, minWriteGapMs: MIN_WRITE_GAP_MS }),
     now,
@@ -120,7 +128,7 @@ function launch(deps, deferred) {
   toastedCycles = -1;
   unsubscribe = engine.subscribe(onStatus);
   stopWatch = watch(sources, () => { if (!applying) engine?.notifyChange(); }, { deep: true });
-  Object.assign(state.sync, { repo: conn.repo, deviceId: base.deviceId, otherTab: false, ...copyInfo() });
+  Object.assign(state.sync, { repo: conn.repo, deviceId: base.deviceId, otherTab: false, ...storedInfo() });
   engine.start();
   onStatus(engine.getStatus());
 }
@@ -134,8 +142,8 @@ export function startSync(deps = {}) {
   if (active || !state.ready) return;
   try {
     const conn = readConn();
-    Object.assign(state.sync, { repo: conn?.repo ?? '', deviceId: readKey('sync', null)?.deviceId ?? '', ...copyInfo() });
-    if (!storageAvailable || !conn) return;
+    Object.assign(state.sync, { repo: conn?.repo ?? '', deviceId: readKey('sync', null)?.deviceId ?? '', ...storedInfo() });
+    if (!storageAvailable || !conn || state.sync.interrupted) return; // connexion interrompue : `connectSync` la reprend, le moteur ne démarre pas
     active = true;
     const locks = deps.locks === undefined ? globalThis.navigator?.locks : deps.locks;
     if (!locks?.request) { launch(deps, false); return; }
@@ -166,6 +174,9 @@ function teardown() {
 }
 
 export const stopSync = teardown;
+
+/** Vrai entre `startSync` et `stopSync` (le moteur peut attendre le verrou d'onglet). */
+export const isSyncActive = () => active;
 
 /** Lance un cycle tout de suite (résout avec l'état du moteur) ; sans moteur, ne fait rien. */
 export const syncNow = () => (engine ? engine.syncNow() : Promise.resolve(null));

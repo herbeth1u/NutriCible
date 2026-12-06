@@ -53,9 +53,9 @@ export function wrapProvider(inner, now) {
 /**
  * Un appareil prêt à l'emploi. Options : `user` (état de départ), `saved` (clé `sync`), `inner` (fournisseur en mémoire, partagé entre appareils pour en simuler plusieurs),
  * `timers` (horloge virtuelle partagée), `offsetMs` (décalage de l'horloge murale ; `device.skew.ms` pour le changer), `deviceId`, `random` (tirage du recul ; 0,5 = sans gigue),
- * `env` (page simulée), `dataFormat`. Renvoie `{ engine, port, timers, inner, api, log, net, clock, env, limiter, skew, deviceId }`.
+ * `env` (page simulée), `dataFormat`, `upgrade` (fabrique `(horloge) → (enregistrements, formatDeDépart) → enregistrements`, comme l'adaptateur du store). Renvoie `{ engine, port, timers, inner, api, log, net, clock, env, limiter, skew, deviceId }`.
  */
-export function createDevice({ user, saved = {}, inner, timers = createFakeTimers(), offsetMs = 0, deviceId = 'aaaaaaaa', random = () => 0.5, env = createFakeEnv(), dataFormat = DATA_FORMAT } = {}) {
+export function createDevice({ user, saved = {}, inner, timers = createFakeTimers(), offsetMs = 0, deviceId = 'aaaaaaaa', random = () => 0.5, env = createFakeEnv(), dataFormat = DATA_FORMAT, upgrade = null } = {}) {
   const wait = (ms) => new Promise((resolve) => { timers.setTimer(resolve, ms); });
   const memory = inner ?? createMemoryProvider({ wait });
   const api = wrapProvider(memory, timers.now);
@@ -63,7 +63,7 @@ export function createDevice({ user, saved = {}, inner, timers = createFakeTimer
   const clock = createClock({ deviceId, now: () => timers.now() + skew.ms, state: saved.clock });
   const limiter = createLimiter({ now: timers.now });
   const port = createFakePort(user, { v: 1, deviceId, repo: 'moi/depot', ...saved });
-  const engine = createEngine({ provider: api, codec: identityCodec, clock, port, limiter, now: timers.now, timers, dataFormat, env, random });
+  const engine = createEngine({ provider: api, codec: identityCodec, clock, port, limiter, now: timers.now, timers, dataFormat, upgrade: upgrade ? upgrade(clock) : null, env, random });
   return { engine, port, timers, inner: memory, api, log: api.log, net: api.net, clock, env, limiter, skew, deviceId };
 }
 

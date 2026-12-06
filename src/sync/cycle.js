@@ -1,5 +1,5 @@
 // src/sync/cycle.js — un cycle de synchronisation (§ 5.2) : horodatage, lecture, fusion, application des valeurs distantes, envoi.
-// Entrées : les dépendances du moteur `d` (provider, codec, clock, port, dataFormat, slot, alive, persist), l'état de session `s` (newSession) et `{ keepalive }`.
+// Entrées : les dépendances du moteur `d` (provider, codec, clock, port, dataFormat, upgrade?, slot, alive, persist), l'état de session `s` (newSession) et `{ keepalive }`.
 // Sorties : newSession, stampLocal (horodate sans réseau), runCycle (renvoie `{ outcome: 'ok' | 'blocked' | 'upgrade' }` ou lève une SyncError ; ni `state`, ni stockage, ni réseau en direct).
 
 import { MAX_CONFLICT_RETRIES } from './config.js';
@@ -19,7 +19,7 @@ const KEEPALIVE_MAX_BYTES = 60_000;
  * ici et pas encore envoyées, pour compter les modifications remplacées), `rejected` (clé → `t` d'une valeur distante non appliquée), `gen` (compte les
  * modifications signalées : une modification faite pendant un cycle laisse `dirty` vrai), `replaced`, `privateOk` (dépôt vérifié privé).
  */
-export const newSession = () => ({ meta: {}, rev: null, dirty: false, gen: 0, remote: null, unsent: new Set(), rejected: new Map(), replaced: 0, privateOk: false });
+export const newSession = () => ({ meta: {}, rev: null, dirty: false, gen: 0, remote: null, unsent: new Set(), rejected: new Map(), replaced: 0, privateOk: false, rewrite: false });
 
 const maxT = (records) => Object.values(records).reduce((m, r) => (r.t > m ? r.t : m), '');
 const sameRecords = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, r]) => r.t === b[key]?.t);
@@ -84,7 +84,7 @@ function applyRemote(d, s, proj, local, remote, merged) {
 /**
  * Un cycle (§ 5.2), au plus MAX_CONFLICT_RETRIES tentatives lecture → fusion → envoi sur conflit. Toute requête passe par `d.slot('read' | 'write')`
  * (plafond) et `d.alive()` est appelé après chaque attente. Les modifications faites pendant la lecture sont horodatées après `recv` : leur `t`
- * dépasse tout ce qui a été lu. Aucun envoi sans lecture réussie ni dépôt vérifié privé (invariant 9) ; `blocked` et `upgrade` n'écrivent rien.
+ * dépasse tout ce qui a été lu. Aucun envoi sans lecture réussie ni dépôt vérifié privé (invariant 9) ; `blocked` n'écrit rien ; `upgrade` (sans `d.upgrade`) non plus ; avec `d.upgrade(records, fromFormat)`, le dépôt d'un ancien format est migré puis réécrit.
  * Envoi `keepalive` (fermeture de page) seulement si le texte pèse au plus 60 000 octets : l'option est passée en 3ᵉ argument de `provider.push`.
  */
 export async function runCycle(d, s, { keepalive = false } = {}) {
@@ -105,8 +105,12 @@ export async function runCycle(d, s, { keepalive = false } = {}) {
       s.rev = null;
     } else if (res.status === 'ok') {
       const parsed = readRemote(d, res.text);
-      if (parsed.status !== 'ok') return { outcome: parsed.status }; // 'blocked' ou 'upgrade' : aucune écriture
-      remote = parsed.records;
+      if (parsed.status === 'blocked' || (parsed.status === 'upgrade' && !d.upgrade)) return { outcome: parsed.status }; // aucune écriture
+      if (parsed.status === 'upgrade') {
+        if (!s.privateOk) throw new SyncError('public', 'Dépôt non vérifié privé : aucune écriture.');
+        try { remote = d.upgrade(parsed.records, parsed.dataFormat); } catch { throw new SyncError('format', 'Mise à niveau du fichier distant impossible.'); } // § 6.3 : migré en mémoire, réécrit plus bas
+        s.rewrite = true;
+      } else remote = parsed.records;
       s.rev = res.rev ?? null;
     } else throw new SyncError('server', 'Réponse de lecture inattendue.');
     s.remote = remote;
@@ -116,7 +120,7 @@ export async function runCycle(d, s, { keepalive = false } = {}) {
     const local = toRecordMap(s.meta, proj);
     const merged = merge(local, remote);
     applyRemote(d, s, proj, local, remote, merged);
-    if (sameRecords(merged, remote)) { s.unsent.clear(); s.dirty = s.gen !== genStamp; return { outcome: 'ok' }; }
+    if (sameRecords(merged, remote) && !s.rewrite) { s.unsent.clear(); s.dirty = s.gen !== genStamp; return { outcome: 'ok' }; }
     if (!s.privateOk) throw new SyncError('public', 'Dépôt non vérifié privé : aucune écriture.');
     const text = d.codec.encode(serialize(merged, { dataFormat: d.dataFormat }));
     await d.slot('write');
@@ -131,6 +135,7 @@ export async function runCycle(d, s, { keepalive = false } = {}) {
     d.alive();
     s.rev = out?.rev ?? null;
     s.remote = merged;
+    s.rewrite = false;
     s.unsent.clear();
     s.dirty = s.gen !== genStamp;
     return { outcome: 'ok' };

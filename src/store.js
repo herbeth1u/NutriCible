@@ -15,4 +15,5 @@ export { aiLines, aiPrompt, aiReply, bulkBadges, bulkIssues, bulkPreview, bulkTo
 export { applyImprove, dismissImproveUndo, improveItems, improvePreview, improveReply, improveUndo, undoImprove } from './store/improve.js';
 export { exportBackup, restoreBackup } from './store/backup.js';
 export { startSync, stopSync, syncNow } from './store/sync.js';
+export { connectSync, disconnectSync, restoreSyncCopy } from './store/sync-connect.js';
 export { init } from './store/init.js';
