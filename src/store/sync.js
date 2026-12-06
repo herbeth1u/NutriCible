@@ -1,6 +1,6 @@
 // src/store/sync.js — intégration de la synchronisation au store : port du moteur (§ 5.8), observateur des données, verrou d'onglet, état publié (state.sync).
 // Entrées : state (user, day, plan), les clés `sync`, `sync-conn` et `sync-copy` du stockage ; le moteur et le fournisseur (src/sync/), le toast (ui.js).
-// Sorties : startSync, stopSync, syncNow ; aucune requête tant que `sync-conn` est absente, et le jeton n'est jamais publié ni copié ailleurs que sous `sync-conn`.
+// Sorties : startSync, stopSync, syncNow, et pour sync-connect.js : readConn, copyInfo, createPort, isSyncActive ; aucune requête tant que `sync-conn` est absente, et le jeton n'est jamais publié ni copié ailleurs que sous `sync-conn`.
 
 import { nextTick, watch } from '../vue.js';
 import { FORMAT, sanitizeUser } from '../backup.js';
@@ -32,13 +32,13 @@ let applying = false; // vrai pendant l'écriture de données distantes dans sta
 let toastedCycles = -1;
 
 /** Paramètre saisi par l'utilisateur (`sync-conn`), ou null s'il est absent ou incomplet. */
-function readConn() {
+export function readConn() {
   const c = readKey('sync-conn', null);
   return isObj(c) && typeof c.provider === 'string' && typeof c.repo === 'string' && c.repo && typeof c.token === 'string' && c.token ? c : null;
 }
 
 /** Copie de sécurité d'avant la première fusion : seulement son existence et sa date sont publiées. */
-function copyInfo() {
+export function copyInfo() {
   const c = readKey('sync-copy', null);
   return isObj(c) && isObj(c.user) ? { hasCopy: true, copyAt: Number.isFinite(c.at) ? c.at : null } : { hasCopy: false, copyAt: null };
 }
@@ -60,17 +60,20 @@ function reload() {
   release();
 }
 
-/** Le port du moteur (§ 5.8) : l'état utilisateur complet, et l'écriture de champs de premier niveau revalidés comme au chargement. */
-function createPort() {
+/**
+ * Le port du moteur (§ 5.8) : l'état utilisateur complet, et l'écriture de champs de premier niveau revalidés comme au chargement.
+ * `apply(partiel, { notify: true })` : une modification de l'utilisateur (restauration de la copie de sécurité), que le moteur doit voir et envoyer.
+ */
+export function createPort() {
   return {
     snapshot: () => ({ ...plain(state.user), day: plain(state.day), plan: plain(state.plan) }),
-    apply(partial) {
+    apply(partial, { notify = false } = {}) {
       const cfg = state.base.config;
       const activeMax = cfg?.activity?.max;
       const maxTweaks = cfg?.planner?.tune?.maxTweaks;
       const { day, plan, ...rest } = partial;
       const clean = sanitizeUser(rest);
-      applying = true;
+      if (!notify) applying = true;
       for (const key of Object.keys(rest)) {
         if (key === 'week') state.user.week = normalizeUserWeek(state.base.week, clean.week, { activeMax });
         else if (Object.hasOwn(clean, key)) state.user[key] = clean[key];
@@ -166,6 +169,9 @@ function teardown() {
 }
 
 export const stopSync = teardown;
+
+/** Vrai entre `startSync` et `stopSync` (le moteur peut attendre le verrou d'onglet). */
+export const isSyncActive = () => active;
 
 /** Lance un cycle tout de suite (résout avec l'état du moteur) ; sans moteur, ne fait rien. */
 export const syncNow = () => (engine ? engine.syncNow() : Promise.resolve(null));
