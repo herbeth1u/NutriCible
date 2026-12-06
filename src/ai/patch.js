@@ -45,7 +45,7 @@ export function fillDraft(draft, patch) {
   return out;
 }
 
-// ------------------------------------------------------------------ recueil entier (lot D, 5.9 des specs)
+// ------------------------------------------------------------------ recueil entier (lot D)
 /** Empreinte d'un repas : `[name, prep, notes, tags]` en JSON. Relevée à la copie du prompt ; un repas dont l'empreinte a changé depuis n'est jamais écrasé. */
 export const sigOf = (m) => JSON.stringify([m.name ?? '', m.prep ?? '', m.notes ?? '', [...(m.tags ?? [])]]);
 

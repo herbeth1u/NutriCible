@@ -1,4 +1,4 @@
-// tests/sync/store-test-connection.test.mjs — « Tester la connexion » (§ 7.2, lot 6) : contrôle et lecture seulement, rien n'est écrit, aucun message ne cite le jeton. Fournisseur en mémoire, stockage factice.
+// tests/sync/store-test-connection.test.mjs — « Tester la connexion » (lot 6) : contrôle et lecture seulement, rien n'est écrit, aucun message ne cite le jeton. Fournisseur en mémoire, stockage factice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memory, CONN, boot, setConn } from './store-harness.mjs';
@@ -45,7 +45,7 @@ test('dépôt public : refus avant toute lecture', async () => {
   assert.deepEqual(provider.calls.map((c) => c.op), ['check']);
 });
 
-test('chaque erreur du fournisseur donne son message du § 5.4, sans citer le jeton ni le message d\'origine', async () => {
+test('chaque erreur du fournisseur donne son message, sans citer le jeton ni le message d\'origine', async () => {
   const S = await page();
   for (const kind of ['auth', 'notfound', 'network', 'server', 'ratelimit']) {
     const provider = createMemoryProvider();

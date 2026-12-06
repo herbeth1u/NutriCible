@@ -31,7 +31,7 @@ test('équivalences de 4.2 : lait-ecreme → lait-demi-ecreme, banane → pomme,
 });
 
 // Table 4.3. « Avant » et « après » sont les quantités affichées par le Planificateur pour la 1re occurrence (retouchées au palier de 5 g de leur type) :
-// le tableau des specs les nomme « recette », mais 86,15 g est la recette 96,15 g retouchée de −10 g. `planBulk` part de la recette (invariant 3.7).
+// le tableau de référence les nomme « recette », mais 86,15 g est la recette 96,15 g retouchée de −10 g. `planBulk` part de la recette.
 const CAS1 = [
   ['dej-gros-riz-crevettes-haricots-rouges', ['lundi déjeuner', 'samedi déjeuner'], 86.15, 93, 96.15, 104, 'Grande salade de pâtes complètes crevettes et haricots rouges'],
   ['din-crevettes-mangue-ananas-poeles-riz', ['lundi dîner'], 70.77, 76, 80.77, 87, 'Crevettes sautées au mélange mangue-ananas et pâtes complètes'],

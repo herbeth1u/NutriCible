@@ -1,4 +1,4 @@
-// tests/sync/engine-cases.test.mjs — cas limites du doc A traités par le moteur : 6, 7, 9, 16, 17, 18, 19, 20, 24, 25, 39 (les cas 3, 4, 5 et 22 sont dans engine-errors.test.mjs).
+// tests/sync/engine-cases.test.mjs — cas limites traités par le moteur : 6, 7, 9, 16, 17, 18, 19, 20, 24, 25, 39 (les cas 3, 4, 5 et 22 sont dans engine-errors.test.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatT } from '../../src/sync/hlc.js';
@@ -157,7 +157,7 @@ test('cas 9 et 24 : retour en ligne après 3 jours, modifications des deux côt�
   assert.equal(projection(a), canonical(Object.fromEntries(Object.entries(records(a)).filter(([, r]) => !r.x).map(([k, r]) => [k, r.v]))), 'et le fichier distant porte le même état');
 });
 
-test('modifications remplacées : le moteur compte les modifications locales non envoyées perdues contre un autre appareil (pour la notification du § 7.4)', async () => {
+test('modifications remplacées : le moteur compte les modifications locales non envoyées perdues contre un autre appareil (pour la notification des modifications remplacées)', async () => {
   const a = createDevice({ user: base() });
   const b = createDevice({ user: base(), inner: a.inner, timers: a.timers, deviceId: 'bbbbbbbb' });
   a.engine.start(); await a.timers.advance(10_000);

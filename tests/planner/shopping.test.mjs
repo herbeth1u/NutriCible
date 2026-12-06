@@ -96,7 +96,7 @@ test('liste de courses : texte à copier (titre, types, « - quantité unité no
   assert.equal(P.shoppingToText({ groups: [], cheat: false }, 'Courses'), 'Courses');
 });
 
-// ---------------------------------------------------------------- compteurs (lot A) : valeurs de référence de la section 4.1 des spécifications
+// ---------------------------------------------------------------- compteurs (lot A) : valeurs de référence
 const REFERENCE_COUNTS = {
   'Légumes': 6, 'Fruits et fruits secs': 11, 'Féculents et céréales': 6, 'Légumineuses': 2, 'Viandes et poissons': 4,
   'Produits laitiers et œufs': 5, 'Matières grasses et oléagineux': 5, 'Produits sucrés et cacao': 1, 'Aliments de sport': 3,

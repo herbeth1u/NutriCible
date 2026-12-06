@@ -1,4 +1,4 @@
-// tests/sync/hlc.test.mjs — horloge hybride (§ 3.3) : format, comparaison, tick, recv, dépassement du compteur, identifiant d'appareil ; invariants 3 et 4.
+// tests/sync/hlc.test.mjs — horloge hybride : format, comparaison, tick, recv, dépassement du compteur, identifiant d'appareil ; invariants 3 et 4.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createClock, formatT, newDeviceId, parseT } from '../../src/sync/hlc.js';
@@ -33,7 +33,7 @@ test('invariant 4 : tick est strictement croissant, même quand Date.now() stagn
   assert.equal(seen[6], formatT(6000, 0, A));
 });
 
-test('recv : les quatre branches de l\'algorithme du § 3.3', () => {
+test('recv : les quatre branches de l\'algorithme', () => {
   const cases = [
     ['même horloge locale et distante : compteur = max + 1', { wall: 1000, cnt: 3 }, 500, formatT(1000, 5, B), { wall: 1000, cnt: 6 }],
     ['horloge locale en tête : compteur + 1', { wall: 1000, cnt: 3 }, 500, formatT(900, 9, B), { wall: 1000, cnt: 4 }],

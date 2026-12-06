@@ -1,4 +1,4 @@
-// src/components/sync/SyncDialog.js — dialogue « Synchronisation » (§ 7.2) : dépôt et jeton, test, connexion, reprise, déconnexion, copie de sécurité.
+// src/components/sync/SyncDialog.js — dialogue « Synchronisation » : dépôt et jeton, test, connexion, reprise, déconnexion, copie de sécurité.
 // Entrées : state.sync (publié par le store, jamais le jeton) ; `normalizeRepo` et `cleanToken` de src/sync/params.js (la même règle que `connectSync`).
 // Sorties : appels à testSync, connectSync, syncNow, disconnectSync et restoreSyncCopy du store ; le jeton saisi n'est jamais réaffiché ni gardé après l'envoi.
 

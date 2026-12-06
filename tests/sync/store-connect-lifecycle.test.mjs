@@ -91,7 +91,7 @@ test('mise à niveau du dépôt à la connexion : le fichier ancien est migré e
   }
 });
 
-test('déconnexion (§ 5.6) : le jeton est supprimé, les données, l\'état de synchronisation et la copie de sécurité restent, le moteur s\'arrête', async () => {
+test('déconnexion : le jeton est supprimé, les données, l\'état de synchronisation et la copie de sécurité restent, le moteur s\'arrête', async () => {
   const { S, provider, deps, settle } = await page(userOf({ meals: [remoteMeal('perso-a', 'A')] }));
   await S.connectSync(INPUT, deps);
   await settle();

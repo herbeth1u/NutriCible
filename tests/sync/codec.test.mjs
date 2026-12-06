@@ -1,4 +1,4 @@
-// tests/sync/codec.test.mjs — codec du fichier distant (§ 3.1) : identité en v1 ; ordre serialize → encode → envoi, lecture → decode → parse.
+// tests/sync/codec.test.mjs — codec du fichier distant : identité en v1 ; ordre serialize → encode → envoi, lecture → decode → parse.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { identityCodec } from '../../src/sync/codec.js';

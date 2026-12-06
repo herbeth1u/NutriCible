@@ -1,8 +1,8 @@
-// src/components/sync/labels.js — textes, icônes et classes de l'indicateur de synchronisation (§ 7.1) ; fonctions pures, sans DOM ni store.
+// src/components/sync/labels.js — textes, icônes et classes de l'indicateur de synchronisation ; fonctions pures, sans DOM ni store.
 // Entrées : un état du moteur (off, idle, syncing, pending, offline, error, blocked), l'heure courante et l'heure de la dernière synchronisation (ms).
 // Sorties : STATES, relativeTime, syncedText, describe, createAnnouncer, testResultText, dateTimeText.
 
-/** Tableau du § 7.1 : icône (et exposant éventuel), libellé court, texte complet (`aria-label` et `title`), teinte (variables CSS de tokens.css). */
+/** Tableau des états : icône (et exposant éventuel), libellé court, texte complet (`aria-label` et `title`), teinte (variables CSS de tokens.css). */
 export const STATES = Object.freeze({
   off: { icon: '☁', short: 'Synchro off', label: 'Synchronisation désactivée. Touche pour la configurer.', tone: 'neutral' },
   idle: { icon: '✓', short: 'Synchronisé', label: 'Synchronisé', tone: 'green' },
@@ -40,7 +40,7 @@ export function describe(status, { now = NaN, lastSyncAt = NaN } = {}) {
 }
 
 /**
- * Annonceur de la zone `role="status"` (§ 7.1) : appelé à chaque changement d'état, il renvoie le texte à annoncer ou ''.
+ * Annonceur de la zone `role="status"` : appelé à chaque changement d'état, il renvoie le texte à annoncer ou ''.
  * Seuls comptent les passages vers `error`, `blocked` et `offline`, et le retour à `idle` après une erreur (pas chaque cycle).
  */
 export function createAnnouncer() {
@@ -60,7 +60,7 @@ export function createAnnouncer() {
   };
 }
 
-/** Résultat de « Tester la connexion » (§ 7.2) : `{ ok, empty, count }` ou `{ ok: false, message }` du store → texte affiché. */
+/** Résultat de « Tester la connexion » : `{ ok, empty, count }` ou `{ ok: false, message }` du store → texte affiché. */
 export function testResultText(res) {
   if (!res?.ok) return res?.message ?? '';
   if (res.empty) return 'Connexion réussie : dépôt privé, fichier distant absent : il sera créé.';

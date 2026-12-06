@@ -1,4 +1,4 @@
-// tests/sync/store-connect-cases.test.mjs — connectSync (lot 5) : scénario du § 4.5, cas limites 1, 2, 26 à 29 et 35, bilan exact des compteurs. Fournisseur en mémoire, stockage factice.
+// tests/sync/store-connect-cases.test.mjs — connectSync (lot 5) : scénario de première connexion, cas limites 1, 2, 26 à 29 et 35, bilan exact des compteurs. Fournisseur en mémoire, stockage factice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memory, setup, stored, boot } from './store-harness.mjs';
@@ -11,7 +11,7 @@ import { userOf, remoteMeal, seed, INPUT, NOW, ids, remoteRecords, ops, page } f
 
 globalThis.fetch = async () => { throw new Error('aucune requête réseau attendue dans ce test'); };
 
-test('§ 4.5 : local 3 repas, 2 aliments, 80 kg ; dépôt 5 repas, 4 aliments, 70 kg → 5 repas, 4 aliments, 70 kg ; 4 récupérés, 0 envoyé, 1 remplacé', async () => {
+test('local 3 repas, 2 aliments, 80 kg ; dépôt 5 repas, 4 aliments, 70 kg → 5 repas, 4 aliments, 70 kg ; 4 récupérés, 0 envoyé, 1 remplacé', async () => {
   const meals = ['m1', 'm2', 'm3', 'm4', 'm5'].map((n) => remoteMeal(`perso-${n}`, `Repas ${n}`));
   const foods = ['f1', 'f2', 'f3', 'f4'].map((n) => food(`perso-${n}`, `Aliment ${n}`));
   const { S, provider, deps, settle } = await page(userOf({ profile: { ...FICTIVE, weightKg: 80 }, meals: meals.slice(0, 3), foods: foods.slice(0, 2) }), { remote: userOf({ profile: { ...FICTIVE, weightKg: 70 }, meals, foods }), ms: NOW - 5_000 });

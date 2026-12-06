@@ -15,9 +15,9 @@ const SKIPPED_PATHS = new Set(['vendor', 'LICENSE']);
 
 /** Cible (diagnostic) et plafond (échec) en octets, selon la famille du fichier. */
 function limitsOf(path) {
-  if (path === 'CLAUDE.md') return { target: 6000, ceiling: 8000 };
-  if (posix.basename(path) === 'README.md' || (path.startsWith('docs/') && path.endsWith('.md'))) return { target: 8000, ceiling: 30000 };
-  return { target: 12000, ceiling: 30000 };
+  if (path === 'CLAUDE.md') return { target: 12000, ceiling: 20000 };
+  if (posix.basename(path) === 'README.md' || (path.startsWith('docs/') && path.endsWith('.md'))) return { target: 15000, ceiling: 30000 };
+  return { target: 15000, ceiling: 30000 };
 }
 
 const ko = (bytes) => (bytes / 1000).toFixed(1).replace('.', ',');

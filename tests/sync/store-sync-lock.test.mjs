@@ -1,4 +1,4 @@
-// tests/sync/store-sync-lock.test.mjs — verrou d'onglet (cas limite 36) et notification des modifications remplacées (§ 7.4) de l'intégration au store.
+// tests/sync/store-sync-lock.test.mjs — verrou d'onglet (cas limite 36) et notification des modifications remplacées de l'intégration au store.
 // Les Web Locks sont simulés (`createFakeLocks`) ; une autre page est jouée par un verrou pris à la main et par des écritures dans le stockage factice.
 import test from 'node:test';
 import assert from 'node:assert/strict';

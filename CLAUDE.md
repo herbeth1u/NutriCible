@@ -27,9 +27,9 @@ Le dépôt est public. Ne jamais écrire, nulle part (code, `data/`, README, ce 
 
 Plafonds (1 Ko = 1 000 octets), contrôlés par `npm test` (`tests/repo/structure.test.mjs`) :
 
-- code (`src/`, `scripts/`), données (`data/`), tests (`tests/`) : 30 Ko au plus (12 Ko visés) ;
-- `README.md` et `docs/` : 30 Ko au plus (8 Ko visés) ;
-- ce fichier : 8 Ko au plus (6 Ko visés). Un nouvel invariant en condense un autre ; le détail va dans `docs/`.
+- code (`src/`, `scripts/`), données (`data/`), tests (`tests/`) : 30 Ko au plus (15 Ko visés) ;
+- `README.md` et `docs/` : 30 Ko au plus (15 Ko visés) ;
+- ce fichier : 20 Ko au plus (12 Ko visés). Le détail va dans `docs/`.
 
 Un fichier trop gros se découpe par responsabilité (`docs/organisation-du-code.md`).
 

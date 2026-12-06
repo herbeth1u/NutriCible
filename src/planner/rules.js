@@ -39,7 +39,7 @@ function regularSlots(ctx, a) {
 export const slotsFor = (ctx, day) => (day.cheat === true ? [SLOT.cheat] : regularSlots(ctx, activeOf(day)));
 
 /**
- * Créneaux d'un jour ordinaire qui s'ajoutent au cheat meal d'un jour de cheat, dans l'ordre de la spécification : « Pendant l'effort » (dès
+ * Créneaux d'un jour ordinaire qui s'ajoutent au cheat meal d'un jour de cheat, dans l'ordre voulu : « Pendant l'effort » (dès
  * `effort.optionalFrom`), « Récupération » (s'il existe), Collation, Dîner, Déjeuner, Petit-déjeuner.
  */
 export function completionSlots(ctx, day) {

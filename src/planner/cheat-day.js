@@ -1,6 +1,6 @@
 // src/planner/cheat-day.js — complément d'un jour de cheat meal dont la dépense dépasse le bloc cheat (3 000 kcal).
 // Entrées : `ctx` (profil, config, repas), un planning dont le jour de cheat a déjà son bloc, l'index du jour.
-// Sorties : completeCheatDay (interne au dossier). Règle : spécification, section « Jour de cheat meal ».
+// Sorties : completeCheatDay (interne au dossier). Règle : `docs/planificateur/`, jour de cheat meal.
 
 import { restKcal } from '../calc.js';
 import { mealWeight } from './draw.js';

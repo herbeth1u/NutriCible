@@ -27,7 +27,7 @@ On cherche l'aliment remplacé dans le nom du repas (formes de `court`, plus à 
 3. **Règle 3, ajout** : l'aliment n'est pas dans le nom : « … avec nouveau » (ou « … et nouveau » s'il y a déjà un « avec »).
 4. **Repli** : au-delà de `variants.nameMax`, « Nom d'origine (variante) » (sans le suffixe « (copie) »). La règle calculée reste signalée.
 
-Les noms sont rendus uniques (`uniqueName`, `nameTaken` : sans accents ni casse) : « … 2 », « … 3 ». Les tables 4.3 et 4.4 des specs sont reprises telles quelles dans `tests/variants/name.test.mjs` et `bulk.test.mjs`.
+Les noms sont rendus uniques (`uniqueName`, `nameTaken` : sans accents ni casse) : « … 2 », « … 3 ». Les cas de référence (tables de noms et de substitutions) sont repris dans `tests/variants/name.test.mjs` et `bulk.test.mjs`.
 
 ## Substitution en masse (`src/variants/bulk.js`, `src/planner/bulk-plan.js`)
 

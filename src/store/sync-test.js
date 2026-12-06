@@ -1,6 +1,6 @@
 // src/store/sync-test.js — « Tester la connexion » : contrôle du dépôt et lecture du fichier distant, sans rien écrire (ni dépôt, ni stockage, ni état).
 // Entrées : { repo, token } saisis (le jeton enregistré sert si le champ est vide pour le même dépôt) ; `sync-conn` du stockage ; le fournisseur de src/sync/.
-// Sorties : testSync → { ok: true, empty, count } ou { ok: false, kind, message } (textes du § 5.4, jamais le jeton).
+// Sorties : testSync → { ok: true, empty, count } ou { ok: false, kind, message } (textes de `messages.js`, jamais le jeton).
 
 import { newDeviceId, createClock } from '../sync/hlc.js';
 import { SyncError } from '../sync/errors.js';
@@ -12,7 +12,7 @@ import { readConn } from './sync.js';
 const fail = (kind, message) => ({ ok: false, kind, message });
 
 /**
- * Essaie les paramètres saisis : `check` (dépôt joignable, jeton valable, dépôt privé), puis lecture du fichier distant (contrôles de format du § 6.3).
+ * Essaie les paramètres saisis : `check` (dépôt joignable, jeton valable, dépôt privé), puis lecture du fichier distant (contrôles de format).
  * `count` : nombre d'éléments vivants du fichier (pierres tombales exclues) ; `empty` : fichier absent (il sera créé à la connexion).
  * `deps` (tests) : `provider`, `now`.
  */

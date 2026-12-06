@@ -54,7 +54,7 @@ test('affichage : un manque restant après la seconde passe est toujours un aver
   const w = await world();
   let withShort = 0;
   for (const [name, profile] of Object.entries(PROFILES)) {
-    // semaine type par défaut, et semaine sans cheat meal : les retouches seules ne tiennent pas lipides et glucides ensemble (spécifications)
+    // semaine type par défaut, et semaine sans cheat meal : les retouches seules ne tiennent pas lipides et glucides ensemble
     const base = plannerCtx(w, profile);
     for (const ctx of [base, { ...base, week: effectiveWeek(base.week, base.week.map((d) => ({ active: d.active, cheat: false }))) }]) for (const seed of SEEDS) {
       const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed }));

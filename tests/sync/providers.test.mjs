@@ -1,4 +1,4 @@
-// tests/sync/providers.test.mjs — registre des fournisseurs, fabrique `createProvider`, fournisseur en mémoire des tests, et suite de contrat (§ 3.8)
+// tests/sync/providers.test.mjs — registre des fournisseurs, fabrique `createProvider`, fournisseur en mémoire des tests, et suite de contrat
 // exécutée sur le fournisseur en mémoire et sur le fournisseur GitHub à faux `fetch`. Un futur fournisseur devra passer `runProviderContract`.
 import test from 'node:test';
 import assert from 'node:assert/strict';

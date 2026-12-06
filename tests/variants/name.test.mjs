@@ -1,4 +1,4 @@
-// tests/variants/name.test.mjs : nom d'une variante (variantName, 5.1 des specs) : table 4.4 (12 cas isolés, 2 chaînes), cas limites 16 à 18, 25 à 27, propriétés sur le recueil.
+// tests/variants/name.test.mjs : nom d'une variante : table 4.4 (12 cas isolés, 2 chaînes), cas limites 16 à 18, 25 à 27, propriétés sur le recueil.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mulberry32 } from '../../src/planner.js';
@@ -13,7 +13,7 @@ const setup = async () => {
   return { w, opts, F, nameOf };
 };
 
-// Table 4.4 des specs : nom d'origine, ancien → nouveau, règle, nom attendu.
+// Table de référence : nom d'origine, ancien → nouveau, règle, nom attendu.
 const TABLE = [
   ['Porridge copieux banane chia et noix', 'banane', 'pomme', 1, 'Porridge copieux pomme chia et noix'],
   ['Bol fromage blanc muesli chocolat et banane', 'muesli-chocolat', 'muesli-fruits-rouges', 1, 'Bol fromage blanc muesli fruits rouges et banane'],

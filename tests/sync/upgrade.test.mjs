@@ -1,4 +1,4 @@
-// tests/sync/upgrade.test.mjs — mise à niveau d'un dépôt resté dans un ancien format (§ 6.3, cas 30 à 32) : fixtures des formats 1 à 7, résultat égal à la migration directe d'une sauvegarde.
+// tests/sync/upgrade.test.mjs — mise à niveau d'un dépôt resté dans un ancien format (cas 30 à 32) : fixtures des formats 1 à 7, résultat égal à la migration directe d'une sauvegarde.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FORMAT } from '../../src/store/format/migrations.js';

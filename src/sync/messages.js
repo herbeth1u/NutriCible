@@ -1,4 +1,4 @@
-// src/sync/messages.js — messages d'erreur de la synchronisation (tableau du § 5.4 et cas limite 34), en français, sans donnée sensible.
+// src/sync/messages.js — messages d'erreur de la synchronisation (un texte par `kind`), en français, sans donnée sensible.
 // Entrées : un `kind` d'erreur (ou `'blocked'`, `'storage'`, `'upgrade'`) et, pour `ratelimit`, l'heure de reprise (ms).
 // Sorties : statusMessage.
 

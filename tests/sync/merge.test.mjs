@@ -1,4 +1,4 @@
-// tests/sync/merge.test.mjs — horodatage des changements (stamp) et fusion (§ 3.4, § 3.5, § 4.4) ; invariants 1, 2, 6, 7 et simulation du § 4.1.
+// tests/sync/merge.test.mjs — horodatage des changements (stamp) et fusion ; invariants 1, 2, 6, 7 et simulation.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createClock } from '../../src/sync/hlc.js';
@@ -10,7 +10,7 @@ import { A, B, OFFSETS, dead, live, metaOf, mulberry32, randomRecords, simulate,
 const clockOf = (deviceId, ms = 1000) => createClock({ deviceId, now: () => ms });
 const freeze = (o) => { for (const v of Object.values(o)) if (v !== null && typeof v === 'object') freeze(v); return Object.freeze(o); };
 
-test('§ 4.4 : les 9 cas de référence, dans les deux sens (la fusion est commutative)', () => {
+test('les 9 cas de référence, dans les deux sens (la fusion est commutative)', () => {
   const cases = [
     ['1 le local est plus récent', { m1: live(t(100, 0, A), 1) }, { m1: live(t(50, 0, B), 2) }, { m1: live(t(100, 0, A), 1) }],
     ['2 compteur supérieur', { m1: live(t(100, 0, A), 1) }, { m1: live(t(100, 1, B), 2) }, { m1: live(t(100, 1, B), 2) }],
@@ -141,7 +141,7 @@ test('invariant 6 : après application de données distantes, stamp ne signale a
   }
 });
 
-test('§ 4.1 : rejeu de la simulation (3 appareils, 400 pas) sur 300 graines et deux profils de décalage : 0 violation causale, 300 convergences sur 300', () => {
+test('rejeu de la simulation (3 appareils, 400 pas) sur 300 graines et deux profils de décalage : 0 violation causale, 300 convergences sur 300', () => {
   for (const [name, offsets] of Object.entries(OFFSETS)) {
     const total = { converged: 0, oracle: 0, violations: 0, modifications: 0, conflicts: 0 };
     for (let seed = 1; seed <= 300; seed += 1) {
@@ -156,7 +156,7 @@ test('§ 4.1 : rejeu de la simulation (3 appareils, 400 pas) sur 300 graines et 
   assert.deepEqual(simulate(7, OFFSETS.extreme), simulate(7, OFFSETS.extreme), 'rejeu déterministe');
 });
 
-test('§ 4.1 : le même rejeu avec l\'horloge murale simple viole la causalité (le contrôle est sensible)', () => {
+test('le même rejeu avec l\'horloge murale simple viole la causalité (le contrôle est sensible)', () => {
   let violations = 0;
   for (let seed = 1; seed <= 50; seed += 1) violations += simulate(seed, OFFSETS.extreme, { naive: true }).violations;
   assert.ok(violations > 1000, `${violations} violations avec l'horloge murale simple`);

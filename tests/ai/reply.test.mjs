@@ -1,4 +1,4 @@
-// tests/ai/reply.test.mjs : analyse de la réponse d'une IA (parseReply) : les cas 1 à 33 de 4.6 des specs (mises en forme, réponse coupée, repas facultatifs).
+// tests/ai/reply.test.mjs : analyse de la réponse d'une IA (parseReply) : les cas 1 à 33 (mises en forme, réponse coupée, repas facultatifs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

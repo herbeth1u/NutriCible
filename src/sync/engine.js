@@ -1,4 +1,4 @@
-// src/sync/engine.js — moteur de synchronisation : machine à états (§ 5.1), déclencheurs (§ 5.3), erreurs et reprise (§ 5.4), vérification « dépôt privé » (§ 5.7).
+// src/sync/engine.js — moteur de synchronisation : machine à états, déclencheurs, erreurs et reprise, vérification « dépôt privé ».
 // Entrées : `{ provider, codec, clock, port, limiter, now, timers, dataFormat, upgrade?, env?, random? }` ; le port est `{ snapshot(), apply(partiel), readSync(), writeSync(obj) }`.
 // Sorties : createEngine → { start, stop, notifyChange, syncNow, getStatus, subscribe } ; ni `state`, ni stockage, ni réseau, ni DOM en direct (tout est injecté).
 
@@ -9,7 +9,7 @@ import { statusMessage } from './messages.js';
 import { attachTriggers } from './triggers.js';
 
 const CANCELLED = Symbol('cycle annulé');
-/** Erreurs sans reprise automatique : « Réessayer » (syncNow) ou nouveaux paramètres, selon le tableau du § 5.4. */
+/** Erreurs sans reprise automatique : « Réessayer » (syncNow) ou nouveaux paramètres, selon `messages.js`. */
 const NO_AUTO = new Set(['auth', 'notfound', 'public', 'format', 'upgrade']);
 const RANK = { manual: 3, online: 2 };
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -19,7 +19,7 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
  * (assainis, sans écho) ; `readSync()` / `writeSync(obj)` : la clé `sync` (`writeSync` renvoie faux si le stockage est plein). `timers` : `{ setTimer, clearTimer }`.
  * `env` (facultatif) : `{ doc, win, nav }`, les objets de la page ; sans lui, aucun déclencheur d'événement n'est branché. `status` : `off`, `syncing`, `idle`,
  * `pending`, `offline`, `error`, `blocked` ; `replaced` : modifications locales non envoyées remplacées par celles d'un autre appareil au dernier cycle (à signaler une fois par valeur de `cycles`) ; `kind` précise `error` (`auth`, `notfound`, `public`, `conflict`, `ratelimit`, `server`, `format`, `storage`, `upgrade`)
- * et `offline` (`network`). `upgrade(records, fromFormat)` (facultatif) migre un dépôt d'un ancien format (§ 6.3), que le cycle réécrit ; sans lui : erreur `upgrade`, sans écriture.
+ * et `offline` (`network`). `upgrade(records, fromFormat)` (facultatif) migre un dépôt d'un ancien format, que le cycle réécrit ; sans lui : erreur `upgrade`, sans écriture.
  */
 export function createEngine({ provider, codec, clock, port, limiter, now, timers, dataFormat, upgrade = null, env = null, random = Math.random }) {
   for (const [name, dep] of Object.entries({ provider, codec, clock, port, limiter, now, timers })) if (!dep) throw new TypeError(`createEngine : « ${name} » est requis`);
@@ -118,7 +118,7 @@ export function createEngine({ provider, codec, clock, port, limiter, now, timer
     setStatus('syncing');
     let outcome = null; let failure = null;
     try {
-      if (!s.privateOk || checkDue || now() - lastCheckAt >= REPO_CHECK_MS) { // § 5.7 : à chaque démarrage, puis toutes les REPO_CHECK_MS
+      if (!s.privateOk || checkDue || now() - lastCheckAt >= REPO_CHECK_MS) { // à chaque démarrage, puis toutes les REPO_CHECK_MS
         await slot('read');
         const res = await provider.check();
         alive();
@@ -148,10 +148,10 @@ export function createEngine({ provider, codec, clock, port, limiter, now, timer
     s.gen += 1;
     if (!s.dirty) { s.dirty = true; persist(); } // l'indicateur survit à une fermeture de page ; ensuite inutile de réécrire à chaque frappe
     if (status === 'idle' || status === 'pending') setStatus('pending'); else emit();
-    armDebounce(); // hors ligne ou en erreur, le minuteur n'horodate que : aucune requête n'est émise (§ 5.3)
+    armDebounce(); // hors ligne ou en erreur, le minuteur n'horodate que : aucune requête n'est émise
   }
 
-  const onLeave = () => { if (started && s.dirty) request('auto', { leave: true }); }; // § 5.3 : envoi immédiat, `keepalive` si le texte est assez court
+  const onLeave = () => { if (started && s.dirty) request('auto', { leave: true }); }; // envoi immédiat, `keepalive` si le texte est assez court
   function onOffline() {
     if (!started || status === 'blocked' || (status === 'error' && NO_AUTO.has(kind))) return;
     if (debounce !== null) { debounce = disarm(debounce); stampNow(); }

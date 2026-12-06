@@ -5,7 +5,7 @@
 import { createGithubProvider } from './github.js';
 
 /*
- * Interface d'un fournisseur (§ 3.8). Toutes les méthodes sont asynchrones ; tout échec est une `SyncError` (src/sync/errors.js).
+ * Interface d'un fournisseur. Toutes les méthodes sont asynchrones ; tout échec est une `SyncError` (src/sync/errors.js).
  *
  *   id                      identifiant dans le registre (texte).
  *   check()                 → { ok: true, isPrivate }  Le dépôt est-il joignable, et privé ? Le moteur refuse d'écrire tant que `isPrivate` est faux.

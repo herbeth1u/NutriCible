@@ -1,4 +1,4 @@
-// tests/sync/engine.test.mjs — moteur : transitions de la machine à états (§ 5.1), un cycle (§ 5.2), déclencheurs (§ 5.3), regroupement, arrêt. Temps et page simulés.
+// tests/sync/engine.test.mjs — moteur : transitions de la machine à états, un cycle, déclencheurs, regroupement, arrêt. Temps et page simulés.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toRecords } from '../../src/sync/records.js';

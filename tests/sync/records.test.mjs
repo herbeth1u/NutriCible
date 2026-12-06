@@ -1,4 +1,4 @@
-// tests/sync/records.test.mjs — projection état ↔ enregistrements (§ 3.2, § 4.2, § 4.6), clés, JSON canonique, empreinte ; invariant 5.
+// tests/sync/records.test.mjs — projection état ↔ enregistrements, clés, JSON canonique, empreinte ; invariant 5.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeUser } from '../../src/store/format/sanitize.js';
@@ -6,11 +6,11 @@ import { canonical, fingerprint, fromRecords, isDeletable, kindOf, toRecords } f
 import { richUser, fictiveUser, SIZES } from './fixtures.mjs';
 
 const byId = (list) => [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
-/** `u` dans l'ordre défini au § 3.2 : repas et aliments triés par identifiant, aliments masqués par ordre alphabétique. */
+/** `u` dans l'ordre défini ici : repas et aliments triés par identifiant, aliments masqués par ordre alphabétique. */
 const ordered = (u) => ({ ...u, meals: byId(u.meals), foods: byId(u.foods), deletedFoods: [...u.deletedFoods].sort() });
 const roundTrip = (u) => sanitizeUser(fromRecords(toRecords(u)));
 
-test('invariant 5 : sanitizeUser(fromRecords(toRecords(u))) redonne u, à l\'ordre près, pour les quatre profils du § 4.2', () => {
+test('invariant 5 : sanitizeUser(fromRecords(toRecords(u))) redonne u, à l\'ordre près, pour les quatre profils fictifs', () => {
   for (const { meals, foods, records } of SIZES) {
     const u = fictiveUser(meals, foods);
     assert.equal(toRecords(u).size, records, `${meals} repas, ${foods} aliments : nombre d'enregistrements`);

@@ -1,4 +1,4 @@
-// tests/sync/file.test.mjs — fichier distant (§ 3.6) : sérialisation canonique et lecture avec les contrôles du tableau du § 6.3.
+// tests/sync/file.test.mjs — fichier distant : sérialisation canonique et lecture avec les contrôles de format.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse, serialize } from '../../src/sync/file.js';
@@ -47,20 +47,20 @@ test('aller-retour : parse(serialize(r)) redonne les enregistrements, y compris 
   assert.deepEqual(res.records, records);
 });
 
-test('§ 6.3 : texte non JSON, application différente, records absent ou non objet → invalid (erreur de format, aucune écriture)', () => {
+test('texte non JSON, application différente, records absent ou non objet → invalid (erreur de format, aucune écriture)', () => {
   const invalid = (text) => { const r = parse(text, { dataFormat: FORMAT }); assert.deepEqual([r.status, r.records, r.skipped], ['invalid', {}, 0], String(text).slice(0, 40)); };
   for (const text of ['', 'pas du json', '{"app": ', 'null', '[]', '42', undefined, null, doc({ app: 'autre' }), doc({ app: undefined }), doc({ records: undefined }), doc({ records: [] }), doc({ records: null }), doc({ records: 'x' })]) invalid(text);
   for (const over of [{ syncFormat: undefined }, { syncFormat: 0 }, { syncFormat: '1' }, { dataFormat: undefined }, { dataFormat: 0 }, { dataFormat: 7.5 }, { dataFormat: '8' }]) invalid(doc(over));
 });
 
-test('§ 6.3 : syncFormat plus récent → blocked ; dataFormat plus récent → blocked et aucun enregistrement exposé', () => {
+test('syncFormat plus récent → blocked ; dataFormat plus récent → blocked et aucun enregistrement exposé', () => {
   const future = parse(doc({ syncFormat: 2, records: 'autre structure' }), { dataFormat: FORMAT });
   assert.deepEqual([future.status, future.records], ['blocked', {}]);
   const newer = parse(doc({ dataFormat: FORMAT + 1 }), { dataFormat: FORMAT });
   assert.deepEqual([newer.status, newer.records, newer.dataFormat], ['blocked', {}, FORMAT + 1]);
 });
 
-test('§ 6.3 : dataFormat plus ancien → upgrade (enregistrements fournis) ; format courant → ok', () => {
+test('dataFormat plus ancien → upgrade (enregistrements fournis) ; format courant → ok', () => {
   const old = parse(doc({ dataFormat: 5 }), { dataFormat: FORMAT });
   assert.equal(old.status, 'upgrade');
   assert.equal(old.dataFormat, 5);
@@ -69,7 +69,7 @@ test('§ 6.3 : dataFormat plus ancien → upgrade (enregistrements fournis) ; fo
   assert.deepEqual([now.status, now.dataFormat, now.skipped], ['ok', FORMAT, 0]);
 });
 
-test('§ 6.3 : un enregistrement sans t texte, ou ni v ni x, est ignoré et compté ; types inconnus et valeurs non contrôlées sont conservés', () => {
+test('un enregistrement sans t texte, ou ni v ni x, est ignoré et compté ; types inconnus et valeurs non contrôlées sont conservés', () => {
   const records = {
     'meal/ok': live(t(1, 0, A), { id: 'ok' }), 'meal/gone': dead(t(2, 0, A)),
     'meal/sans-t': { v: 1 }, 'meal/t-nombre': { t: 5, v: 1 }, 'meal/t-vide': { t: '', v: 1 }, 'meal/sans-v-ni-x': { t: t(3, 0, A) },

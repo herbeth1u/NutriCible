@@ -1,4 +1,4 @@
-// tests/ai/store.test.mjs : la couche magasin de l'IA (aiLines, variantsItems/Prompt/Reply, formAiItem, aiReply) : cas 38 à 41, 50 et 70 à 73 de 8 des specs.
+// tests/ai/store.test.mjs : la couche magasin de l'IA (aiLines, variantsItems/Prompt/Reply, formAiItem, aiReply) : cas 38 à 41, 50 et 70 à 73.
 // Store importé avec un stockage factice, comme tests/variants/store.test.mjs ; profil FICTIF. Aucun appel réseau : `fetch` est neutralisé.
 import test from 'node:test';
 import assert from 'node:assert/strict';

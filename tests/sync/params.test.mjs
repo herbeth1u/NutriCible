@@ -1,4 +1,4 @@
-// tests/sync/params.test.mjs — nettoyage des deux champs de connexion (§ 5.5 étape 1) : le dépôt « propriétaire/nom » et le jeton, fonctions pures.
+// tests/sync/params.test.mjs — nettoyage des deux champs de connexion (étape 1 de la connexion) : le dépôt « propriétaire/nom » et le jeton, fonctions pures.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeRepo, cleanToken } from '../../src/sync/params.js';

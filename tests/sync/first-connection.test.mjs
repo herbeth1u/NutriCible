@@ -1,4 +1,4 @@
-// tests/sync/first-connection.test.mjs — réconciliation de la première connexion (§ 5.5 étapes 3 et 4, § 4.5, cas 1, 2, 27 à 29) : fonction pure, aucun réseau ni store.
+// tests/sync/first-connection.test.mjs — réconciliation de la première connexion (cas 1, 2, 27 à 29) : fonction pure, aucun réseau ni store.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromRecords, toRecords } from '../../src/sync/records.js';
@@ -16,7 +16,7 @@ const userOf = (o = {}) => ({ profile: emptyProfile(), meals: [], foods: [], foo
 /** État obtenu en appliquant le résultat d'une réconciliation à l'état local. */
 const applied = (user, result) => ({ ...user, ...toPartial(toRecords(user), result.toApply) });
 
-test('§ 4.5 : local 3 repas, 2 aliments, 80 kg (5 s plus récent) ; dépôt 5 repas, 4 aliments, 70 kg → 5 repas, 4 aliments, 70 kg ; 4 récupérés, 1 remplacé', () => {
+test('local 3 repas, 2 aliments, 80 kg (5 s plus récent) ; dépôt 5 repas, 4 aliments, 70 kg → 5 repas, 4 aliments, 70 kg ; 4 récupérés, 1 remplacé', () => {
   const meals = ['m1', 'm2', 'm3', 'm4', 'm5'].map((id) => meal(id, `Repas ${id}`));
   const foods = ['f1', 'f2', 'f3', 'f4'].map((id) => food(id, `Aliment ${id}`));
   const local = userOf({ profile: { ...FICTIVE, weightKg: 80 }, meals: meals.slice(0, 3), foods: foods.slice(0, 2) });

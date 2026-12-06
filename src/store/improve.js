@@ -1,4 +1,4 @@
-// src/store/improve.js — « Améliorer mes repas avec une IA » (lot D, 5.9 des specs) : tous les repas perso, aperçu avant / après, application en une écriture, annulation en mémoire.
+// src/store/improve.js — « Améliorer mes repas avec une IA » (lot D) : tous les repas perso, aperçu avant / après, application en une écriture, annulation en mémoire.
 // Entrées : state.user.meals, les repas résolus et la config (derived.js) ; la couche IA commune (src/ai/, via variants.js : prompt, analyse) ; aucun prompt, format ni analyse propre.
 // Sorties : improveItems, improveReply, improvePreview, applyImprove, undoImprove, dismissImproveUndo, improveUndo. L'annulation n'est jamais stockée ni sauvegardée.
 

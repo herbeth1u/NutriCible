@@ -1,8 +1,8 @@
-// src/sync/errors.js — erreur typée de la synchronisation : un `kind` parmi une liste fermée (§ 3.8) et, si le fournisseur le connaît, un délai de reprise.
+// src/sync/errors.js — erreur typée de la synchronisation : un `kind` parmi une liste fermée et, si le fournisseur le connaît, un délai de reprise.
 // Entrées : un `kind`, un message sans donnée sensible (jamais le jeton) et, en option, `retryAfterMs` (ms).
 // Sorties : SyncError.
 
-/** Les causes d'échec que le moteur sait traiter : reprise et message affichés selon le § 5.4. */
+/** Les causes d'échec que le moteur sait traiter : reprise et message affichés selon `messages.js`. */
 const SYNC_ERROR_KINDS = Object.freeze(['auth', 'notfound', 'public', 'conflict', 'ratelimit', 'network', 'server', 'format']);
 
 export class SyncError extends Error {

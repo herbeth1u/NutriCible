@@ -1,4 +1,4 @@
-// tests/repo/vocabulary.test.mjs : plus de catégorie de journée ni de sortie dans l'interface (spécification, section Écrans, Vocabulaire).
+// tests/repo/vocabulary.test.mjs : plus de catégorie de journée ni de sortie dans l'interface.
 // Un jour porte un nombre de calories actives. Contrôle les textes de `src/components/`, de `src/activity.js` et du README.md racine ;
 // et les repas du recueil : leur nom (clé d'export Notion, renommé une fois pour toutes) et leurs textes.
 import test from 'node:test';

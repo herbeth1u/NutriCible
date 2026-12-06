@@ -1,4 +1,4 @@
-// src/components/meals/ImproveMealsDialog.js — « Améliorer mes repas avec une IA » (lot D, 7.6 des specs) : un seul prompt pour tous les repas perso, aperçu avant / après, application.
+// src/components/meals/ImproveMealsDialog.js — « Améliorer mes repas avec une IA » (lot D) : un seul prompt pour tous les repas perso, aperçu avant / après, application.
 // Entrées : S.improveItems (repas envoyés et non envoyés), S.improveReply (analyse du volet IA), S.improvePreview (cartes pour les repas cochés).
 // Sorties : « Appliquer (N) » → S.applyImprove (une seule écriture, annulable depuis l'onglet Repas) puis ferme la boîte ; « Fermer » ne change rien.
 import { computed, ref } from '../../vue.js';

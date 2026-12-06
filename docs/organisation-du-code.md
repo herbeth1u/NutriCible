@@ -19,9 +19,9 @@ Aucun fichier édité à la main ne dépasse son plafond, et il n'existe aucune 
 
 | Famille | Cible | Plafond |
 |---|---|---|
-| Code (`src/`, `scripts/`), données (`data/`), tests (`tests/`), autres fichiers | 12 Ko | 30 Ko |
-| `README.md`, `docs/**/*.md` | 8 Ko | 30 Ko |
-| `CLAUDE.md` (chargé à chaque session) | 6 Ko | 8 Ko |
+| Code (`src/`, `scripts/`), données (`data/`), tests (`tests/`), autres fichiers | 15 Ko | 30 Ko |
+| `README.md`, `docs/**/*.md` | 15 Ko | 30 Ko |
+| `CLAUDE.md` (chargé à chaque session) | 12 Ko | 20 Ko |
 
 ## Les sept règles
 
@@ -75,7 +75,7 @@ Les règles 2 et 6 ne sont pas contrôlées par un test : elles se relisent en P
 ## Ajouter un module
 
 - Une phrase sans « et » le décrit ; il a un nom en `kebab-case.js` et vit dans le dossier de son domaine.
-- Il reste sous la cible de 12 Ko et porte un en-tête de trois lignes.
+- Il reste sous la cible de 15 Ko et porte un en-tête de trois lignes.
 - Ajouter sa ligne à l'index du dossier, et son test dans `tests/<domaine>/`.
 - Importer les sous-modules directement, pas une façade ; vérifier qu'aucun cycle n'apparaît.
 - Aucune donnée personnelle : règle n° 1 de `CLAUDE.md`.

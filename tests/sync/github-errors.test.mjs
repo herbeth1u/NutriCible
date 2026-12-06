@@ -1,4 +1,4 @@
-// tests/sync/github-errors.test.mjs — erreurs du fournisseur GitHub (§ 3.8) : chaque ligne de la correspondance, pour check, pull et push, et le délai de reprise (retryAfterMs).
+// tests/sync/github-errors.test.mjs — erreurs du fournisseur GitHub : chaque ligne de la correspondance, pour check, pull et push, et le délai de reprise (retryAfterMs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGithubProvider } from '../../src/sync/providers/github.js';
@@ -17,7 +17,7 @@ const OPS = { check: (p) => p.check(), pull: (p) => p.pull(null), push: (p) => p
 const isSync = (kind) => (e) => e instanceof SyncError && e.kind === kind;
 const inSeconds = (s) => String(Math.floor(Date.now() / 1000) + s);
 
-// ---- § 3.8 : correspondance des erreurs, pour chaque opération ----
+// ---- correspondance des erreurs, pour chaque opération ----
 const MAPPING = [
   ['401', { status: 401 }, 'auth'],
   ['403 hors limite de débit', { status: 403 }, 'auth'],
@@ -38,7 +38,7 @@ const MAPPING = [
 for (const [op, run] of Object.entries(OPS)) {
   for (const [title, reply, kind] of MAPPING) {
     if (op === 'pull' && title === '404') continue; // un fichier absent est `empty`, pas une erreur (testé plus bas)
-    test(`erreurs § 3.8 : ${op}, ${title} → ${kind}`, async () => {
+    test(`erreurs : ${op}, ${title} → ${kind}`, async () => {
       await assert.rejects(run(answer(reply).p), isSync(kind));
     });
   }

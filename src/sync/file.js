@@ -21,7 +21,7 @@ const isRecord = (r) => isObj(r) && typeof r.t === 'string' && r.t !== '' && ('v
 const verdict = (status, records = {}, dataFormat = null, skipped = 0) => ({ status, records, dataFormat, skipped });
 
 /**
- * Lit le fichier distant selon les contrôles de la spécification (§ 6.3). `status` :
+ * Lit le fichier distant selon les contrôles de format. `status` :
  * `invalid` (texte non JSON, `app` différent, `records` absent ou non objet, formats illisibles : erreur `format`, aucune écriture) ;
  * `blocked` (`syncFormat` ou `dataFormat` plus récent que cette version : lecture seule, `records` vide) ;
  * `upgrade` (`dataFormat` plus ancien : le dépôt est à migrer) ; `ok`.

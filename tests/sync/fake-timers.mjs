@@ -34,7 +34,7 @@ export function createFakeTimers(start = 1_700_000_000_000) {
 }
 
 /**
- * Objets de la page simulés (`doc`, `win`, `nav`) avec les événements du § 5.3 : `hide()`, `show()`, `focus()`, `goOnline()`, `goOffline()`, `pagehide()`.
+ * Objets de la page simulés (`doc`, `win`, `nav`) avec les événements de la page : `hide()`, `show()`, `focus()`, `goOnline()`, `goOffline()`, `pagehide()`.
  * `listeners()` : nombre d'écouteurs encore branchés.
  */
 export function createFakeEnv({ online = true, hidden = false } = {}) {

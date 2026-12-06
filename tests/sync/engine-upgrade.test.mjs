@@ -1,4 +1,4 @@
-// tests/sync/engine-upgrade.test.mjs — le moteur migre un dépôt resté dans un ancien format (§ 6.3) : réécriture au format courant, appareils restés en arrière bloqués, aucune écriture sans dépôt privé.
+// tests/sync/engine-upgrade.test.mjs — le moteur migre un dépôt resté dans un ancien format : réécriture au format courant, appareils restés en arrière bloqués, aucune écriture sans dépôt privé.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { upgradeWith } from '../../src/store/sync-remote.js';

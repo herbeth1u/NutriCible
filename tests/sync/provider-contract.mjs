@@ -1,4 +1,4 @@
-// tests/sync/provider-contract.mjs — suite de contrat des fournisseurs de synchronisation (§ 3.8) : tout fournisseur doit la passer (ce fichier n'est pas un test).
+// tests/sync/provider-contract.mjs — suite de contrat des fournisseurs de synchronisation : tout fournisseur doit la passer (ce fichier n'est pas un test).
 // Usage : `runProviderContract('nom', ({ isPrivate }) => fournisseur)` ; la fabrique renvoie un fournisseur neuf, sur un distant vide.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ export function runProviderContract(name, makeProvider) {
   for (const { title, run } of CONTRACT_CASES) test(`contrat ${name} : ${title}`, () => run(makeProvider));
 }
 
-// Le cahier des charges : un cas par comportement du § 3.8.
+// Le cahier des charges : un cas par comportement de l'interface.
 {
   it('interface : id, check, pull, push', (make) => {
     const p = make({ isPrivate: true });

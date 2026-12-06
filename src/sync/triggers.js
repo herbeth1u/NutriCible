@@ -1,4 +1,4 @@
-// src/sync/triggers.js — déclencheurs de synchronisation (§ 5.3) : événements de la page et sondage périodique, branchés sur des gestionnaires.
+// src/sync/triggers.js — déclencheurs de synchronisation : événements de la page et sondage périodique, branchés sur des gestionnaires.
 // Entrées : `{ doc, win, nav, setTimer, clearTimer, now }` (objets de la page et temps injectés) et `{ onSync(raison), onLeave(), onOffline(), lastCycleAt() }`.
 // Sorties : attachTriggers, qui renvoie `detach()` (retire les écouteurs et le minuteur de sondage).
 

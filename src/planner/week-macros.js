@@ -6,7 +6,7 @@ import { readDays } from './read.js';
 import { tuneDayInPlan, tuneOpts } from './tune.js';
 
 /**
- * Seuils du bilan, dans l'ordre de priorité de la spécification : protéines au moins au minimum de la semaine, glucides à 90 % ou plus
+ * Seuils du bilan, dans l'ordre de priorité : protéines au moins au minimum de la semaine, glucides à 90 % ou plus
  * de la cible, fibres à 95 % ou plus, lipides à 20 % des kcal ou plus. Les glucides passent avant les lipides : l'énergie du jour est fixée,
  * un gramme de lipides se paie en glucides.
  */
