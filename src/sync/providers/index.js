@@ -12,7 +12,8 @@ import { createGithubProvider } from './github.js';
  *   pull(rev | null)        → { status: 'unchanged' }                  rien n'a changé depuis `rev`, aucune donnée transférée ;
  *                           | { status: 'empty' }                      le fichier n'existe pas encore ;
  *                           | { status: 'ok', text, rev }              le contenu et sa révision.
- *   push(text, rev | null)  → { rev }  Écrit le fichier. `rev` = révision de la dernière lecture (null : le fichier ne doit pas exister).
+ *   push(text, rev | null, { keepalive }?)  → { rev }  Écrit le fichier. `rev` = révision de la dernière lecture (null : le fichier ne doit pas exister).
+ *                           `keepalive: true` (départ de page, corps de 60 000 octets au plus) : la requête doit survivre à la fermeture de la page.
  *                           Révision périmée ou fichier déjà présent → SyncError 'conflict'.
  *
  * `rev` est opaque pour le moteur : il la garde telle que reçue et la repasse au fournisseur (pour GitHub : { sha, etag }).

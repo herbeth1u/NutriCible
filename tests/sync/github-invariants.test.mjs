@@ -26,6 +26,18 @@ const FAILURES = [
   { status: 418 }, { error: new TypeError('Failed to fetch') },
 ];
 
+// ---- départ de page (§ 5.3) : l'envoi demandé en keepalive part avec `keepalive: true`, les autres requêtes jamais ----
+test('push : `{ keepalive: true }` est transmis à fetch, et seulement à l\'écriture demandée', async () => {
+  const { fetch, conn } = createFakeGithub();
+  const p = createGithubProvider(conn, { fetch });
+  await p.pull(null);
+  const first = await p.push('{}\n', null);
+  await p.push('{"a":1}\n', first.rev, { keepalive: true });
+  await p.push('{"a":2}\n', (await p.pull(null)).rev, {});
+  const flags = fetch.calls.map((c) => [c.method, c.init.keepalive === true]);
+  assert.deepEqual(flags, [['GET', false], ['PUT', false], ['PUT', true], ['GET', false], ['PUT', false]]);
+});
+
 // ---- invariant 8 : le jeton n'apparaît dans aucune sortie ----
 const CONSOLE_METHODS = ['log', 'info', 'warn', 'error', 'debug', 'trace', 'dir'];
 const dump = (e) => JSON.stringify([e.name, e.message, e.stack, e.kind, e.retryAfterMs, Object.fromEntries(Object.getOwnPropertyNames(e).map((k) => [k, String(e[k])])), e.cause === undefined ? null : String(e.cause)]);
