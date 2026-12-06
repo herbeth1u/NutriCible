@@ -16,9 +16,14 @@ export function attachTriggers({ doc, win, nav, setTimer, clearTimer, now }, { o
   const stopPoll = () => { if (poll !== null) { clearTimer(poll); poll = null; } };
   const armPoll = () => { if (poll === null && canPoll()) poll = setTimer(tick, POLL_MS); };
   function tick() { poll = null; armPoll(); onSync('poll'); } // réarmé d'abord : un gestionnaire en échec n'arrête pas le sondage
+  let late = null; // `online` limité : rejoué à la fin de la fenêtre, sinon rien ne sort le moteur de `offline` avant l'action de l'utilisateur
   const throttled = (reason) => {
     const t = now();
-    if (t - Math.max(lastFired, lastCycleAt() ?? -Infinity) < FOCUS_THROTTLE_MS) return;
+    const wait = FOCUS_THROTTLE_MS - (t - Math.max(lastFired, lastCycleAt() ?? -Infinity));
+    if (wait > 0) {
+      if (reason === 'online' && late === null) late = setTimer(() => { late = null; if (nav.onLine !== false) throttled('online'); }, wait);
+      return;
+    }
     lastFired = t;
     onSync(reason);
   };
@@ -26,7 +31,7 @@ export function attachTriggers({ doc, win, nav, setTimer, clearTimer, now }, { o
     [doc, 'visibilitychange', () => { if (doc.hidden) { stopPoll(); onLeave(); } else { armPoll(); throttled('visible'); } }],
     [win, 'focus', () => throttled('focus')],
     [win, 'online', () => { armPoll(); throttled('online'); }],
-    [win, 'offline', () => { stopPoll(); onOffline(); }],
+    [win, 'offline', () => { stopPoll(); onOffline(); if (late !== null) { clearTimer(late); late = null; } }],
     [win, 'pagehide', () => onLeave()],
   ];
   for (const [target, type, fn] of listeners) target.addEventListener(type, fn);
@@ -34,5 +39,6 @@ export function attachTriggers({ doc, win, nav, setTimer, clearTimer, now }, { o
   return function detach() {
     for (const [target, type, fn] of listeners) target.removeEventListener(type, fn);
     stopPoll();
+    if (late !== null) { clearTimer(late); late = null; }
   };
 }
