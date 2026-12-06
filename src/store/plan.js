@@ -1,6 +1,6 @@
 // src/store/plan.js — actions du planificateur : génération, remplacement, retrait, ajustements, annulation d'un niveau, passage dans « Ma journée ».
 // Entrées : state.plan, le contexte et le planning lu (derived.js) ; les fonctions pures de src/planner.js ; loadDay (day.js du dossier).
-// Sorties : generatePlan, regeneratePlanDay, setPlanDayActive, setPlanDayCheat, replaceInPlan, swapPlanMeal, removePlanMeal, restorePlanMeal, setPlanAdjust, setPlanDayAdjust, realignPlanDay, undoPlan, addPlanDayToMyDay, copyShoppingList, usageOf, applyBulkSubstitution, applyReplace, replaceLabel.
+// Sorties : generatePlan, regeneratePlanDay, setPlanDayActive, setPlanDayCheat, swapPlanMeal, removePlanMeal, restorePlanMeal, setPlanAdjust, setPlanDayAdjust, realignPlanDay, undoPlan, addPlanDayToMyDay, copyShoppingList, usageOf, applyBulkSubstitution, applyReplace, replaceLabel.
 
 import { itemsFromPlanDay } from '../day.js';
 import { uid } from './ids.js';
@@ -39,7 +39,7 @@ export const setPlanDayActive = (index, active) => commitPlan(state.plan && setD
 /** Coche ou décoche le cheat meal d'un jour du planning et le regénère (libellé d'annulation : « cheat meal du lundi »). */
 export const setPlanDayCheat = (index, cheat) => commitPlan(state.plan && setDayCheat(plannerCtx.value, state.plan, index, cheat, { seed: newSeed() }), `cheat meal du ${state.plan?.days[index]?.label ?? 'jour'}`.toLowerCase());
 /** Remplace un repas du planning par une variante (même créneau). */
-export function replaceInPlan(dayIndex, fromMealId, toMealId) {
+function replaceInPlan(dayIndex, fromMealId, toMealId) {
   const m = mealIdx.value.get(toMealId);
   if (!state.plan || !m || m.incomplete) return false;
   const next = replacePlanMeal(state.plan, dayIndex, fromMealId, toMealId);

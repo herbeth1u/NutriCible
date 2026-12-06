@@ -12,7 +12,7 @@ export const FICTIVE_LEGER = { sex: 'F', age: 40, heightCm: 160, weightKg: 52, w
 export const FICTIVE_LOURD = { sex: 'M', age: 25, heightCm: 190, weightKg: 95, weightMinKg: null, weightMaxKg: null, restingKcal: null };
 
 /** Informations de budget (lot 3) : le bonus de la veille d'une grosse sortie et sa reprise, affichés par le planificateur sans être une règle non tenue. */
-export const BUDGET_INFO = ['bonus', 'bonus-take'];
+const BUDGET_INFO = ['bonus', 'bonus-take'];
 /** Avertissements d'un planning hors « macro-week » (manque de macros, toujours affiché) et hors informations de budget : ce sont les règles alimentaires. */
 export const rulesWarnings = (view) => view.warnings.filter((x) => x.code !== 'macro-week' && !BUDGET_INFO.includes(x.code));
 

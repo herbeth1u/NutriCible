@@ -1,6 +1,6 @@
 // src/planner/cheat-day.js — complément d'un jour de cheat meal dont la dépense dépasse le bloc cheat (3 000 kcal).
 // Entrées : `ctx` (profil, config, repas), un planning dont le jour de cheat a déjà son bloc, l'index du jour.
-// Sorties : cheatGap, completeCheatDay (internes au dossier). Règle : spécification, section « Jour de cheat meal ».
+// Sorties : completeCheatDay (interne au dossier). Règle : spécification, section « Jour de cheat meal ».
 
 import { restKcal } from '../calc.js';
 import { mealWeight } from './draw.js';
@@ -10,7 +10,7 @@ import { mixSeed, mulberry32, pickWeighted } from './rng.js';
 import { SLOT, activeOf, completionSlots, foodIdsOf, isOffal, slotOrder } from './rules.js';
 
 /** Écart E − K du jour : dépense du jour moins kcal du cheat meal (le bloc, sinon `cheat.kcal`) ; null sans profil complet. Positif : de quoi compléter. */
-export function cheatGap(ctx, day) {
+function cheatGap(ctx, day) {
   if (!ctx.profile) return null;
   return restKcal(ctx.profile, ctx.config.calc) + activeOf(day) - (cheatKcalOf(ctx, day) ?? ctx.config.cheat.kcal);
 }

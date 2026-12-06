@@ -5,7 +5,7 @@ Calcul de NutriCible : fonctions pures (aucun DOM, aucun Vue, aucun stockage). `
 - `macros.js` : types partagés (`Macros`, `Food`, `MealDef`…) et opérations sur les macros. Exports : `MACRO_KEYS`, `zero`, `scale`, `add`, `sum`, `normPer100`.
 - `format.js` : affichage arrondi à l'unité, typographie française, normalisation des recherches. Exports : `roundDisplay`, `fmtNum`, `fmtInt`, `fmtSigned`, `fmtPct`, `fmtKcal`, `fmtG`, `fmtQty`, `fmtPer100`, `unitOf`, `normalize`.
 - `cooking-states.js` : états cru, cuit et surgelé, conversion des quantités et des valeurs pour 100 g. Exports : `RAW_STATES`, `side`, `isConvertible`, `otherState`, `weighState`, `stateLabel`, `convertQty`, `per100In`, `per100ToRef`.
-- `food-index.js` : index des aliments visibles, aliments composés, contrôle des kcal, unicité des noms. Exports : `recipePer100`, `buildFoodIndex`, `kcalWarning`, `nameTaken`.
+- `food-index.js` : index des aliments visibles, aliments composés, contrôle des kcal, unicité des noms. Exports : `buildFoodIndex`, `kcalWarning`, `nameTaken`.
 - `meal.js` : résolution d'un repas, repas retouché, impact d'une modification d'aliment. Exports : `densityOf`, `autoTags`, `resolveMeal`, `withQuantities`, `foodImpact`.
 - `filters.js` : recherche, filtres combinables et tri des repas. Exports : `defaultFilters`, `filterMeals`, `sortMeals`.
 - `totals.js` : totaux d'une journée et facteur de portion. Exports : `dayTotals`, `fitFactor`.

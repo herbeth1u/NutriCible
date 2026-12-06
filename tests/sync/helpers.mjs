@@ -19,7 +19,7 @@ export const dead = (when) => ({ t: when, x: 1 });
 /** Table clé → enregistrement de l'horodatage `t` : l'enregistrement est déterminé par son horodatage (deux `t` égaux = le même enregistrement). */
 const recordAt = (when) => (parseT(when).wall % 20 === 0 ? dead(when) : live(when, `v@${when}`));
 const DEVICES = [A, B, C];
-export const RECORD_KEYS = ['profile', 'meal/m1', 'meal/m2', 'meal/m3', 'food/f1', 'future/z'];
+const RECORD_KEYS = ['profile', 'meal/m1', 'meal/m2', 'meal/m3', 'food/f1', 'future/z'];
 
 /** Dictionnaire aléatoire d'enregistrements (graine fixe) : horodatages tirés dans un petit ensemble pour provoquer des égalités et des conflits. */
 export function randomRecords(rand, size = 5) {
@@ -189,4 +189,4 @@ export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Prom
   };
 }
 
-export { createFakeTimers, createFakeEnv } from './fake-timers.mjs';
+export { createFakeTimers } from './fake-timers.mjs';

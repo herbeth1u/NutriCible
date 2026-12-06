@@ -1,6 +1,6 @@
 // src/planner/budget.js — budget kcal de chaque jour (module balance), cibles du jour, bornes des ajustements de portions, copie d'un planning.
 // Entrées : `ctx` (profil, config, repas) et un planning ; un ajustement à borner (`config.planner.adjust`).
-// Sorties : planBalance, planBudgets, dayTarget, cheatKcalOf, clampAdjust, clampAdjustWith (publics) ; clonePlan (interne au dossier).
+// Sorties : planBalance, planBudgets, clampAdjust (publics) ; dayTarget, cheatKcalOf, clampAdjustWith, clonePlan (internes au dossier).
 
 import { balanceParams, balanceWeek, dayTarget as profileDayTarget, restKcal } from '../calc.js';
 import { activeOf, mealIndex } from './rules.js';

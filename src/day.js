@@ -11,9 +11,8 @@ import { DEFAULT_MAX_TWEAKS, shortTweaks } from './tweaks.js';
 
 export const FACTOR_MIN = 0.5; // plage du curseur global
 export const FACTOR_MAX = 2;
-export const FACTOR_STEP = 0.05;
-export const OWN_MIN = 0.1; // plage d'un facteur propre (saisie libre)
-export const OWN_MAX = 5;
+const OWN_MIN = 0.1; // plage d'un facteur propre (saisie libre)
+const OWN_MAX = 5;
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, r2(Number(v))));

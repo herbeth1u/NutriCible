@@ -1,6 +1,6 @@
 // src/planner/audit.js — avertissements d'un planning lu : règles non tenues, repas introuvables, budget hors de portée.
 // Entrées : `ctx` établi avec withPlanMonth, les jours lus par viewPlan et le bilan de la semaine.
-// Sorties : auditPlan (public) ; legumeCount (interne au dossier).
+// Sorties : auditPlan, legumeCount (internes au dossier).
 
 import { fmtKcal, fmtNum } from '../calc.js';
 import { FACTOR_MAX, FACTOR_MIN } from '../day.js';

@@ -19,7 +19,7 @@ export const remoteText = (records, dataFormat = DATA_FORMAT) => serialize(recor
  * `sanitizeUser` (les valeurs invalides disparaissent), `readSync()` / `writeSync(obj)` simulent la clé `sync` (`port.full = true` : le stockage refuse).
  * `port.edit(fn)` modifie l'état en place (une modification de l'utilisateur), `port.saved()` rend la dernière clé `sync` écrite.
  */
-export function createFakePort(user, saved = {}) {
+function createFakePort(user, saved = {}) {
   let state = structuredClone(user);
   let sync = structuredClone(saved);
   const port = {
@@ -38,7 +38,7 @@ export function createFakePort(user, saved = {}) {
  * Enveloppe d'un fournisseur : journalise chaque appel (`log` : { op, at, args }), simule une coupure (`net.offline` : `network`) et un dépôt qui change de
  * visibilité (`net.isPrivate`, `null` = celle du fournisseur). Les appels coupés sont journalisés aussi (la requête a bien été émise).
  */
-export function wrapProvider(inner, now) {
+function wrapProvider(inner, now) {
   const log = [];
   const net = { offline: false, isPrivate: null };
   const enter = (op, args) => { log.push({ op, at: now(), args }); if (net.offline) throw new SyncError('network', 'coupure simulée'); };

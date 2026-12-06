@@ -1,6 +1,6 @@
-// src/store/format/migrations.js — format courant de la sauvegarde, migrations successives et migration des données du stockage local.
+// src/store/format/migrations.js — format courant des données utilisateur, migrations successives et migration des données du stockage local.
 // Entrées : des données ou un fichier lus (forme quelconque), un accès clé-valeur au stockage pour migrateLocal.
-// Sorties : FORMAT, MIGRATIONS, RAW_REFERENCE, toRawReference, dropMealContexts, DAY_TABLE, toActiveCheat, migrateData, migrate, STORED_KEYS, migrateLocal.
+// Sorties : FORMAT, MIGRATIONS, RAW_REFERENCE, dropMealContexts, DAY_TABLE, toActiveCheat, migrate, STORED_KEYS, migrateLocal.
 // Pour faire évoluer le format : incrémenter FORMAT et ajouter une migration (n → n+1) dans MIGRATIONS.
 
 import { isObj, num } from './sanitize.js';
@@ -122,7 +122,7 @@ const rawQty = (id, g) => (typeof id === 'string' && hasRaw(id) && num(g) > 0 ? 
 const rawPer100 = (id, p) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, num(v) !== null ? Math.round(v * RAW_REFERENCE[id] * 1000) / 1000 : v]));
 
 /** Migration 4 → 5, sur des données non relues (forme quelconque) : ne touche que ce qu'elle reconnaît. */
-export function toRawReference(d) {
+function toRawReference(d) {
   if (!isObj(d)) return d;
   const out = { ...d };
   if (Array.isArray(d.meals)) out.meals = d.meals.map((m) => (isObj(m) && Array.isArray(m.items) ? { ...m, items: m.items.map((p) => (Array.isArray(p) ? [p[0], rawQty(p[0], p[1]), ...p.slice(2)] : p)) } : m));
@@ -137,7 +137,7 @@ export function toRawReference(d) {
 }
 
 /** Enchaîne les migrations à partir du format `from` jusqu'au format courant. */
-export function migrateData(data, from) {
+function migrateData(data, from) {
   let format = typeof from === 'number' ? from : 0;
   let out = data;
   while (format < FORMAT) { out = (MIGRATIONS[format] ?? ((d) => d))(out); format += 1; }
@@ -149,7 +149,7 @@ export function migrate(file) {
 }
 
 // ------------------------------------------------------------------ données du stockage local
-/** Clés du stockage local qui portent des données utilisateur (celles de la sauvegarde JSON). */
+/** Clés du stockage local qui portent des données utilisateur (les neuf sources de la synchronisation, `src/sync/records.js`). */
 export const STORED_KEYS = ['profile', 'meals', 'foods', 'foodEdits', 'deletedFoods', 'replacements', 'week', 'day', 'plan'];
 
 /**

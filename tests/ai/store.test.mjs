@@ -13,7 +13,6 @@ const load = async (file) => JSON.parse(await readFile(join(DATA, file), 'utf8')
 const memory = new Map();
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => (memory.has(k) ? memory.get(k) : null), setItem: (k, v) => { memory.set(k, String(v)); }, removeItem: (k) => { memory.delete(k); } } });
 const { generateWeek } = await import('../../src/planner.js');
-const C = await import('../../src/calc.js');
 let n = 0;
 const boot = async () => {
   n += 1;

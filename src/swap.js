@@ -9,7 +9,7 @@
 import { defaultFilters, filterMeals } from './calc.js';
 
 /** Macros comparées pour classer les repas (dans l'ordre d'affichage de l'écart). */
-export const SWAP_KEYS = ['kcal', 'protein', 'carbs'];
+const SWAP_KEYS = ['kcal', 'protein', 'carbs'];
 
 /** Écart de `meal` avec `base` sur toutes les macros (sans facteur de portion : à multiplier par celui du jour pour l'affichage). */
 export const swapDelta = (base, meal) => ({

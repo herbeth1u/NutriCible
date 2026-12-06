@@ -6,7 +6,7 @@ Store de l'application : état Vue réactif, valeurs dérivées, persistance pr�
 - `ids.js` : identifiants des repas et aliments perso. Export : `uid`.
 - `format/` : modèle des données utilisateur (assainissement et migrations de format) ; index : `src/store/format/README.md`.
 - `state.js` : l'objet `state`, créé ici et nulle part ailleurs (dont `state.sync`, publié par `sync.js`). Exports : `state`, `plain`.
-- `ui.js` : onglet, pile de boîtes de dialogue, toast, thème, copie, téléchargement. Exports : `setTab`, `openDialog`, `pushDialog`, `replaceDialog`, `closeDialog`, `closeAllDialogs`, `toast`, `cycleTheme`, `copyText`, `copyWithToast`, `downloadFile`, `applyTheme`.
+- `ui.js` : onglet, pile de boîtes de dialogue, toast, thème, copie, téléchargement. Exports : `setTab`, `openDialog`, `pushDialog`, `replaceDialog`, `closeDialog`, `closeAllDialogs`, `toast`, `cycleTheme`, `copyWithToast`, `downloadFile`, `applyTheme`.
 - `derived.js` : tous les `computed` (aliments, repas, cible de « Ma journée », semaine type et son budget, mois, planning lu). Exports : `config`, `foodIdx`, `foods`, `meals`, `mealIdx`, `dayTarget`, `dayRows`, `dayTotals`, `week`, `weekCustom`, `weekPlan`, `weekTargets`, `clockMonth`, `monthSelected`, `plannerCtx`, `planView`…
 - `settings.js` : profil, semaine type `{ active, cheat }` par jour, mois forcé du Planificateur. Exports : `saveProfile`, `setWeekDay`, `resetWeek`, `setMonth`.
 - `meals.js` : repas perso, brouillons de duplication et de substitution, fiche repas. Exports : `duplicateDraft`, `substitutionDraft`, `saveMeal`, `deleteMeal`, `openMealSheet`, `startSubstitution`…

@@ -1,9 +1,9 @@
 // src/sync/messages.js — messages d'erreur de la synchronisation (tableau du § 5.4 et cas limite 34), en français, sans donnée sensible.
 // Entrées : un `kind` d'erreur (ou `'blocked'`, `'storage'`, `'upgrade'`) et, pour `ratelimit`, l'heure de reprise (ms).
-// Sorties : ERROR_MESSAGES, statusMessage.
+// Sorties : statusMessage.
 
 /** Texte affiché pour chaque `kind` (le message de `ratelimit` dépend de l'heure de reprise : voir `statusMessage`). */
-export const ERROR_MESSAGES = Object.freeze({
+const ERROR_MESSAGES = Object.freeze({
   auth: "Jeton refusé ou sans droit d'écriture sur ce dépôt.",
   notfound: "Dépôt introuvable : vérifie « propriétaire/dépôt » et l'accès du jeton à ce dépôt.",
   public: 'Ce dépôt est public : la synchronisation est refusée pour protéger tes données.',

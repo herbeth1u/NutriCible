@@ -1,6 +1,6 @@
 // src/store/format/sanitize.js — modèle vide des données utilisateur et relecture sûre : ne garde que les clés connues, avec les bons types.
 // Entrées : des données de forme quelconque (fichier modifié à la main, stockage local) déjà migrées au format courant ; les validateurs de day.js, planner.js, season.js et week.js.
-// Sorties : emptyUser, EDIT_KEYS, sanitizeProfile, sanitizeMeal, sanitizeFood, sanitizeUser ; isObj, num et str servent aux autres modules du dossier.
+// Sorties : emptyUser, EDIT_KEYS, sanitizeProfile, sanitizeUser ; isObj et num servent à migrations.js.
 
 import { emptyProfile, RAW_STATES, side } from '../../calc.js';
 import { readActive, sanitizeDay } from '../../day.js';
@@ -12,7 +12,7 @@ export const emptyUser = () => ({ profile: emptyProfile(), meals: [], foods: [],
 
 export const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 export const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-export const str = (v) => (typeof v === 'string' ? v : '');
+const str = (v) => (typeof v === 'string' ? v : '');
 const strs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
 const pairs = (v) => (Array.isArray(v) ? v.filter((p) => Array.isArray(p) && typeof p[0] === 'string' && num(p[1]) > 0).map((p) => [p[0], p[1]]) : []);
 
@@ -33,7 +33,7 @@ export function sanitizeProfile(p) {
 /** Semaine type choisie : 7 { active, cheat } (calories actives numériques ; entier borné, cheat booléen strict), sinon null (semaine d'origine). */
 const cleanWeek = (w) => (Array.isArray(w) && w.length === WEEK_LENGTH && w.every((e) => isObj(e) && num(e.active) !== null) ? w.map((e) => ({ active: readActive(e.active), cheat: e.cheat === true })) : null);
 
-export function sanitizeMeal(m) {
+function sanitizeMeal(m) {
   if (!isObj(m) || !str(m.id) || !str(m.name)) return null;
   return {
     id: m.id, name: m.name, category: str(m.category), tags: strs(m.tags),
@@ -42,7 +42,7 @@ export function sanitizeMeal(m) {
   };
 }
 
-export function sanitizeFood(f) {
+function sanitizeFood(f) {
   if (!isObj(f) || !str(f.id) || !str(f.name)) return null;
   const out = { id: f.id, name: f.name, type: str(f.type) || 'Autres', state: str(f.state) || 'tel quel', unit: f.unit === 'ml' ? 'ml' : 'g', per100: cleanPer100(f.per100), estimated: !!f.estimated };
   if (str(f.note)) out.note = f.note;
@@ -70,7 +70,7 @@ function sanitizeEdits(e) {
   return out;
 }
 
-/** Ne garde que les clés connues, avec les bons types : une sauvegarde modifiée à la main ne casse rien. */
+/** Ne garde que les clés connues, avec les bons types : des données modifiées à la main ne cassent rien. */
 export function sanitizeUser(raw) {
   const u = emptyUser();
   if (!isObj(raw)) return u;

@@ -1,6 +1,6 @@
 // src/store/foods.js — aliments perso : noms, ajout, modification (perso ou recueil), réinitialisation, suppression, restauration.
 // Entrées : state.user (foods, foodEdits, deletedFoods, replacements, meals), l'index des aliments et les repas résolus (derived.js).
-// Sorties : foodNames, addFood, updateFood, resetFood, resetAllFoodEdits, mealsUsing, deleteFood, restoreFood, cleanNum.
+// Sorties : foodNames, addFood, updateFood, resetFood, resetAllFoodEdits, mealsUsing, deleteFood, restoreFood.
 
 import * as C from '../calc.js';
 import { EDIT_KEYS } from './format/sanitize.js';
@@ -12,8 +12,6 @@ import { foodIdx, foods, meals } from './derived.js';
 export const foodNames = (exceptId) => foods.value.filter((f) => f.id !== exceptId).map((f) => f.name);
 
 // ------------------------------------------------------------------ aliments
-export const cleanNum = (v) => (Number.isFinite(+v) && +v >= 0 ? +v : 0);
-
 export function addFood(def) {
   const food = { id: uid('food'), ...def, per100: C.normPer100(def.per100) };
   for (const k of Object.keys(food)) if (food[k] === null || food[k] === undefined || food[k] === '') delete food[k];
