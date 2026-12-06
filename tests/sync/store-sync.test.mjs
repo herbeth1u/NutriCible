@@ -199,24 +199,3 @@ test('un état de stockage plein sur la clé sync (cas 34) : le cycle continue e
   globalThis.localStorage.setItem = real;
   S.stopSync();
 });
-
-test('disconnectSync : supprime sync-conn (jeton compris), arrête le moteur, garde les données et la clé sync', async () => {
-  memory.clear();
-  const S = await boot(); // sans paramètres : init ne démarre rien
-  setConn();
-  const { provider, deps, settle } = setup();
-  S.startSync(deps);
-  await settle();
-  S.saveMeal(mealDef(S, 'Repas conservé'));
-  await nextTick();
-  S.disconnectSync();
-  assert.equal(memory.has(KEY('sync-conn')), false);
-  assert.ok(memory.has(KEY('sync')));
-  assert.equal(S.state.user.meals.length, 1);
-  assert.equal(S.state.sync.status, 'off');
-  assert.equal(S.state.sync.repo, '');
-  assert.match(S.state.ui.toast, /Synchronisation désactivée/);
-  const calls = provider.calls.length;
-  await settle(120_000);
-  assert.equal(provider.calls.length, calls, 'plus aucune requête après la déconnexion');
-});

@@ -1,6 +1,6 @@
 // src/store/sync.js — intégration de la synchronisation au store : port du moteur (§ 5.8), observateur des données, verrou d'onglet, état publié (state.sync).
 // Entrées : state (user, day, plan), les clés `sync`, `sync-conn` et `sync-copy` du stockage ; le moteur et le fournisseur (src/sync/), le toast (ui.js).
-// Sorties : startSync, stopSync, syncNow, disconnectSync ; aucune requête tant que `sync-conn` est absente, et le jeton n'est jamais publié ni copié ailleurs que sous `sync-conn`.
+// Sorties : startSync, stopSync, syncNow ; aucune requête tant que `sync-conn` est absente, et le jeton n'est jamais publié ni copié ailleurs que sous `sync-conn`.
 
 import { nextTick, watch } from '../vue.js';
 import { FORMAT, sanitizeUser } from '../backup.js';
@@ -14,7 +14,7 @@ import { createClock, newDeviceId } from '../sync/hlc.js';
 import { createLimiter } from '../sync/limiter.js';
 import { createProvider } from '../sync/providers/index.js';
 import { plain, state } from './state.js';
-import { readKey, removeKey, storageAvailable, writeKey } from './storage.js';
+import { readKey, storageAvailable, writeKey } from './storage.js';
 import { readStoredUser } from './stored.js';
 import { toast } from './ui.js';
 
@@ -169,11 +169,3 @@ export const stopSync = teardown;
 
 /** Lance un cycle tout de suite (résout avec l'état du moteur) ; sans moteur, ne fait rien. */
 export const syncNow = () => (engine ? engine.syncNow() : Promise.resolve(null));
-
-/** Se déconnecter (§ 5.6) : supprime `sync-conn` (jeton compris) et arrête le moteur ; données locales, clés `sync` et `sync-copy` conservées. */
-export function disconnectSync() {
-  teardown();
-  removeKey('sync-conn');
-  Object.assign(state.sync, { repo: '', lastSyncAt: null });
-  toast('Synchronisation désactivée : tes données restent sur cet appareil.');
-}
