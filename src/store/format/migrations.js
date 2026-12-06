@@ -5,20 +5,8 @@
 
 import { isObj, num } from './sanitize.js';
 
-// Format 2 : la sauvegarde contient aussi « Ma journée » (`day`) et le planning de la semaine (`plan`).
-// `day` et `plan` valent null quand la sauvegarde n'en contient pas (fichier de format 1, ou pas de planning généré) : rien à restaurer.
-// Format 3 : et la semaine type choisie dans « Cibles et hypothèses » (`week` : 7 identifiants de journées types, ou null = semaine d'origine de data/days.json).
-// Format 4 : retouches de quantités (`plan.days[].tweaks` et `day.items[].tweaks`), absentes des fichiers de format 3 : aucune retouche.
-// Un fichier de format 4 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu en perdant les retouches.
-// Format 5 : l'état de référence des aliments ⇄ du recueil (légumes frais, féculents, légumineuses sèches) passe de « cuit » à « cru » : valeurs pour 100 g
-// de cru et quantités en cru dans les repas perso, les modifications de valeurs d'un aliment du recueil et les retouches (voir RAW_REFERENCE, migration 4 → 5).
-// Format 6 : champ `months` (fenêtre de mois) des aliments perso et des retouches d'aliments, absent des fichiers de format 5 : aucune transformation (migration 5 → 6).
-// Un fichier de format 6 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu en perdant les fenêtres.
-// Format 7 : fin des catégories de repas : le champ `contexts` des repas perso disparaît (migration 6 → 7, `dropMealContexts`) ; rien d'autre ne change.
-// Un fichier de format 7 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu avec des repas sans contexte.
-// Format 8 : nouveau modèle de journée : un jour porte { active, cheat } (calories actives et case cheat meal) au lieu d'un type de journée
-// (semaine type `week`, « Ma journée » `day`, planning `plan` en version 2, profil sans `longActiveKcal` : migration 7 → 8, `toActiveCheat`).
-// Un fichier de format 8 ouvert par une version plus ancienne est refusé (« version plus récente ») au lieu d'être lu avec des journées sans type.
+// Historique des formats 2 à 8 : docs/modele-de-donnees.md, section « Formats et migrations ».
+// Un fichier de format supérieur à FORMAT est refusé (« version plus récente ») au lieu d'être lu en perdant des champs.
 export const FORMAT = 8;
 
 /** Migrations successives : MIGRATIONS[n] transforme les données du format n vers n + 1. */
