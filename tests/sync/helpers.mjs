@@ -188,3 +188,5 @@ export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Prom
     },
   };
 }
+
+export { createFakeTimers, createFakeEnv } from './fake-timers.mjs';
