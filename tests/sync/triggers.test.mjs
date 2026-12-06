@@ -109,3 +109,36 @@ test('detach : écouteurs retirés, minuteur de sondage annulé, plus aucun év�
   await timers.advance(60_000);
   assert.deepEqual(events, []);
 });
+
+test('online limité par l\'écart de 2 s : rejoué à la fin de la fenêtre (sinon `offline` ne se résout pas)', async () => {
+  const { timers, env, events } = setup();
+  env.focus();
+  await timers.advance(300);
+  env.goOffline();
+  env.goOnline(); // 300 ms après le focus : limité
+  assert.deepEqual(events, ['focus', 'offline']);
+  await timers.advance(1_699);
+  assert.deepEqual(events, ['focus', 'offline']);
+  await timers.advance(1);
+  assert.deepEqual(events, ['focus', 'offline', 'online'], 'rejoué à t = 2 s après le focus, une seule fois');
+  await timers.advance(1_000);
+  assert.equal(events.filter((e) => e === 'online').length, 1);
+});
+
+test('online rejoué : annulé si le réseau repart avant la fin de la fenêtre, et par detach()', async () => {
+  const a = setup();
+  a.env.focus();
+  a.env.goOffline();
+  a.env.goOnline();
+  a.env.goOffline();
+  await a.timers.advance(5_000);
+  assert.deepEqual(a.events, ['focus', 'offline', 'offline']);
+  const b = setup();
+  b.env.focus();
+  b.env.goOffline();
+  b.env.goOnline();
+  b.detach();
+  assert.equal(b.timers.pending(), 0, 'plus aucun minuteur');
+  await b.timers.advance(5_000);
+  assert.deepEqual(b.events, ['focus', 'offline']);
+});
