@@ -1,14 +1,14 @@
 // src/store/state.js — l'objet `state` réactif, unique et partagé : seul endroit qui le crée.
-// Entrées : les modèles vides de calc.js, backup.js et day.js ; la détection du stockage (storage.js).
-// Sorties : state, plain (copie simple d'un état réactif, pour la sauvegarde et l'annulation du planning).
+// Entrées : les modèles vides de calc.js, format/sanitize.js et day.js ; la détection du stockage (storage.js).
+// Sorties : state, plain (copie simple d'un état réactif, pour la synchronisation et l'annulation du planning).
 
 import { reactive } from '../vue.js';
 import * as C from '../calc.js';
-import { emptyUser } from '../backup.js';
+import { emptyUser } from './format/sanitize.js';
 import { emptyDay } from '../day.js';
 import { storageAvailable } from './storage.js';
 
-// Les données utilisateur du stockage (sans « Ma journée » ni le planning, qui ont leur propre clé) : voir emptyUser dans backup.js.
+// Les données utilisateur du stockage (sans « Ma journée » ni le planning, qui ont leur propre clé) : voir emptyUser dans format/sanitize.js.
 const emptyStored = () => { const { day, plan, ...rest } = emptyUser(); return rest; };
 
 export const state = reactive({

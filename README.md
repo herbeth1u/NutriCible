@@ -12,7 +12,7 @@ Le dépôt est **public**. Aucune donnée personnelle ne doit y figurer : ni dan
 - Ces informations se saisissent dans l'interface, bouton **« Mon profil »**, et sont enregistrées **uniquement dans ton navigateur** (`localStorage`). Le profil est vide par défaut.
 - Le projet ne contient que des éléments génériques : formule de Mifflin-St Jeor, facteur 1,2, coefficients en g/kg, seuils sur les calories actives.
 - `scripts/validate-data.mjs` échoue si un champ de profil apparaît dans `data/`. Les tests n'utilisent que des profils fictifs.
-- La **sauvegarde JSON** de tes données inclut ton profil : ne la publie pas et ne la dépose pas dans le dépôt (`.gitignore` exclut `nutricible-sauvegarde*.json`).
+- Tes données (profil compris) vont aussi dans le fichier `nutricible-sync.json` de ton dépôt de synchronisation : ce dépôt doit rester **privé** (l'appli refuse un dépôt public).
 
 ## Utiliser l'application
 
@@ -57,13 +57,11 @@ Le nom d'un repas ouvre sa fiche complète ; le bouton **⇄** d'une ligne d'ing
 
 Un jour porte un nombre de **calories actives** (total du récapitulatif Garmin, marche comprise) et une case **cheat meal** : tu règles les premières avec un champ ou un curseur, dans « Ma journée », dans la semaine type et dans le Planificateur. Hypothèses et sources : [docs/hypotheses-et-sources.md](docs/hypotheses-et-sources.md).
 
-## Mes données et la sauvegarde
+## Mes données
 
 Tes ajouts et modifications (profil, repas perso, aliments perso, valeurs modifiées des aliments du recueil, aliments supprimés, remplacements, « Ma journée », planning de la semaine, semaine type personnalisée) sont enregistrés dans le `localStorage` du navigateur sous des clés préfixées `nutricible:v1:` (le domaine GitHub Pages est partagé entre dépôts). Aucun total n'est stocké : tout est recalculé.
 
-La sauvegarde JSON est au **format 8** (elle contient « Ma journée », le planning avec ses retouches de quantités, la semaine type personnalisée et les fenêtres de mois des aliments ; chaque jour porte ses calories actives et son cheat meal) ; les sauvegardes des formats 1 à 7 se restaurent toujours (migration), sans toucher à « Ma journée », au planning ni à la semaine type quand le fichier n'en contient pas, et sans retouche de quantités. Un fichier d'une version plus récente est refusé.
-
-Pour changer d'appareil ou de navigateur : **Sauvegarde → Sauvegarder mes données (JSON)**, puis **Restaurer** sur l'autre appareil (fusion avec gestion des conflits de noms, ou remplacement complet). Si le stockage du navigateur est indisponible, l'appli reste utilisable en mémoire et un bandeau l'indique.
+Les données d'un navigateur resté dans un ancien format (1 à 7) sont migrées au démarrage. Pour retrouver les mêmes données sur un autre appareil ou navigateur, configure la synchronisation (section suivante). Si le stockage du navigateur est indisponible, l'appli reste utilisable en mémoire, un bandeau l'indique et la synchronisation est désactivée.
 
 ## Synchronisation entre appareils
 
@@ -146,7 +144,7 @@ src/planner.js        façade du planificateur de semaine (réexporte src/planne
 src/planner/          planificateur de semaine, 19 modules (tirage à graine, budgets, règles, jour de cheat meal, macros de la semaine, saison, ajustements, retrait et remplacement de repas, liste de courses)
 src/tweaks.js         retouches de quantités : niveaux léger et important, lecture d'un repas retouché, textes de l'infobulle
 src/notion-export.js  génération du CSV
-src/backup/           sauvegarde, restauration, migrations, 4 modules (façade : src/backup.js)
+src/store/format/     modèle des données utilisateur : assainissement et migrations de format (index : src/store/format/README.md)
 src/components/       interface Vue par domaine (index : src/components/README.md)
 src/styles/           CSS maison (thèmes clair et sombre)
 data/                 données : manifest.json, meals/, foods/ et fichiers de configuration (voir plus haut)

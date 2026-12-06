@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP, FORMAT, MIGRATIONS, RAW_REFERENCE, STORED_KEYS, emptyUser, migrate, migrateLocal, parseBackup, serialize } from '../../src/backup.js';
+import { FORMAT, MIGRATIONS, RAW_REFERENCE, STORED_KEYS, migrate, migrateLocal } from '../../src/store/format/migrations.js';
+import { emptyUser } from '../../src/store/format/sanitize.js';
+import { APP, fromFile, toFile } from './files.mjs';
 import { meal, user, day, WEEK, plan, current } from './fixtures.mjs';
 import { FICTIVE } from '../helpers.mjs';
 
@@ -12,14 +14,14 @@ test('migrations : un ancien format (0) est amené au format courant', () => {
   const old = { app: APP, data: { profile: {}, meals: [], foods: [] } };
   const data = migrate(old);
   assert.deepEqual(data.replacements, {});
-  const r = parseBackup(JSON.stringify(old));
+  const r = fromFile(JSON.stringify(old));
   assert.equal(r.ok, true);
   assert.deepEqual(r.data, emptyUser());
 });
 
 test('format 2 : une sauvegarde de format 1 est migrée (pas de « Ma journée » ni de planning, rien d\'autre ne change)', () => {
   const v1 = { app: APP, format: 1, exportedAt: '2026-11-20T10:00:00.000Z', data: { profile: { ...FICTIVE }, meals: [meal('m', 'Ok')], foods: [], foodEdits: {}, deletedFoods: ['kiwi'], replacements: { a: { b: 'c' } } } };
-  const r = parseBackup(JSON.stringify(v1));
+  const r = fromFile(JSON.stringify(v1));
   assert.equal(r.ok, true);
   assert.equal(r.data.day, null);
   assert.equal(r.data.plan, null);
@@ -34,7 +36,7 @@ test('format 2 : une sauvegarde de format 1 est migrée (pas de « Ma journée �
 test('format 3 : une sauvegarde de format 2 est migrée (semaine type d\'origine = null, rien d\'autre ne change)', () => {
   const v2 = { app: APP, format: 2, exportedAt: '2026-11-20T10:00:00.000Z', data: { profile: { ...FICTIVE }, meals: [meal('m', 'Ok')], foods: [], foodEdits: {}, deletedFoods: [], replacements: {}, day: day(), plan: plan() } };
   assert.equal(migrate(v2).week, null);
-  const r = parseBackup(JSON.stringify(v2));
+  const r = fromFile(JSON.stringify(v2));
   assert.equal(r.ok, true);
   assert.equal(r.data.week, null);
   assert.deepEqual(r.data.day, day());
@@ -53,7 +55,7 @@ test('format 4 : une migration 3 → 4 explicite existe (aucune retouche dans un
 
 test('format 4 : un fichier de format 3 (planning et journée) s\'importe sans retouche et donne les mêmes données qu\'avant', () => {
   const v3 = { app: APP, format: 3, exportedAt: '2026-11-27T10:00:00.000Z', data: { profile: { ...FICTIVE }, meals: [meal('m', 'Ok')], foods: [], foodEdits: {}, deletedFoods: [], replacements: {}, day: day(), plan: plan(), week: WEEK } };
-  const r = parseBackup(JSON.stringify(v3));
+  const r = fromFile(JSON.stringify(v3));
   assert.equal(r.ok, true);
   assert.deepEqual(r.data.plan, current(plan()));
   assert.deepEqual(r.data.day, day());
@@ -89,7 +91,7 @@ test('format 5 : migration 4 → 5 des repas perso, des valeurs modifiées et de
       plan: plan({ days: [{ label: 'Lundi', active: 375, cheat: false, seed: 7, adjust: 1, meals: [['Dîner', 'perso-m1']], removed: [], tweaks: [['Dîner', 'perso-m1', 1, 'courgette', 85], ['Dîner', 'perso-m1', 2, 'filet-poulet', 100]] }] }),
     },
   };
-  const r = parseBackup(JSON.stringify(v4));
+  const r = fromFile(JSON.stringify(v4));
   assert.equal(r.ok, true);
   const items = r.data.meals[0].items;
   near2(items[0][1], 240 / 2.4); near2(items[1][1], 170 / 0.85);
@@ -118,14 +120,14 @@ test('format 5 : données de forme inattendue, ou déjà au format courant : rie
   for (const d of [null, undefined, 'x', 3, [], {}, { meals: 'x', foodEdits: 'y', day: 'z', plan: 4 }, { meals: [null, { items: 'x' }, { items: [['pates-completes', 'beaucoup'], 'x', ['pates-completes', -3]] }] }]) {
     assert.doesNotThrow(() => MIGRATIONS[4](d));
   }
-  const cur = serialize(user({ meals: [meal('m', 'M', [['pates-completes', 100]])] }));
-  assert.deepEqual(parseBackup(cur).data.meals[0].items, [['pates-completes', 100]], 'un fichier de format 5 n\'est pas converti');
+  const cur = toFile(user({ meals: [meal('m', 'M', [['pates-completes', 100]])] }));
+  assert.deepEqual(fromFile(cur).data.meals[0].items, [['pates-completes', 100]], 'un fichier de format 5 n\'est pas converti');
   assert.deepEqual(MIGRATIONS[4]({ meals: [{ id: 'a', name: 'A', items: [['pates-completes', 'beaucoup'], ['pates-completes', -3]] }] }).meals[0].items, [['pates-completes', 'beaucoup'], ['pates-completes', -3]]);
 });
 
 test('format 5 : une sauvegarde de format 0 à 3 passe aussi par la conversion', () => {
   for (const format of [1, 2, 3, 4]) {
-    const r = parseBackup(JSON.stringify({ app: APP, format, data: { profile: { ...FICTIVE }, meals: [meal('m', 'M', [['riz-complet', 130]])], foods: [], foodEdits: {}, deletedFoods: [], replacements: {} } }));
+    const r = fromFile(JSON.stringify({ app: APP, format, data: { profile: { ...FICTIVE }, meals: [meal('m', 'M', [['riz-complet', 130]])], foods: [], foodEdits: {}, deletedFoods: [], replacements: {} } }));
     near2(r.data.meals[0].items[0][1], 130 / 2.6);
   }
 });

@@ -3,7 +3,7 @@
 // Sorties : generatePlan, regeneratePlanDay, setPlanDayActive, setPlanDayCheat, replaceInPlan, swapPlanMeal, removePlanMeal, restorePlanMeal, setPlanAdjust, setPlanDayAdjust, realignPlanDay, undoPlan, addPlanDayToMyDay, copyShoppingList, usageOf, applyBulkSubstitution, applyReplace, replaceLabel.
 
 import { itemsFromPlanDay } from '../day.js';
-import { uid } from '../backup.js';
+import { uid } from './ids.js';
 import { bulkSwaps } from '../variants/bulk.js';
 import { applyBulk, carryAdjust, clampAdjust, foodUsage, generateWeek, realignedDayAdjust, regenerateDay, removeMealAt, replacePlanMeal, replacePlanMealAt, restoreMealAt, setDayActive, setDayCheat, shoppingToText } from '../planner.js';
 import { plain, state } from './state.js';

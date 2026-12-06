@@ -1,5 +1,5 @@
 // tests/sync/fixtures.mjs — profils FICTIFS du § 4.2 des spécifications de synchronisation et état utilisateur riche (ce fichier n'est pas un test).
-import { sanitizeUser } from '../../src/backup/sanitize.js';
+import { sanitizeUser } from '../../src/store/format/sanitize.js';
 import { mulberry32 } from '../../src/planner/rng.js';
 import { FICTIVE } from '../helpers.mjs';
 

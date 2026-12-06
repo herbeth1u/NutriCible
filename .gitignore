@@ -1,8 +1,7 @@
 node_modules/
 .DS_Store
 
-# Sauvegardes JSON de l'application : elles contiennent des données personnelles.
+# Anciens fichiers JSON de sauvegarde de l'application (fonction supprimée) : ils contiennent des données personnelles.
 # Ne jamais les déposer dans le dépôt.
-nutricible-sauvegarde*.json
 nutricible-backup*.json
 *.nutricible-backup.json

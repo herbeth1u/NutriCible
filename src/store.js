@@ -13,7 +13,6 @@ export { addToDay, clearDay, loadDay, releaseDayFactor, removeFromDay, replaceIn
 export { addPlanDayToMyDay, applyBulkSubstitution, applyReplace, copyShoppingList, generatePlan, realignPlanDay, regeneratePlanDay, removePlanMeal, replaceInPlan, replaceLabel, restorePlanMeal, setPlanAdjust, setPlanDayActive, setPlanDayAdjust, setPlanDayCheat, swapPlanMeal, undoPlan, usageOf } from './store/plan.js';
 export { aiLines, aiPrompt, aiReply, bulkBadges, bulkIssues, bulkPreview, bulkTotal, formAiItem, variantsItems, variantsPrompt, variantsReply } from './store/variants.js';
 export { applyImprove, dismissImproveUndo, improveItems, improvePreview, improveReply, improveUndo, undoImprove } from './store/improve.js';
-export { exportBackup, restoreBackup } from './store/backup.js';
 export { startSync, stopSync, syncNow } from './store/sync.js';
 export { connectSync, disconnectSync, restoreSyncCopy } from './store/sync-connect.js';
 export { testSync } from './store/sync-test.js';

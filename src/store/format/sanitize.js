@@ -1,12 +1,12 @@
-// src/backup/sanitize.js — modèle vide des données utilisateur et relecture sûre : ne garde que les clés connues, avec les bons types.
+// src/store/format/sanitize.js — modèle vide des données utilisateur et relecture sûre : ne garde que les clés connues, avec les bons types.
 // Entrées : des données de forme quelconque (fichier modifié à la main, stockage local) déjà migrées au format courant ; les validateurs de day.js, planner.js, season.js et week.js.
 // Sorties : emptyUser, EDIT_KEYS, sanitizeProfile, sanitizeMeal, sanitizeFood, sanitizeUser ; isObj, num et str servent aux autres modules du dossier.
 
-import { emptyProfile, RAW_STATES, side } from '../calc.js';
-import { readActive, sanitizeDay } from '../day.js';
-import { sanitizePlan } from '../planner.js';
-import { isValidMonths } from '../season.js';
-import { WEEK_LENGTH } from '../week.js';
+import { emptyProfile, RAW_STATES, side } from '../../calc.js';
+import { readActive, sanitizeDay } from '../../day.js';
+import { sanitizePlan } from '../../planner.js';
+import { isValidMonths } from '../../season.js';
+import { WEEK_LENGTH } from '../../week.js';
 
 export const emptyUser = () => ({ profile: emptyProfile(), meals: [], foods: [], foodEdits: {}, deletedFoods: [], replacements: {}, day: null, plan: null, week: null });
 

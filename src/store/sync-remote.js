@@ -1,9 +1,9 @@
 // src/store/sync-remote.js — aides de la connexion (sync-connect.js) : valeurs par défaut des singletons, lecture du fichier distant avec mise à niveau, échecs en résultats.
-// Entrées : le fournisseur (lecture), le fichier distant (texte), l'horloge de src/sync/ ; les migrations de données locales (src/backup/).
+// Entrées : le fournisseur (lecture), le fichier distant (texte), l'horloge de src/sync/ ; les migrations de données locales (src/store/format/).
 // Sorties : isDefault, migrateInMemory, pullRemote, failOf ; aucune écriture dans le stockage ni dans l'état.
 
 import { emptyProfile } from '../calc.js';
-import { FORMAT, STORED_KEYS, migrateLocal } from '../backup.js';
+import { FORMAT, STORED_KEYS, migrateLocal } from './format/migrations.js';
 import { emptyDay } from '../day.js';
 import { identityCodec } from '../sync/codec.js';
 import { SyncError } from '../sync/errors.js';

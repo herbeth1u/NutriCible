@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP, emptyUser, parseBackup, sanitizeUser } from '../../src/backup.js';
-import { food, meal, day, WEEK, plan } from './fixtures.mjs';
+import { emptyUser, sanitizeUser } from '../../src/store/format/sanitize.js';
+import { APP, fromFile } from './files.mjs';
+import { food, meal, user, day, WEEK, plan, current } from './fixtures.mjs';
 import { FICTIVE } from '../helpers.mjs';
 
 test('restauration : nettoyage des types et des clés inconnues', () => {
@@ -49,7 +50,7 @@ test('format 3 : relecture sûre de la semaine type (7 chaînes, sinon null)', (
 test('lot D : un planning sans « adjust » ni « removed » (ancienne forme) se relit à ×1 et sans repas retiré', () => {
   const old = { v: 2, seed: 5, days: [{ label: 'Lundi', active: 375, cheat: false, seed: 7, meals: [['Dîner', 'a']] }] };
   assert.deepEqual(sanitizeUser({ plan: old }).plan, { v: 2, seed: 5, month: null, adjust: 1, days: [{ label: 'Lundi', active: 375, cheat: false, seed: 7, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
-  const r = parseBackup(JSON.stringify({ app: APP, format: 2, data: { profile: { ...FICTIVE }, meals: [], foods: [], foodEdits: {}, deletedFoods: [], replacements: {}, day: null, plan: old } }));
+  const r = fromFile(JSON.stringify({ app: APP, format: 2, data: { profile: { ...FICTIVE }, meals: [], foods: [], foodEdits: {}, deletedFoods: [], replacements: {}, day: null, plan: old } }));
   assert.equal(r.ok, true);
   assert.equal(r.data.plan.adjust, 1);
   assert.deepEqual(r.data.plan.days[0].removed, []);
@@ -59,4 +60,32 @@ test('lot D : « removed » invalide ou absent d\'un planning de sauvegarde est 
   const p = sanitizeUser({ plan: { days: [{ label: 'Lundi', active: 375, cheat: false, meals: [], removed: [['Dîner', 'a'], ['Dîner'], 3, null, [1, 'b']] }, { label: 'Mardi', active: 0, cheat: false, meals: [], removed: 'non' }] } }).plan;
   assert.deepEqual(p.days[0].removed, [['Dîner', 'a']]);
   assert.deepEqual(p.days[1].removed, []);
+});
+
+// Relecture sans perte (reprise de la relecture d'un fichier supprimé au lot 7 : la lecture des données ne dépend plus d'un fichier).
+test('relecture : un aliment perso ⇄ à l\'état de référence « surgelé » garde coef et pesée', () => {
+  const frozen = { ...food('perso-surgele', 'Mon surgelé'), state: 'surgelé', coef: 0.8, weigh: 'cru' };
+  const noWeigh = { ...food('perso-surgele-2', 'Mon surgelé 2'), state: 'surgelé', coef: 0.75 };
+  const r = sanitizeUser(JSON.parse(JSON.stringify(user({ foods: [frozen, noWeigh] }))));
+  assert.deepEqual(r.foods[0], frozen);
+  assert.equal(r.foods[1].coef, 0.75);
+  assert.equal(r.foods[1].weigh, 'cru', 'pesée par défaut : le côté cru de l\'état surgelé');
+});
+
+test('relecture : retouches mal formées écartées (planning et « Ma journée »), les valides gardées', () => {
+  const tweaked = plan({ days: [{ label: 'Lundi', active: 375, cheat: false, seed: 7, adjust: 1, meals: [['Dîner', 'perso-m1']], removed: [], tweaks: [['Dîner', 'perso-m1', 0, 'perso-f1', 120.5]] }] });
+  const dirty = JSON.parse(JSON.stringify(tweaked));
+  dirty.days[0].tweaks.push(['Dîner', 'perso-m1', 0, 'x', 5], ['Dîner', 'perso-m1', -1, 'x', 5], 'x', ['Dîner', 'repas-absent', 0, 'x', 5]);
+  const r = sanitizeUser({ ...emptyUser(), day: { ...day(), items: [{ meal: 'a', base: 1, tweaks: [[0, 'x', 5], [0, 'x', 6], [-1, 'x', 5], [1, '', 5], [2, 'y', 'z'], [3, 'y', 20000]] }] }, plan: dirty });
+  assert.deepEqual(r.plan.days[0].tweaks, tweaked.days[0].tweaks, 'doublon de ligne, ligne négative et repas absent écartés');
+  assert.deepEqual(r.day.items[0].tweaks, [[0, 'x', 5]]);
+});
+
+test('relecture : le mois du planning est conservé ; un planning de format 6 sans `month` est lu avec month: null, un mois invalide est écarté', () => {
+  assert.deepEqual(sanitizeUser(JSON.parse(JSON.stringify(user({ plan: plan({ month: 7 }) })))).plan, current(plan({ month: 7 })));
+  const v6 = { app: APP, format: 6, data: { ...emptyUser(), profile: { ...FICTIVE }, plan: plan() } };
+  assert.ok(!('month' in v6.data.plan));
+  assert.equal(fromFile(JSON.stringify(v6)).data.plan.month, null);
+  const bad = fromFile(JSON.stringify({ ...v6, data: { ...v6.data, plan: plan({ month: 13 }) } }));
+  assert.equal(bad.data.plan.month, null, 'mois invalide écarté sans rejeter le planning');
 });

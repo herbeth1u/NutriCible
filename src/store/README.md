@@ -3,6 +3,8 @@
 Store de l'application : état Vue réactif, valeurs dérivées, persistance préfixée et actions de l'interface. `src/store.js` est la façade : elle réexporte les noms publics, et les composants (`S.generatePlan()`, `S.state`…) et les tests gardent ce chemin. Les sous-modules s'importent directement entre eux, jamais via la façade. Actions et état décrits dans `docs/store.md`.
 
 - `storage.js` : seul module qui touche au stockage (clés préfixées, repli en mémoire). Exports : `PREFIX`, `storageAvailable`, `readKey`, `writeKey`, `removeKey`.
+- `ids.js` : identifiants des repas et aliments perso. Export : `uid`.
+- `format/` : modèle des données utilisateur (assainissement et migrations de format) ; index : `src/store/format/README.md`.
 - `state.js` : l'objet `state`, créé ici et nulle part ailleurs (dont `state.sync`, publié par `sync.js`). Exports : `state`, `plain`.
 - `ui.js` : onglet, pile de boîtes de dialogue, toast, thème, copie, téléchargement. Exports : `setTab`, `openDialog`, `pushDialog`, `replaceDialog`, `closeDialog`, `closeAllDialogs`, `toast`, `cycleTheme`, `copyText`, `copyWithToast`, `downloadFile`, `applyTheme`.
 - `derived.js` : tous les `computed` (aliments, repas, cible de « Ma journée », semaine type et son budget, mois, planning lu). Exports : `config`, `foodIdx`, `foods`, `meals`, `mealIdx`, `dayTarget`, `dayRows`, `dayTotals`, `week`, `weekCustom`, `weekPlan`, `weekTargets`, `clockMonth`, `monthSelected`, `plannerCtx`, `planView`…
@@ -13,7 +15,6 @@ Store de l'application : état Vue réactif, valeurs dérivées, persistance pr�
 - `foods.js` : aliments perso, modification, suppression, restauration. Exports : `addFood`, `updateFood`, `deleteFood`, `restoreFood`, `foodNames`, `mealsUsing`…
 - `day.js` : actions de « Ma journée ». Exports : `addToDay`, `replaceInDay`, `setDayFactor`, `setMyDayActive`, `setMyDayCheat`, `clearDay`, `loadDay`…
 - `plan.js` : actions du planificateur, annulation d'un niveau, ajustements, remplacement d'une variante. Exports : `generatePlan`, `setPlanDayActive`, `setPlanDayCheat`, `swapPlanMeal`, `undoPlan`, `addPlanDayToMyDay`, `usageOf`, `applyBulkSubstitution`, `applyReplace`…
-- `backup.js` : export et restauration d'une sauvegarde (format et fusion : `src/backup.js`). Exports : `exportBackup`, `restoreBackup`.
 - `stored.js` : lecture et assainissement des données utilisateur du stockage (au chargement et à la prise de verrou de la synchronisation). Exports : `USER_KEYS`, `readStoredUser`.
 - `sync.js` : intégration de la synchronisation (src/sync/) : port du moteur, observateur des neuf sources de données, verrou d'onglet (`nutricible-sync`), état publié dans `state.sync` ; clés `sync`, `sync-conn`, `sync-copy` jamais exportées. Aucune requête sans `sync-conn`. Exports : `startSync`, `stopSync`, `syncNow`, et pour `sync-connect.js` : `readConn`, `copyInfo`, `createPort`, `isSyncActive`.
 - `sync-remote.js` : aides de la connexion : valeurs par défaut des singletons, lecture du fichier distant avec mise à niveau en mémoire (`MIGRATIONS`), échecs en résultats § 5.4. Exports : `isDefault`, `migrateInMemory`, `upgradeWith`, `pullRemote`, `failOf`.
@@ -25,10 +26,10 @@ Store de l'application : état Vue réactif, valeurs dérivées, persistance pr�
 
 Un module n'importe que ceux qui le précèdent ; aucun cycle (`tests/repo/imports.test.mjs`).
 
-1. `storage` (feuille), puis `state` ← `storage`, puis `ui` ← `state` ;
+1. `storage`, `ids` et `format/` (feuilles : `format/` n'importe que des modules purs de `src/`), puis `state` ← `storage`, `format/`, puis `ui` ← `state` ;
 2. `derived` ← `state` ; `settings` ← `state`, `derived`, `ui` ;
 3. `meals` ← `state`, `derived`, `ui` ; `foods` ← `state`, `derived` ; `day` ← `state`, `derived` ;
 4. `plan` ← `state`, `derived`, `ui`, `day`, `meals` (jamais l'inverse : c'est pourquoi `applyReplace` est dans `plan.js`) ; `variants` ← `derived`, `meals` ; `improve` ← `state`, `derived`, `ui`, `variants` ;
-5. `backup` ← `state`, `ui` ; `stored` ← `storage`, `state` ; `sync-remote` ← `src/sync/`, `src/backup/` ; `sync` ← `state`, `storage`, `ui`, `stored`, `sync-remote` ; `sync-connect` ← `state`, `storage`, `ui`, `sync`, `sync-remote` ; `sync-test` ← `sync`, `sync-remote`, `src/sync/` ; `init` ← `storage`, `state`, `derived`, `ui`, `stored`, `sync`.
+5. `stored` ← `storage`, `state`, `format/` ; `sync-remote` ← `src/sync/`, `format/` ; `sync` ← `state`, `storage`, `ui`, `stored`, `sync-remote` ; `sync-connect` ← `state`, `storage`, `ui`, `sync`, `sync-remote` ; `sync-test` ← `sync`, `sync-remote`, `src/sync/` ; `init` ← `storage`, `state`, `derived`, `ui`, `stored`, `sync`.
 
 Seuls les noms listés dans la façade sont publics ; `storageAvailable`, `readKey`, `writeKey`, `removeKey`, `plain`, `applyTheme` et `readStoredUser` servent aux modules du dossier.

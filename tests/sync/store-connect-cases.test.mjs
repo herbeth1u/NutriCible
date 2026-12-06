@@ -5,7 +5,7 @@ import { memory, setup, stored, boot } from './store-harness.mjs';
 import { serialize } from '../../src/sync/file.js';
 import { emptyProfile } from '../../src/calc.js';
 import { FICTIVE } from '../helpers.mjs';
-import { food } from '../backup/fixtures.mjs';
+import { food } from '../format/fixtures.mjs';
 import { stampedAt, tomb } from './connect-helpers.mjs';
 import { userOf, remoteMeal, seed, INPUT, NOW, ids, remoteRecords, ops, page } from './store-connect-helpers.mjs';
 

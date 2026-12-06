@@ -95,7 +95,7 @@ test('documentation : README et CLAUDE.md rappellent la règle de confidentialit
   for (const phrase of ['Une seule fonction de calcul', 'Aucun total stocké', 'Ingrédients internes invisibles', 'nutricible:v1:', 'Chemins relatifs', 'profils fictifs']) {
     assert.ok(claude.includes(phrase), `CLAUDE.md : « ${phrase} »`);
   }
-  for (const phrase of ['GitHub Pages', 'python -m http.server', 'Merge with CSV', 'Sauvegarde', 'npm test', 'herbeth1u.github.io/NutriCible']) {
+  for (const phrase of ['GitHub Pages', 'python -m http.server', 'Merge with CSV', 'Synchronisation', 'npm test', 'herbeth1u.github.io/NutriCible']) {
     assert.ok(readme.includes(phrase), `README : « ${phrase} »`);
   }
 });
@@ -107,10 +107,8 @@ test('documentation : plus de référence au dossier github-workflows/ (les work
   assert.ok((await read('CLAUDE.md')).includes('.github/workflows/'));
 });
 
-test('hygiène du dépôt : .nojekyll, .gitignore des sauvegardes, scripts npm, version de Vue et empreinte renseignées', async () => {
+test('hygiène du dépôt : .nojekyll, scripts npm, version de Vue et empreinte renseignées', async () => {
   assert.ok(await exists('.nojekyll'));
-  const ignore = await read('.gitignore');
-  assert.match(ignore, /nutricible-sauvegarde\*\.json/);
   const pkg = JSON.parse(await read('package.json'));
   assert.equal(pkg.scripts.test, 'node --test');
   assert.equal(pkg.scripts.validate, 'node scripts/validate-data.mjs');

@@ -20,7 +20,7 @@ Une nouvelle catégorie demande aussi un premier volume `data/meals/<catégorie>
 
 **Changer un seuil ou un coefficient** : uniquement dans `config.json`, jamais en dur dans le code.
 
-**Ajouter un champ de profil** : jamais de valeur par défaut personnelle ; migration dans `src/backup/migrations.js` si le format de sauvegarde change.
+**Ajouter un champ de profil** : jamais de valeur par défaut personnelle ; migration dans `src/store/format/migrations.js` si le format de sauvegarde change.
 
 ## Conventions
 

@@ -2,7 +2,7 @@
 // Entrées : le stockage (storage.js) ; state.base (config et semaine type de data/), déjà chargé.
 // Sorties : USER_KEYS (clés des données utilisateur, hors « Ma journée » et planning), readStoredUser → { user, day, plan }, tous assainis et revalidés (sans rien écrire).
 
-import { sanitizeUser } from '../backup.js';
+import { sanitizeUser } from './format/sanitize.js';
 import { sanitizeDay } from '../day.js';
 import { sanitizePlan } from '../planner.js';
 import { normalizeUserWeek } from '../week.js';

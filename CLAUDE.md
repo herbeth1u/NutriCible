@@ -17,7 +17,7 @@ Le dépôt est public. Ne jamais écrire, nulle part (code, `data/`, `config.jso
 7. **Chemins relatifs uniquement** (le site vit sous `/NutriCible/`) : jamais de chemin absolu commençant par `/`.
 8. **Vue ne s'importe que via `src/vue.js`**. Pas d'étape de build, pas d'autre dépendance d'exécution ; une dépendance supplémentaire se vendorise dans `vendor/`.
 9. **Un jour = des calories actives et une case cheat meal** (total Garmin, marche comprise), jamais une classe de jours. Le Planificateur décide sur les seuils numériques de `planner.activity` et sur les apports des repas.
-10. **Données rétrocompatibles** : toute évolution du format des données utilisateur passe par une migration dans `src/backup/migrations.js` (`FORMAT`, `MIGRATIONS`).
+10. **Données rétrocompatibles** : toute évolution du format des données utilisateur passe par une migration dans `src/store/format/migrations.js` (`FORMAT`, `MIGRATIONS`).
 11. **Un seul formateur pour les kcal et les macros** (`fmtInt` dans `src/calc/format.js`, alias `fmtKcal` et `fmtG`) : affichage arrondi à l'unité, sans décimale, identique partout (écarts signés : `fmtSigned`). Toute comparaison à un seuil (densité, tags, filtres) porte sur la valeur affichée (`roundDisplay`). Pas d'arrondi à 5 ou à 10 kcal, pas de `Math.round` ni de `toFixed` direct sur des kcal ou des macros dans `src/`.
 12. **Le budget d'un jour vient de `balanceWeek`** (`src/calc/balance.js`), jamais d'une valeur fixe par jour, jamais stocké (`docs/budget-de-la-semaine.md`).
 13. **Somme des budgets = somme des dépenses + surplus non remboursé**, ce surplus toujours affiché ; garde : `tests/calc/balance-properties.test.mjs`.
@@ -53,7 +53,7 @@ python -m http.server 8000      # interface en local (les modules ES refusent fi
 | Ajouter ou modifier un repas, un aliment | `docs/procedures.md` | le dernier volume de la catégorie dans `data/meals/`, ou `data/foods/` |
 | Changer le tirage ou une règle du planificateur | `docs/planificateur/` (le fichier du sujet) | `src/planner/README.md`, puis le module |
 | Toucher à une action de l'interface | `docs/store.md` | `src/store/README.md`, puis le module |
-| Changer le format d'une sauvegarde | `docs/sauvegarde.md` | `src/backup/migrations.js` |
+| Changer le format d'une sauvegarde | `docs/sauvegarde.md` | `src/store/format/migrations.js` |
 | Modifier un calcul de macros | `docs/architecture.md` | `src/calc/README.md`, puis le module |
 | « Ma journée », semaine type | `docs/jour-et-semaine.md` | `src/day.js`, `src/week.js` |
 | Budget d'un jour, surplus, bonus, cheat meal | `docs/budget-de-la-semaine.md` | `src/calc/README.md`, puis `src/calc/balance.js` |

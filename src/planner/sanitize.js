@@ -1,4 +1,4 @@
-// src/planner/sanitize.js — relecture d'un planning enregistré (stockage du navigateur ou sauvegarde JSON).
+// src/planner/sanitize.js — relecture d'un planning enregistré (stockage du navigateur ou dépôt synchronisé).
 // Entrées : une valeur brute et les plages d'ajustement, plafond de retouches et plafond de calories actives de la config.
 // Sorties : sanitizePlan (planning revalidé, ou null si la structure est inutilisable).
 
@@ -38,11 +38,11 @@ function cleanTweaks(list, pairs, max) {
 }
 
 /**
- * Relit un planning enregistré (stockage du navigateur ou sauvegarde JSON) : calories actives (entier borné à 0 … `activeMax`), cheat meal (booléen
+ * Relit un planning enregistré (stockage du navigateur ou dépôt synchronisé) : calories actives (entier borné à 0 … `activeMax`), cheat meal (booléen
  * strict), listes et graines revalidés ; null si la structure est inutilisable (dont un jour sans calories actives numériques : un planning
  * de version 1, avec des types de journée, est converti par la migration 7 → 8 avant cette lecture). Les repas sont gardés tels quels : un repas supprimé depuis est signalé par `viewPlan`.
  * Un planning enregistré sans `adjust` ni `removed` (ancienne forme) se relit avec `adjust: 1` et `removed: []`.
- * `adjust` (config.planner.adjust) borne les ajustements aux plages de la config ; sans lui (lecture d'une sauvegarde avant le
+ * `adjust` (config.planner.adjust) borne les ajustements aux plages de la config ; sans lui (lecture d'un planning avant le
  * chargement de la config), seuls les nombres strictement positifs sont gardés et la plage est revalidée au chargement.
  * `maxTweaks` (config.planner.tune.maxTweaks) : plafond de retouches par jour, 5 par défaut avant le chargement de la config.
  * @param {any} raw @param {{adjust?: object, maxTweaks?: number, activeMax?: number}} [opts]

@@ -1,7 +1,7 @@
-// tests/sync/upgrade-fixtures.mjs — contenus des sauvegardes des formats 1 à 7 (mêmes formes que tests/backup/migration-8.test.mjs), en sauvegarde JSON et en enregistrements d'un dépôt (ce fichier n'est pas un test).
-import { APP } from '../../src/backup.js';
+// tests/sync/upgrade-fixtures.mjs — contenus des sauvegardes des formats 1 à 7 (mêmes formes que tests/format/migration-8.test.mjs), en sauvegarde JSON et en enregistrements d'un dépôt (ce fichier n'est pas un test).
+import { APP } from '../format/files.mjs';
 import { toRecords } from '../../src/sync/records.js';
-import { meal } from '../backup/fixtures.mjs';
+import { meal } from '../format/fixtures.mjs';
 import { FICTIVE } from '../helpers.mjs';
 import { NOW, REMOTE, rec } from './connect-helpers.mjs';
 
@@ -10,7 +10,7 @@ const profile7 = (long) => ({ sex: FICTIVE.sex, age: FICTIVE.age, heightCm: FICT
 const day7 = (dayType, tweaks = true) => ({ dayType, global: 1.15, items: [{ meal: 'col-fb-noix-miel', base: 1 }, { meal: 'perso-m1', base: 0.75, own: 1.5, ...(tweaks ? { tweaks: [[0, 'riz-complet', 260]] } : {}) }] });
 const plan7 = (types, tweaks = true) => ({ v: 1, seed: 42, adjust: 0.95, days: types.map((dayType, i) => ({ label: `J${i + 1}`, dayType, seed: 10 + i, adjust: 1.1, meals: [['Dîner', 'perso-m1']], removed: [], ...(tweaks ? { tweaks: [['Dîner', 'perso-m1', 0, 'riz-complet', 260]] } : {}) })) });
 export const ricemeal = (id) => meal(id, `Repas ${id}`, [['riz-complet', 260], ['banane', 100]]);
-/** Sauvegarde d'un format donné : le contenu de chaque format 1 à 7 (§ 6.3 : champs absents des plus anciens). */
+/** Fichier d'un format donné : le contenu de chaque format 1 à 7 (§ 6.3 : champs absents des plus anciens). */
 export const DATA = (f) => ({
   profile: profile7(f >= 3 ? 1800 : null),
   meals: [ricemeal('perso-m1'), ricemeal('perso-m2')],

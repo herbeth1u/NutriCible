@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // Chaque façade `src/<nom>.js` réexporte uniquement depuis `./<nom>/…`.
-const FACADES = ['planner', 'store', 'calc', 'backup'];
+const FACADES = ['planner', 'store', 'calc'];
 
 const stripComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
