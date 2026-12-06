@@ -8,14 +8,14 @@ src/day.js (modèle de « Ma journée ») · src/prefs.js (filtres, tris et ongl
 src/substitute.js (substitution d'aliments : aliments proches, quantité équivalente, variante identique)
 src/activity.js (calories actives d'un jour : lecture bornée d'une saisie et son message ; testé dans `tests/activity.test.mjs`)
 src/swap.js (remplacement d'un seul repas du planificateur : classement des repas proches par kcal, protéines et glucides)
-src/planner.js (façade) · src/planner/ (planificateur de semaine en 19 modules : tirage à graine, budgets, règles dures, jour de cheat meal, calories actives d'un jour sans tout retirer, ajustements de portions, retouches de quantités, macros de la semaine, repas retirés, liste de courses ; index : src/planner/README.md)
+src/planner.js (façade) · src/planner/ (planificateur de semaine en 20 modules : tirage à graine, budgets, règles dures, jour de cheat meal, calories actives d'un jour sans tout retirer, ajustements de portions, retouches de quantités, macros de la semaine, repas retirés, liste de courses ; index : src/planner/README.md)
 src/tweaks.js (retouches de quantités : niveaux, repas retouché, textes ; partagé par src/planner/, day.js, src/store/ et l'interface)
 src/components/   interface Vue : App.js (coque) et un dossier par domaine (index : src/components/README.md)
                   common/ (Modal, Bar, Pills, TweakMark, FoodPicker, ActiveKcalField) · meals/ (MealsTab, MealCard, MealDetail, MealMacros, IngredientList, MealFormDialog, MealSheetDialog, MealSwapDialog)
                   planner/ (PlannerTab, PlannerDay, PlannerSummary, PlannerShopping) · foods/ (FoodsTab, FoodFormDialog, FoodDeleteDialog)
                   substitution/ (SubstitutionsTab, SubstitutePanel, SubstituteDialog) · day/ (MyDayPanel) · targets/ (TargetsTab, TargetsBalance, ProfileDialog) · backup/ (ExportDialog) · sync/ (SyncIndicator, SyncDialog)
 data/             manifest.json · meals/ (volumes de repas) · foods/ (volumes d'aliments) · internal-ingredients.json · days.json (semaine d'origine) · config.json
-scripts/          validate-data.mjs (lanceur) · validate/ (contrôles de data/ en 10 modules ; index : scripts/validate/README.md)
+scripts/          validate-data.mjs (lanceur) · validate/ (contrôles de data/ en 12 modules ; index : scripts/validate/README.md)
 tests/            node --test ; tests/repo/ : taille, imports, index, façades, chemins cités ; tests/data/ : validation, manifeste, règles du recueil
 docs/             documentation par sujet        vendor/  Vue vendorisé
 ```
