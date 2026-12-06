@@ -4,6 +4,7 @@ import { createClock, formatT, newDeviceId, parseT } from '../../src/sync/hlc.js
 import { liveValues, merge, stamp, toRecordMap } from '../../src/sync/merge.js';
 import { fingerprint, isDeletable } from '../../src/sync/records.js';
 import { mulberry32 } from '../../src/planner/rng.js';
+import { SyncError } from '../../src/sync/errors.js';
 
 export { mulberry32 };
 
@@ -120,4 +121,70 @@ export function simulate(seed, { startMs, jumpMs }, { naive = false, steps = 400
   const keys = Object.keys(produced);
   const oracle = keys.length === Object.keys(remote.records).length && keys.every((k) => remote.records[k]?.t === produced[k]);
   return { converged, oracle, ...stats };
+}
+
+/**
+ * Faux `fetch` (aucun réseau) : `routes` = [{ method?, url (texte exact ou RegExp), reply }] ; `reply` = une réponse ou `(appel, n) => réponse`.
+ * Réponse : { status = 200, headers = {}, json | text, hang (ne répond jamais), hangBody (en-têtes reçus, corps jamais lu), error (rejet du fetch) }.
+ * `.calls` garde chaque appel : { url, method, headers (minuscules), rawHeaders (tels que passés), body, init }. Une requête sans route échoue bruyamment.
+ */
+export function createFakeFetch(routes) {
+  const calls = [];
+  const never = (signal) => new Promise((_, reject) => {
+    const abort = () => reject(new DOMException('interrompu', 'AbortError'));
+    if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort);
+  });
+  const fake = async (url, init = {}) => {
+    const call = { url: String(url), method: init.method ?? 'GET', headers: Object.fromEntries(new Headers(init.headers).entries()), rawHeaders: init.headers, body: init.body, init };
+    calls.push(call);
+    const route = routes.find((r) => (!r.method || r.method === call.method) && (r.url instanceof RegExp ? r.url.test(call.url) : r.url === call.url));
+    if (!route) throw new Error(`fetch simulé : aucune route pour ${call.method} ${call.url}`);
+    const spec = typeof route.reply === 'function' ? await route.reply(call, calls.length) : route.reply;
+    if (spec.error) throw spec.error;
+    if (spec.hang) return never(init.signal);
+    if (spec.hangBody) return { status: spec.status ?? 200, headers: new Headers(spec.headers), text: () => never(init.signal) };
+    const body = spec.json !== undefined ? JSON.stringify(spec.json) : (spec.text ?? '');
+    return new Response(spec.status === 304 ? null : body, { status: spec.status ?? 200, headers: spec.headers });
+  };
+  fake.calls = calls;
+  return fake;
+}
+
+/**
+ * Fournisseur en mémoire qui respecte le contrat de l'interface (§ 3.8) : une révision `{ sha }` par écriture, `conflict` si la révision est périmée,
+ * `unchanged` si elle est à jour. Pannes : `failNext(op, kind | SyncError, options)` fait échouer le prochain appel de `op` ('check', 'pull', 'push').
+ * Latence : `setLatency(ms)` attend `wait(ms)` (injecté, pour les horloges simulées) avant chaque appel. Un autre appareil : `writeRemote(text)`.
+ */
+export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
+  let file = null;
+  let seq = 0;
+  let latency = 0;
+  const faults = [];
+  const calls = [];
+  const enter = async (op, args) => {
+    calls.push({ op, args });
+    if (latency > 0) await wait(latency);
+    const at = faults.findIndex((f) => f.op === op);
+    if (at >= 0) throw faults.splice(at, 1)[0].error;
+  };
+  const write = (text) => { seq += 1; file = { text, sha: `mem${seq}` }; return { sha: file.sha }; };
+  return {
+    id: 'memory',
+    calls,
+    failNext(op, error, options) { faults.push({ op, error: error instanceof Error ? error : new SyncError(error, `panne simulée (${error})`, options) }); },
+    setLatency(ms) { latency = ms; },
+    writeRemote: write,
+    remote: () => (file ? { ...file } : null),
+    async check() { await enter('check', []); return { ok: true, isPrivate }; },
+    async pull(rev = null) {
+      await enter('pull', [rev]);
+      if (!file) return { status: 'empty' };
+      return rev?.sha === file.sha ? { status: 'unchanged' } : { status: 'ok', text: file.text, rev: { sha: file.sha } };
+    },
+    async push(text, rev = null) {
+      await enter('push', [text, rev]);
+      if ((file?.sha ?? null) !== (rev?.sha ?? null)) throw new SyncError('conflict', 'révision périmée');
+      return { rev: write(text) };
+    },
+  };
 }

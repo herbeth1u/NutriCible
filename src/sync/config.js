@@ -1,6 +1,6 @@
 // src/sync/config.js — constantes de la synchronisation (périodes, plafonds, recul, chemin et format du fichier distant).
 // Entrées : aucune (valeurs fixes, non configurables par l'utilisateur).
-// Sorties : POLL_MS, PUSH_DEBOUNCE_MS, MIN_WRITE_GAP_MS, MAX_REQ_PER_MIN, MAX_CONFLICT_RETRIES, BACKOFF_BASE_MS, BACKOFF_MAX_MS, RATELIMIT_MIN_WAIT_MS, FOCUS_THROTTLE_MS, REPO_CHECK_MS, SYNC_PATH, SYNC_FORMAT.
+// Sorties : POLL_MS, PUSH_DEBOUNCE_MS, MIN_WRITE_GAP_MS, MAX_REQ_PER_MIN, MAX_CONFLICT_RETRIES, BACKOFF_BASE_MS, BACKOFF_MAX_MS, RATELIMIT_MIN_WAIT_MS, FOCUS_THROTTLE_MS, REPO_CHECK_MS, REQUEST_TIMEOUT_MS, SYNC_PATH, SYNC_FORMAT.
 
 /** Période du sondage, onglet visible. */
 export const POLL_MS = 20_000;
@@ -21,6 +21,8 @@ export const RATELIMIT_MIN_WAIT_MS = 60_000;
 export const FOCUS_THROTTLE_MS = 2_000;
 /** Période de la revérification « dépôt privé » (30 minutes). */
 export const REPO_CHECK_MS = 1_800_000;
+/** Délai maximal d'une requête au fournisseur ; au-delà, l'erreur est `network`. */
+export const REQUEST_TIMEOUT_MS = 15_000;
 /** Chemin du fichier distant, à la racine du dépôt. */
 export const SYNC_PATH = 'nutricible-sync.json';
 /** Format du fichier distant (structure des enregistrements) ; `dataFormat` suit `FORMAT` de `src/backup/migrations.js`. */
