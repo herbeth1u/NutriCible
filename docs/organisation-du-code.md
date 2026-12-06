@@ -1,14 +1,14 @@
 # Organisation du code
 
-Règles de taille et de découpage du dépôt. Raison d'être : un fichier se relit **en entier** à chaque modification ; un petit fichier rend une correction peu coûteuse et garde le contexte court.
+Règles de taille et de découpage du dépôt. Un fichier se relit **en entier** à chaque modification : petit, il est peu coûteux à corriger.
 
 ## État du dépôt
 
 Aucun fichier édité à la main ne dépasse son plafond, et il n'existe aucune liste d'exceptions : un fichier trop gros se découpe.
 
 - **Données** : `data/manifest.json` déclare les volumes ; `data/meals/` (un fichier par volume de catégorie) et `data/foods/` (un fichier par type) sont assemblés au chargement par `src/data-loader.js`. `config.json`, `days.json` et `internal-ingredients.json` restent entiers.
-- **Code métier** : trois façades derrière lesquelles vivent les modules, chacune avec l'index de son dossier : `src/planner.js` → `src/planner/` (19 modules), `src/store.js` → `src/store/` (11), `src/calc.js` → `src/calc/` (10). Les petits modules (`day`, `week`, `prefs`, `season`, `substitute`, `swap`, `tweaks`, `notion-export`) restent à plat.
-- **Validation** : lanceur `scripts/validate-data.mjs`, contrôles dans `scripts/validate/`.
+- **Code métier** : trois façades derrière lesquelles vivent les modules, chacune avec l'index de son dossier : `src/planner.js` → `src/planner/` (20 modules), `src/store.js` → `src/store/` (18), `src/calc.js` → `src/calc/` (10). Les petits modules (`day`, `week`, `prefs`, `season`, `substitute`, `swap`, `tweaks`, `notion-export`) restent à plat.
+- **Validation** : `scripts/validate-data.mjs` et `scripts/validate/`.
 - **Interface** : `src/components/App.js` à la racine, un dossier par domaine dans `src/components/` (index : `src/components/README.md`), sept feuilles de style dans `src/styles/`.
 - **Tests** : `tests/<domaine>/` ; les petits modules gardent un fichier de test à plat.
 - **Documentation** : `docs/`, index dans `docs/README.md`.
@@ -19,9 +19,9 @@ Aucun fichier édité à la main ne dépasse son plafond, et il n'existe aucune 
 
 | Famille | Cible | Plafond |
 |---|---|---|
-| Code (`src/`, `scripts/`), données (`data/`), tests (`tests/`), autres fichiers | 12 Ko | 30 Ko |
-| `README.md`, `docs/**/*.md` | 8 Ko | 30 Ko |
-| `CLAUDE.md` (chargé à chaque session) | 6 Ko | 8 Ko |
+| Code (`src/`, `scripts/`), données (`data/`), tests (`tests/`), autres fichiers | 15 Ko | 30 Ko |
+| `README.md`, `docs/**/*.md` | 15 Ko | 30 Ko |
+| `CLAUDE.md` (chargé à chaque session) | 12 Ko | 20 Ko |
 
 ## Les sept règles
 
@@ -75,16 +75,15 @@ Les règles 2 et 6 ne sont pas contrôlées par un test : elles se relisent en P
 ## Ajouter un module
 
 - Une phrase sans « et » le décrit ; il a un nom en `kebab-case.js` et vit dans le dossier de son domaine.
-- Il reste sous la cible de 12 Ko et porte un en-tête de trois lignes.
+- Il reste sous la cible de 15 Ko et porte un en-tête de trois lignes.
 - Ajouter sa ligne à l'index du dossier, et son test dans `tests/<domaine>/`.
 - Importer les sous-modules directement, pas une façade ; vérifier qu'aucun cycle n'apparaît.
 - Aucune donnée personnelle : règle n° 1 de `CLAUDE.md`.
 
 ## Travailler avec git
 
-- Passer par `git push` (intégration GitHub native de Claude), pas par le connecteur (`push_files`, `create_or_update_file`) : dépôt attaché en écriture, clone `--depth 1`, branche `claude/<sujet>`, `git push -u origin claude/<sujet>`, puis PR.
-- Ouvrir la PR avec l'API REST : `gh api repos/herbeth1u/NutriCible/pulls -f title=… -f head=claude/<sujet> -f base=main -F body=@fichier`. `create_pull_request` du connecteur échoue (erreur 400, en-tête manquant) et `gh pr create` aussi (GraphQL indisponible dans les sessions Claude). Un `--draft` s'obtient avec `-F draft=true`.
-- Chercher avec `git grep`, puis lire le seul fichier utile.
-- Fichier hors plafond à modifier : le découper d'abord, dans un commit séparé, puis faire la modification.
+- Passer par `git push` (intégration GitHub native de Claude), pas par le connecteur (`push_files`) : dépôt attaché en écriture, clone `--depth 1`, branche `claude/<sujet>`, `git push -u origin claude/<sujet>`, puis PR.
+- Ouvrir la PR avec l'API REST : `gh api repos/herbeth1u/NutriCible/pulls -f title=… -f head=claude/<sujet> -f base=main -F body=@fichier` (ni `create_pull_request`, erreur 400, ni `gh pr create`, GraphQL indisponible). Brouillon : `-F draft=true`.
+- `git grep`, puis lire le seul fichier utile ; fichier hors plafond : le découper d'abord, en commit séparé.
 - Le proxy de l'intégration refuse la suppression d'une branche distante (403) ; `.github/workflows/` peut être refusé faute du droit « workflow ».
-- Découper un fichier avec `git mv` quand c'est possible : l'historique (`git blame`) suit le fichier d'origine ; sinon le message de PR le cite.
+- Découper avec `git mv` quand c'est possible (l'historique suit le fichier d'origine) ; sinon le message de PR le cite.

@@ -1,5 +1,5 @@
 // tests/sync/helpers.mjs — outils des tests de synchronisation : horodatages de référence, enregistrements aléatoires, application d'une fusion
-// et simulation du § 4.1 (3 appareils, 400 pas) avec le code du dépôt (ce fichier n'est pas un test).
+// et simulation (3 appareils, 400 pas) avec le code du dépôt (ce fichier n'est pas un test).
 import { createClock, formatT, newDeviceId, parseT } from '../../src/sync/hlc.js';
 import { liveValues, merge, stamp, toRecordMap } from '../../src/sync/merge.js';
 import { fingerprint, isDeletable } from '../../src/sync/records.js';
@@ -8,7 +8,7 @@ import { SyncError } from '../../src/sync/errors.js';
 
 export { mulberry32 };
 
-/** Appareils de référence du § 4.4 et horodatage `t(ms, compteur, appareil)`. */
+/** Appareils de référence et horodatage `t(ms, compteur, appareil)`. */
 export const A = 'aaaaaaaa';
 export const B = 'bbbbbbbb';
 export const C = 'cccccccc';
@@ -19,7 +19,7 @@ export const dead = (when) => ({ t: when, x: 1 });
 /** Table clé → enregistrement de l'horodatage `t` : l'enregistrement est déterminé par son horodatage (deux `t` égaux = le même enregistrement). */
 const recordAt = (when) => (parseT(when).wall % 20 === 0 ? dead(when) : live(when, `v@${when}`));
 const DEVICES = [A, B, C];
-export const RECORD_KEYS = ['profile', 'meal/m1', 'meal/m2', 'meal/m3', 'food/f1', 'future/z'];
+const RECORD_KEYS = ['profile', 'meal/m1', 'meal/m2', 'meal/m3', 'food/f1', 'future/z'];
 
 /** Dictionnaire aléatoire d'enregistrements (graine fixe) : horodatages tirés dans un petit ensemble pour provoquer des égalités et des conflits. */
 export function randomRecords(rand, size = 5) {
@@ -46,15 +46,15 @@ function applyMerged(dev, merged) {
 const sameRecords = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, r]) => r.t === b[key]?.t);
 const maxT = (records) => Object.values(records).reduce((m, r) => (r.t > m ? r.t : m), '');
 
-/** Horloge murale simple (la comparaison du § 4.1) : le temps du système, sans compteur ni lecture des horodatages distants. */
+/** Horloge murale simple (la comparaison de référence) : le temps du système, sans compteur ni lecture des horodatages distants. */
 const wallClock = (deviceId, now) => ({ tick: () => formatT(Math.max(0, now()), 0, deviceId), recv() {} });
 
-/** Profils de décalage d'horloge du § 4.1 : au départ et par saut. */
+/** Profils de décalage d'horloge : au départ et par saut. */
 export const OFFSETS = { extreme: { startMs: 2 * 86_400_000, jumpMs: 30 * 60_000 }, realiste: { startMs: 120_000, jumpMs: 10_000 } };
 const KEYS = ['profile', 'meal/m0', 'meal/m1', 'meal/m2', 'food/f0', 'edit/e0'];
 
 /**
- * Simulation du § 4.1 : 3 appareils (`steps` pas ; temps réel +0 à 60 s par pas ; 10 % de bascules hors ligne, 4 % de sauts d'horloge). À chaque pas, un
+ * Simulation : 3 appareils (`steps` pas ; temps réel +0 à 60 s par pas ; 10 % de bascules hors ligne, 4 % de sauts d'horloge). À chaque pas, un
  * appareil modifie (60 %, horodaté tout de suite par `stamp`) ou lit puis envoie (lecture au pas voulu, envoi à son pas suivant : un envoi sur une
  * révision périmée est un conflit, résolu par une relecture). À la fin, tous en ligne, 12 tours d'échanges.
  * Renvoie `{ converged, oracle, violations, modifications, pushes, conflicts }` : `violations` = modifications dont l'horodatage n'est pas supérieur à celui
@@ -151,7 +151,7 @@ export function createFakeFetch(routes) {
 }
 
 /**
- * Fournisseur en mémoire qui respecte le contrat de l'interface (§ 3.8) : une révision `{ sha }` par écriture, `conflict` si la révision est périmée,
+ * Fournisseur en mémoire qui respecte le contrat de l'interface : une révision `{ sha }` par écriture, `conflict` si la révision est périmée,
  * `unchanged` si elle est à jour. Pannes : `failNext(op, kind | SyncError, options)` fait échouer le prochain appel de `op` ('check', 'pull', 'push').
  * Latence : `setLatency(ms)` attend `wait(ms)` (injecté, pour les horloges simulées) avant chaque appel. Un autre appareil : `writeRemote(text)`.
  */
@@ -189,4 +189,4 @@ export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Prom
   };
 }
 
-export { createFakeTimers, createFakeEnv } from './fake-timers.mjs';
+export { createFakeTimers } from './fake-timers.mjs';

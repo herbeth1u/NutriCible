@@ -15,7 +15,7 @@ export const BASES = [
 ];
 export const DEFAULT_BASIS = 'kcal';
 export const NEAR_LIMIT = 8; // aliments proches proposés sans recherche
-export const SEARCH_LIMIT = 24; // résultats d'une recherche libre
+const SEARCH_LIMIT = 24; // résultats d'une recherche libre
 
 /** Part des kcal venant des protéines, glucides et lipides (4, 4 et 9 kcal/g). */
 export function macroShares(food) {

@@ -1,4 +1,4 @@
-// tests/ai/store.test.mjs : la couche magasin de l'IA (aiLines, variantsItems/Prompt/Reply, formAiItem, aiReply) : cas 38 à 41, 50 et 70 à 73 de 8 des specs.
+// tests/ai/store.test.mjs : la couche magasin de l'IA (aiLines, variantsItems/Prompt/Reply, formAiItem, aiReply) : cas 38 à 41, 50 et 70 à 73.
 // Store importé avec un stockage factice, comme tests/variants/store.test.mjs ; profil FICTIF. Aucun appel réseau : `fetch` est neutralisé.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,6 @@ const load = async (file) => JSON.parse(await readFile(join(DATA, file), 'utf8')
 const memory = new Map();
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => (memory.has(k) ? memory.get(k) : null), setItem: (k, v) => { memory.set(k, String(v)); }, removeItem: (k) => { memory.delete(k); } } });
 const { generateWeek } = await import('../../src/planner.js');
-const C = await import('../../src/calc.js');
 let n = 0;
 const boot = async () => {
   n += 1;

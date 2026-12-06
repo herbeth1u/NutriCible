@@ -49,7 +49,7 @@ test('garde-fou : sur 40 graines (femme fictive), aucun jour sous le minimum de 
       for (const d of P.viewPlan(ctx, P.generateWeek(ctx, { seed: s * 7919 + 1 })).days) {
         if (d.cheat) continue;
         days += 1;
-        if (d.adjusted.protein >= d.target.protein.min - 1e-9) prot += 1; // minimum seul : le maximum n'est plus un critère (spécifications du lot 3)
+        if (d.adjusted.protein >= d.target.protein.min - 1e-9) prot += 1; // minimum seul : le maximum n'est plus un critère
         if (d.factor <= 0.8 + 1e-9) low += 1;
       }
     }

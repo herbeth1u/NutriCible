@@ -1,4 +1,4 @@
-// tests/sync/limiter.test.mjs — plafond de requêtes (invariant 10) et recul exponentiel (§ 5.2, § 5.4).
+// tests/sync/limiter.test.mjs — plafond de requêtes (invariant 10) et recul exponentiel.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { backoffMs, createLimiter } from '../../src/sync/limiter.js';
@@ -66,7 +66,7 @@ test('invariant 10 : 10 minutes d\'activité intense, jamais plus de 20 requête
   for (let i = 1; i < writes.length; i += 1) assert.ok(writes[i] - writes[i - 1] >= 1_000, `écritures à ${writes[i - 1]} et ${writes[i]}`);
 });
 
-// Recul (§ 5.4) : min(2 000 × 2^(n−1), 300 000) × (1 + (2 × random − 1) × 0,2).
+// Recul : min(2 000 × 2^(n−1), 300 000) × (1 + (2 × random − 1) × 0,2).
 test('recul : valeurs exactes avec random = 0,5, puis plafond à 300 000', () => {
   const values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 2_000].map((n) => backoffMs(n, () => 0.5));
   assert.deepEqual(values, [2_000, 4_000, 8_000, 16_000, 32_000, 64_000, 128_000, 256_000, 300_000, 300_000, 300_000, 300_000]);

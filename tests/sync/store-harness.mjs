@@ -14,7 +14,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 });
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
-export const load = async (file) => JSON.parse(await readFile(join(DATA, file), 'utf8'));
+const load = async (file) => JSON.parse(await readFile(join(DATA, file), 'utf8'));
 export const KEY = (k) => `nutricible:v1:${k}`;
 export const stored = (k) => (memory.has(KEY(k)) ? JSON.parse(memory.get(KEY(k))) : undefined);
 export const CONN = { provider: 'github', repo: 'octo/prive', token: 'ghp_FAKE0123456789abcdefTOKEN' };

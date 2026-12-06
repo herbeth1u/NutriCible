@@ -42,7 +42,7 @@ export function ingredientLine(line) {
   return `${qtyText(line.qty)} ${unit} ${withDe(name, f?.keepCase)}${state}${f?.estimated ? '*' : ''}`;
 }
 
-export function mealRow(m) {
+function mealRow(m) {
   const t = m.totals;
   const prep = [m.prep && `Préparation : ${m.prep}`, m.variant && `Variante : ${m.variant}`].filter(Boolean).join('\n');
   const ingredients = m.cheat

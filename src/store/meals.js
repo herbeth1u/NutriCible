@@ -1,6 +1,6 @@
 // src/store/meals.js — repas perso : noms, brouillons de duplication et de substitution, fiche repas, enregistrement et suppression.
 // Entrées : state.user.meals, les repas résolus (derived.js) ; les boîtes de dialogue (ui.js).
-// Sorties : mealNames, uniqueMealName, duplicateDraft, substitutionDraft, findIdentical, duplicateMeal, editMeal, openMealSheet, startSubstitution, saveMeal, deleteMeal.
+// Sorties : mealNames, duplicateDraft, substitutionDraft, findIdentical, duplicateMeal, editMeal, openMealSheet, startSubstitution, saveMeal, deleteMeal.
 
 import * as C from '../calc.js';
 import { uid } from './ids.js';
@@ -13,7 +13,7 @@ import { pushDialog } from './ui.js';
 // ------------------------------------------------------------------ repas perso
 export const mealNames = (exceptId) => meals.value.filter((m) => m.id !== exceptId).map((m) => m.name);
 
-export function uniqueMealName(base) {
+function uniqueMealName(base) {
   const taken = mealNames();
   let n = base;
   for (let i = 2; C.nameTaken(n, taken); i += 1) n = `${base} ${i}`;

@@ -12,14 +12,14 @@ import { statusMessage } from '../sync/messages.js';
 import { fingerprint } from '../sync/records.js';
 import { upgradeRemote } from '../sync/upgrade.js';
 
-/** Valeur par défaut d'un singleton (§ 5.5) : le profil vide, « Ma journée » vide, ou null (semaine d'origine, pas de planning). Un appareil jamais renseigné n'efface rien. */
+/** Valeur par défaut d'un singleton : le profil vide, « Ma journée » vide, ou null (semaine d'origine, pas de planning). Un appareil jamais renseigné n'efface rien. */
 export function isDefault(key, value) {
   if (value === null || value === undefined) return true;
   const empty = key === 'profile' ? emptyProfile() : key === 'day' ? emptyDay() : null;
   return empty !== null && fingerprint(value) === fingerprint(empty);
 }
 
-/** Migration d'un état de format ancien : la chaîne MIGRATIONS des données locales (`migrateLocal`), sur une table en mémoire (§ 6.3). */
+/** Migration d'un état de format ancien : la chaîne MIGRATIONS des données locales (`migrateLocal`), sur une table en mémoire. */
 export function migrateInMemory(user, from, to) {
   if (to !== FORMAT) throw new RangeError(`migrateInMemory : seul le format courant (${FORMAT}) est un format d'arrivée`);
   const table = new Map(STORED_KEYS.map((k) => [k, user[k]]));
@@ -28,10 +28,10 @@ export function migrateInMemory(user, from, to) {
   return Object.fromEntries(STORED_KEYS.map((k) => [k, table.get(k)]));
 }
 
-/** La mise à niveau du dépôt (§ 6.3) pour une horloge : `(records, fromFormat) → enregistrements au format courant`, celle que le moteur et la connexion appellent. */
+/** La mise à niveau du dépôt pour une horloge : `(records, fromFormat) → enregistrements au format courant`, celle que le moteur et la connexion appellent. */
 export const upgradeWith = (clock) => (records, fromFormat) => upgradeRemote({ records, fromFormat, toFormat: FORMAT, migrate: migrateInMemory, clock }).records;
 
-/** Échec typé → résultat { ok: false } : jamais le message d'origine (il pourrait citer le jeton), seulement le texte du § 5.4. */
+/** Échec typé → résultat { ok: false } : jamais le message d'origine (il pourrait citer le jeton), seulement le texte prévu pour chaque `kind`. */
 export function failOf(e, now) {
   const kind = typeof e?.kind === 'string' && statusMessage(e.kind) !== null ? e.kind : 'server';
   return { ok: false, kind, message: statusMessage(kind, { retryAt: Number.isFinite(e?.retryAfterMs) ? now() + e.retryAfterMs : null }) };

@@ -1,4 +1,4 @@
-// src/sync/limiter.js — plafond de requêtes (fenêtre glissante de 60 s, écart minimal entre écritures) et recul exponentiel des reprises (§ 5.2, § 5.4).
+// src/sync/limiter.js — plafond de requêtes (fenêtre glissante de 60 s, écart minimal entre écritures) et recul exponentiel des reprises.
 // Entrées : `now()` (ms, injecté), `maxPerMin`, `minWriteGapMs` ; pour le recul, le rang de l'erreur consécutive et un tirage `random` dans [0, 1[.
 // Sorties : createLimiter (reserve, backoffMs), backoffMs.
 

@@ -6,8 +6,6 @@ import { fold } from '../variants/name.js';
 
 export { fold };
 
-/** Mot qui ouvre la ligne d'en-tête ; la ligne complète est `headerOf(ai.formatVersion)`. */
-export const HEADER_WORD = 'NUTRICIBLE';
 export const headerOf = (version) => `NUTRICIBLE REPAS v${version}`;
 /** Ligne qui ferme la réponse : sans elle, la réponse est incomplète. */
 export const END = 'FIN';

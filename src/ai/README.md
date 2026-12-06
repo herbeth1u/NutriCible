@@ -1,6 +1,6 @@
 # src/ai/
 
-Couche IA par copier-coller, commune aux lots C (variantes, formulaire de repas) et D (recueil entier) : un prompt, un format de réponse (NUTRICIBLE REPAS v1), une analyse, une fonction d'application. Fonctions pures (aucun DOM, aucun Vue, aucun stockage, aucun réseau) ; l'IA ne produit que du texte, jamais un chiffre. Règles et exemples : `docs/variantes.md`.
+Couche IA par copier-coller, commune aux lots C (variantes, formulaire de repas) et D (recueil entier) : un prompt, un format de réponse (NUTRICIBLE REPAS v1), une analyse, une fonction d'application. Fonctions pures (aucun DOM, aucun Vue, aucun stockage, aucun réseau) ; l'IA ne produit que du texte, jamais un chiffre. Règles et exemples : `docs/variantes-ia.md`.
 
 - `format.js` : constantes du format (en-tête, clés, statuts, fin), `fold`, lecture du bloc `ai` de `config.json`, écriture d'une quantité. Exports : `fold`, `headerOf`, `END`, `KEYS`, `STATUS`, `aiConfig`, `qtyText`.
 - `prompt.js` : le gabarit unique et le rendu du prompt. Exports : `TEMPLATE`, `renderBlock`, `buildPrompt`. Un item peut porter `near` (repas voisins : noms déjà pris et ingrédients) pour nettoyer un nom pollué sans doublon.

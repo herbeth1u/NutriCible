@@ -1,6 +1,6 @@
-// src/components/sync/SyncIndicator.js — bouton d'état de la synchronisation dans l'en-tête (§ 7.1), visible sur tous les onglets ; ouvre le dialogue « Synchronisation ».
+// src/components/sync/SyncIndicator.js — bouton d'état de la synchronisation dans l'en-tête, visible sur tous les onglets ; ouvre le dialogue « Synchronisation ».
 // Entrées : state.sync.status et state.sync.lastSyncAt (publiés par le store), l'horloge de la page (rafraîchissement de l'heure relative toutes les 30 s, onglet visible).
-// Sorties : un bouton (icône, libellé court masqué sous 640 px, `aria-label` et `title` complets) et une zone `role="status"` qui n'annonce que les changements du § 7.1.
+// Sorties : un bouton (icône, libellé court masqué sous 640 px, `aria-label` et `title` complets) et une zone `role="status"` qui n'annonce que les changements d'état utiles.
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from '../../vue.js';
 import * as S from '../../store.js';

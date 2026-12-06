@@ -1,4 +1,4 @@
-// src/components/common/AiReplyPanel.js — volet repliable « Améliorer avec une IA » : copier le prompt, coller la réponse, l'analyser (7.4 des specs).
+// src/components/common/AiReplyPanel.js — volet repliable « Améliorer avec une IA » : copier le prompt, coller la réponse, l'analyser.
 // Entrées : props `items` (repas du prompt, vides = copie désactivée), `analyze(itemsEnvoyés, texte, itemsActuels)` (S.aiReply), `actionLabel`, `one` / `many` (nom des repas), `doneText(n)`.
 // Sorties : émet `apply` avec les changements `{ id, ref, patch }` d'une réponse acceptée ; une réponse refusée ou incomplète n'émet rien. Le composant n'écrit nulle part.
 import { computed, ref } from '../../vue.js';

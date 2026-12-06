@@ -1,6 +1,6 @@
 // src/sync/providers/github.js — fournisseur GitHub : lit et écrit `nutricible-sync.json` dans un dépôt privé par l'API « contents » (seul fichier qui connaît l'API GitHub).
 // Entrées : `{ repo: 'propriétaire/dépôt', token }`, puis `{ fetch, label }` (`fetch` injecté ; `label` = identifiant de l'appareil, repris dans le message de commit).
-// Sorties : createGithubProvider, qui renvoie { id, check, pull, push } (interface du § 3.8) ; toute erreur est une SyncError, sans jamais citer le jeton.
+// Sorties : createGithubProvider, qui renvoie { id, check, pull, push } (interface de `providers/index.js`) ; toute erreur est une SyncError, sans jamais citer le jeton.
 
 import { REQUEST_TIMEOUT_MS, SYNC_PATH } from '../config.js';
 import { SyncError } from '../errors.js';
@@ -35,7 +35,7 @@ function retryAfterOf(headers, limitReached) {
   return limitReached && reset !== null ? Math.max(0, reset * 1000 - Date.now()) : undefined;
 }
 
-/** Correspondance du § 3.8 : réponse GitHub en échec → SyncError (message fixe : ni corps de réponse, ni URL, ni en-tête). */
+/** Correspondance des erreurs : réponse GitHub en échec → SyncError (message fixe : ni corps de réponse, ni URL, ni en-tête). */
 function errorOf(status, headers, body) {
   const limitReached = headers.get('x-ratelimit-remaining') === '0';
   const limited = status === 429 || (status === 403 && (limitReached || headers.has('retry-after')));
@@ -43,7 +43,7 @@ function errorOf(status, headers, body) {
   if (status === 401 || status === 403) return new SyncError('auth', `GitHub : jeton refusé ou sans droit suffisant (${status}).`);
   if (status === 404) return new SyncError('notfound', 'GitHub : dépôt ou fichier introuvable (404).');
   if (status === 409 || (status === 422 && /\bsha\b/i.test(body))) return new SyncError('conflict', `GitHub : révision du fichier périmée (${status}).`);
-  return new SyncError('server', `GitHub : réponse inattendue (${status}).`); // 5xx, et tout statut que le § 3.8 ne prévoit pas : reprise par recul
+  return new SyncError('server', `GitHub : réponse inattendue (${status}).`); // 5xx, et tout statut que la correspondance ne prévoit pas : reprise par recul
 }
 
 /**

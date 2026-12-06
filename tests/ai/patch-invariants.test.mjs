@@ -1,4 +1,4 @@
-// tests/ai/patch-invariants.test.mjs : invariants D1 à D7 de 5.9 des specs sur 100 tirages (repas perso et réponses valides aléatoires, tags compris), restitution exacte de l'annulation.
+// tests/ai/patch-invariants.test.mjs : invariants D1 à D7 sur 100 tirages (repas perso et réponses valides aléatoires, tags compris), restitution exacte de l'annulation.
 // Outils : tests/ai/perso.mjs (repas perso fictifs, réponses analysées fabriquées).
 import test from 'node:test';
 import assert from 'node:assert/strict';

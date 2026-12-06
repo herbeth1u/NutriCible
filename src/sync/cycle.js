@@ -1,4 +1,4 @@
-// src/sync/cycle.js — un cycle de synchronisation (§ 5.2) : horodatage, lecture, fusion, application des valeurs distantes, envoi.
+// src/sync/cycle.js — un cycle de synchronisation : horodatage, lecture, fusion, application des valeurs distantes, envoi.
 // Entrées : les dépendances du moteur `d` (provider, codec, clock, port, dataFormat, upgrade?, slot, alive, persist), l'état de session `s` (newSession) et `{ keepalive }`.
 // Sorties : newSession, stampLocal (horodate sans réseau), runCycle (renvoie `{ outcome: 'ok' | 'blocked' | 'upgrade' }` ou lève une SyncError ; ni `state`, ni stockage, ni réseau en direct).
 
@@ -10,7 +10,7 @@ import { fingerprint, fromRecords, isDeletable, kindOf, toRecords } from './reco
 
 /** Champ de l'état utilisateur qui porte chaque type d'enregistrement. */
 const FIELD = { profile: 'profile', week: 'week', day: 'day', plan: 'plan', meal: 'meals', food: 'foods', edit: 'foodEdits', del: 'deletedFoods', repl: 'replacements' };
-/** Au-delà, une requête `keepalive` est refusée par les navigateurs (§ 5.3). */
+/** Au-delà, une requête `keepalive` est refusée par les navigateurs. */
 const KEEPALIVE_MAX_BYTES = 60_000;
 
 /**
@@ -48,7 +48,7 @@ function readRemote(d, text) {
 }
 
 /**
- * Écrit dans l'état les clés gagnées par le distant (§ 5.2 étape 5) : un seul appel `port.apply` avec les champs concernés, puis `meta` mis à l'horodatage
+ * Écrit dans l'état les clés gagnées par le distant (étape 5 du cycle) : un seul appel `port.apply` avec les champs concernés, puis `meta` mis à l'horodatage
  * distant avec l'empreinte de ce que l'état contient réellement (pas d'écho, invariant 6). Un type de clé inconnu n'est jamais appliqué ; une valeur que
  * l'assainissement du port écarte n'est ni appliquée ni retirée du fichier (elle n'a plus d'entrée dans `meta`).
  */
@@ -82,7 +82,7 @@ function applyRemote(d, s, proj, local, remote, merged) {
 }
 
 /**
- * Un cycle (§ 5.2), au plus MAX_CONFLICT_RETRIES tentatives lecture → fusion → envoi sur conflit. Toute requête passe par `d.slot('read' | 'write')`
+ * Un cycle, au plus MAX_CONFLICT_RETRIES tentatives lecture → fusion → envoi sur conflit. Toute requête passe par `d.slot('read' | 'write')`
  * (plafond) et `d.alive()` est appelé après chaque attente. Les modifications faites pendant la lecture sont horodatées après `recv` : leur `t`
  * dépasse tout ce qui a été lu. Aucun envoi sans lecture réussie ni dépôt vérifié privé (invariant 9) ; `blocked` n'écrit rien ; `upgrade` (sans `d.upgrade`) non plus ; avec `d.upgrade(records, fromFormat)`, le dépôt d'un ancien format est migré puis réécrit.
  * Envoi `keepalive` (fermeture de page) seulement si le texte pèse au plus 60 000 octets : l'option est passée en 3ᵉ argument de `provider.push`.
@@ -108,7 +108,7 @@ export async function runCycle(d, s, { keepalive = false } = {}) {
       if (parsed.status === 'blocked' || (parsed.status === 'upgrade' && !d.upgrade)) return { outcome: parsed.status }; // aucune écriture
       if (parsed.status === 'upgrade') {
         if (!s.privateOk) throw new SyncError('public', 'Dépôt non vérifié privé : aucune écriture.');
-        try { remote = d.upgrade(parsed.records, parsed.dataFormat); } catch { throw new SyncError('format', 'Mise à niveau du fichier distant impossible.'); } // § 6.3 : migré en mémoire, réécrit plus bas
+        try { remote = d.upgrade(parsed.records, parsed.dataFormat); } catch { throw new SyncError('format', 'Mise à niveau du fichier distant impossible.'); } // migré en mémoire, réécrit plus bas
         s.rewrite = true;
       } else remote = parsed.records;
       s.rev = res.rev ?? null;

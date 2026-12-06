@@ -1,4 +1,4 @@
-// tests/sync/store-connect.test.mjs — connectSync (lot 5, § 5.5) : ordre sûr des appels, abandons propres, jeton, connexions concurrentes. Fournisseur en mémoire, stockage factice.
+// tests/sync/store-connect.test.mjs — connectSync (lot 5) : ordre sûr des appels, abandons propres, jeton, connexions concurrentes. Fournisseur en mémoire, stockage factice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memory, KEY, CONN, boot, setup, stored } from './store-harness.mjs';
@@ -222,7 +222,7 @@ test('connexions simultanées : la seconde est refusée (busy) sans rien modifie
   S.stopSync();
 });
 
-test('SyncError du fournisseur : seul le texte du § 5.4 est rendu, jamais le message d\'origine (qui pourrait citer le jeton)', async () => {
+test('SyncError du fournisseur : seul le texte du `kind` est rendu, jamais le message d\'origine (qui pourrait citer le jeton)', async () => {
   const { S, provider, deps } = await page();
   provider.failNext('check', new SyncError('auth', `Bad credentials ${CONN.token}`));
   const r = await S.connectSync(INPUT, deps);

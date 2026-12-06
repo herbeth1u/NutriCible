@@ -1,6 +1,6 @@
 // src/planner/rules.js — calories actives du jour, créneaux par seuils, jour de cheat meal et drapeaux de règles d'un repas (aucun tirage).
 // Entrées : `ctx` (config, profil) ou `config` (bloc `planner`), un jour { active, cheat }, un repas résolu, un planning.
-// Sorties : activeOf, slotsFor, optionalSlots, completionSlots, flagsOf, isLegume, foodIdsOf, withPlanMonth… ; monthOf, mealIndex, NEEDS, SLOT (internes).
+// Sorties : activeOf, slotsFor, optionalSlots, completionSlots, isLegume, foodIdsOf, withPlanMonth… ; monthOf, mealIndex, NEEDS, SLOT (internes).
 
 import { isMonth } from '../season.js';
 
@@ -39,7 +39,7 @@ function regularSlots(ctx, a) {
 export const slotsFor = (ctx, day) => (day.cheat === true ? [SLOT.cheat] : regularSlots(ctx, activeOf(day)));
 
 /**
- * Créneaux d'un jour ordinaire qui s'ajoutent au cheat meal d'un jour de cheat, dans l'ordre de la spécification : « Pendant l'effort » (dès
+ * Créneaux d'un jour ordinaire qui s'ajoutent au cheat meal d'un jour de cheat, dans l'ordre voulu : « Pendant l'effort » (dès
  * `effort.optionalFrom`), « Récupération » (s'il existe), Collation, Dîner, Déjeuner, Petit-déjeuner.
  */
 export function completionSlots(ctx, day) {
@@ -62,7 +62,7 @@ export function optionalSlots(ctx, day) {
 }
 
 const FLAGS = new WeakMap(); // config → (repas → drapeaux) : évite de reparcourir les lignes à chaque tirage
-export function flagsOf(meal, config) {
+function flagsOf(meal, config) {
   let byMeal = FLAGS.get(config);
   if (!byMeal) { byMeal = new WeakMap(); FLAGS.set(config, byMeal); }
   let f = byMeal.get(meal);

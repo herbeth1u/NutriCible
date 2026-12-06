@@ -1,4 +1,4 @@
-// tests/calc/balance-properties.test.mjs : propriétés de balanceWeek sur 500 semaines aléatoires reproductibles (les sept invariants de la spécification).
+// tests/calc/balance-properties.test.mjs : propriétés de balanceWeek sur 500 semaines aléatoires reproductibles (les sept invariants du modèle).
 // Générateur congruentiel local : ni Math.random, ni import du Planificateur. Les valeurs de référence sont dans balance.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ function lcg(seed) {
   return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 2 ** 32; };
 }
 
-/** Semaine aléatoire : calories actives de 0 à 2 500 par pas de 25, 0 à 3 jours de cheat meal, plafond de coupe et taux de bonus tirés dans les listes de la spécification. */
+/** Semaine aléatoire : calories actives de 0 à 2 500 par pas de 25, 0 à 3 jours de cheat meal, plafond de coupe et taux de bonus tirés dans des listes fixes. */
 function randomWeek(rnd, rests, base, n = 7) {
   const pick = (list) => list[Math.floor(rnd() * list.length)];
   const cheat = new Set();

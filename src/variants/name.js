@@ -1,4 +1,4 @@
-// src/variants/name.js — nom automatique d'une variante : l'aliment remplacé est remplacé dans le nom du repas (règles de 5.1 des specs).
+// src/variants/name.js — nom automatique d'une variante : l'aliment remplacé est remplacé dans le nom du repas.
 // Entrées : nom du repas, ancien et nouvel aliments (champ `court`), { qualifiers, nameMax } lus dans config.variants par l'appelant.
 // Sorties : variantName ({ name, rule, fallback }), uniqueName, et fold, formes, canon, trouver (testés à part). Pur : aucun DOM, aucun store, aucune config en dur.
 

@@ -20,7 +20,9 @@ Une nouvelle catégorie demande aussi un premier volume `data/meals/<catégorie>
 
 **Changer un seuil ou un coefficient** : uniquement dans `config.json`, jamais en dur dans le code.
 
-**Ajouter un champ de profil** : jamais de valeur par défaut personnelle ; migration dans `src/store/format/migrations.js` si le format de sauvegarde change.
+**Ajouter un champ de profil** : jamais de valeur par défaut personnelle ; migration dans `src/store/format/migrations.js` si le format des données change (procédure ci-dessous).
+
+**Faire évoluer le format des données utilisateur** (invariant n° 10) : incrémenter `FORMAT` et ajouter `MIGRATIONS[n]` (n → n+1) dans `src/store/format/migrations.js` ; elle s'applique aux données du stockage local (`migrateLocal`) **et** au fichier distant de la synchronisation, par le même mécanisme (`docs/synchronisation.md`, « Faire évoluer le format »). Ajouter un test dans `tests/format/` et un test sur un fichier distant de l'ancien format (`tests/sync/upgrade.test.mjs`) ; mettre à jour `docs/modele-de-donnees.md`.
 
 ## Conventions
 

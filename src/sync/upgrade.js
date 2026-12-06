@@ -1,4 +1,4 @@
-// src/sync/upgrade.js — mise à niveau d'un dépôt resté dans un ancien format de données (§ 6.3) : état reconstruit, migré, reprojeté, horodaté.
+// src/sync/upgrade.js — mise à niveau d'un dépôt resté dans un ancien format de données : état reconstruit, migré, reprojeté, horodaté.
 // Entrées : le dictionnaire des enregistrements distants (clé → { t, v } ou { t, x: 1 }), les formats de départ et d'arrivée, `migrate(user, from, to)` (injecté) et l'horloge de hlc.js.
 // Sorties : upgradeRemote → { records, changed, dataFormat } ; fonction pure : aucun accès au store, au réseau ni au stockage.
 

@@ -1,4 +1,4 @@
-// tests/sync/ui-labels.test.mjs — libellés de l'indicateur et du dialogue de synchronisation (§ 7.1 et 7.2, lot 6) : les sept états, l'heure relative, l'annonceur, les textes du test de connexion.
+// tests/sync/ui-labels.test.mjs — libellés de l'indicateur et du dialogue de synchronisation (lot 6) : les sept états, l'heure relative, l'annonceur, les textes du test de connexion.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STATES, createAnnouncer, dateTimeText, describe, relativeTime, syncedText, testResultText } from '../../src/components/sync/labels.js';
@@ -10,7 +10,7 @@ const S = 1000;
 const MIN = 60 * S;
 const H = 60 * MIN;
 
-test('les sept états du § 7.1 : icône, libellé court, texte complet et teinte', () => {
+test('les sept états : icône, libellé court, texte complet et teinte', () => {
   assert.deepEqual(Object.keys(STATES), STATUSES);
   const expected = {
     off: ['☁', '', 'Synchro off', 'Synchronisation désactivée. Touche pour la configurer.', 'neutral'],
@@ -75,7 +75,7 @@ test('annonceur : seuls error, blocked, offline et le retour à idle après une 
   assert.deepEqual(run('syncing', 'idle'), ['', 'Synchronisé'], 'retour à idle après une erreur');
   assert.deepEqual(run('pending', 'syncing', 'idle'), ['', '', ''], 'et une seule fois');
   assert.deepEqual(run('offline'), [STATES.offline.label]);
-  assert.deepEqual(run('syncing', 'idle'), ['', ''], 'le retour en ligne n\'est pas annoncé (§ 7.1 : seulement après une erreur)');
+  assert.deepEqual(run('syncing', 'idle'), ['', ''], 'le retour en ligne n\'est pas annoncé (seulement après une erreur)');
   assert.deepEqual(run('blocked'), [STATES.blocked.label]);
 });
 

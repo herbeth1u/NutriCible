@@ -26,9 +26,6 @@ export function stampedAt(user, ms, device) {
   return toRecordMap(meta, proj);
 }
 
-/** Dictionnaire après application de `toApply` : le local tel que l'état le représenterait une fois les enregistrements distants appliqués. */
-export const afterApply = (local, toApply) => ({ ...local, ...toApply });
-
 const SINGLETONS = ['profile', 'week', 'day', 'plan'];
 const POOL = [...SINGLETONS, 'meal/m1', 'meal/m2', 'meal/m3', 'food/f1', 'food/f2', 'edit/e1', 'del/d1', 'repl/r1/f1', 'future/z'];
 

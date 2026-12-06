@@ -1,4 +1,4 @@
-// tests/sync/triggers.test.mjs — déclencheurs du § 5.3 : une ligne de test par événement, avec minuteurs et page simulés.
+// tests/sync/triggers.test.mjs — déclencheurs : une ligne de test par événement, avec minuteurs et page simulés.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { attachTriggers } from '../../src/sync/triggers.js';

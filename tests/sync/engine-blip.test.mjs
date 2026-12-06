@@ -1,4 +1,4 @@
-// tests/sync/engine-blip.test.mjs — coupure réseau courte : un `online` arrivé moins de 2 s après le dernier cycle ne doit pas laisser le moteur en `offline` (§ 5.3).
+// tests/sync/engine-blip.test.mjs — coupure réseau courte : un `online` arrivé moins de 2 s après le dernier cycle ne doit pas laisser le moteur en `offline`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDevice, mealCopy } from './engine-helpers.mjs';

@@ -1,9 +1,9 @@
-// tests/sync/fixtures.mjs — profils FICTIFS du § 4.2 des spécifications de synchronisation et état utilisateur riche (ce fichier n'est pas un test).
+// tests/sync/fixtures.mjs — profils FICTIFS de synchronisation et état utilisateur riche (ce fichier n'est pas un test).
 import { sanitizeUser } from '../../src/store/format/sanitize.js';
 import { mulberry32 } from '../../src/planner/rng.js';
 import { FICTIVE } from '../helpers.mjs';
 
-/** § 4.2 : repas perso, aliments perso, enregistrements attendus (74 de base : 30 aliments masqués, 20 repas à 2 remplacements, 4 singletons). */
+/** Repas perso, aliments perso, enregistrements attendus (74 de base : 30 aliments masqués, 20 repas à 2 remplacements, 4 singletons). */
 export const SIZES = [
   { meals: 0, foods: 0, records: 74 },
   { meals: 10, foods: 5, records: 89 },
@@ -22,7 +22,7 @@ const mealOf = (i, rnd, foodIds) => ({
   items: foodIds.map((id, j) => [id, 80 + 20 * ((i + j) % 6)]), internal: [],
 });
 
-/** Profil fictif du § 4.2 : profil renseigné (FICTIVE), 30 aliments du recueil masqués, 20 repas du recueil à 2 remplacements, `meals` repas et `foods` aliments perso. */
+/** Profil fictif : profil renseigné (FICTIVE), 30 aliments du recueil masqués, 20 repas du recueil à 2 remplacements, `meals` repas et `foods` aliments perso. */
 export function fictiveUser(meals, foods, seed = 7) {
   const rnd = mulberry32(seed);
   const pad = (n) => String(n).padStart(2, '0');

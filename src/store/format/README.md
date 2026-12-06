@@ -2,8 +2,8 @@
 
 Modèle des données utilisateur : relecture sûre (assainissement) et migrations du format. Ces modules servent à lire le stockage du navigateur, la mise à niveau d'un dépôt synchronisé et la synchronisation ; il n'y a plus d'export ni d'import de fichier. Pas de façade : les importeurs (store, composants, tests) importent le module voulu directement. Les données utilisateur contiennent le profil (données personnelles) : jamais dans le dépôt.
 
-- `sanitize.js` : modèle vide des données utilisateur et relecture sûre (clés connues, bons types). Exports : `emptyUser`, `EDIT_KEYS`, `sanitizeProfile`, `sanitizeMeal`, `sanitizeFood`, `sanitizeUser` ; `isObj`, `num` et `str` servent à `migrations.js`.
-- `migrations.js` : format courant et migrations successives (n → n+1), migration du stockage local. Exports : `FORMAT`, `MIGRATIONS`, `RAW_REFERENCE`, `DAY_TABLE`, `toRawReference`, `dropMealContexts`, `toActiveCheat`, `migrateData`, `migrate`, `STORED_KEYS`, `migrateLocal`.
+- `sanitize.js` : modèle vide des données utilisateur et relecture sûre (clés connues, bons types). Exports : `emptyUser`, `EDIT_KEYS`, `sanitizeProfile`, `sanitizeUser` ; `isObj` et `num` servent à `migrations.js`.
+- `migrations.js` : format courant et migrations successives (n → n+1), migration du stockage local. Exports : `FORMAT`, `MIGRATIONS`, `RAW_REFERENCE`, `DAY_TABLE`, `dropMealContexts`, `toActiveCheat`, `migrate`, `STORED_KEYS`, `migrateLocal`.
 
 ## Ordre des dépendances
 

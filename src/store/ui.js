@@ -1,6 +1,6 @@
 // src/store/ui.js — interface : onglet, pile de boîtes de dialogue, toast, thème, copie dans le presse-papiers, téléchargement.
 // Entrées : state (state.ui, state.theme) ; le DOM quand il existe (le module reste importable sous Node).
-// Sorties : setTab, openDialog, pushDialog, replaceDialog, closeDialog, closeAllDialogs, toast, cycleTheme, copyText, copyWithToast, downloadFile ; applyTheme (interne au dossier).
+// Sorties : setTab, openDialog, pushDialog, replaceDialog, closeDialog, closeAllDialogs, toast, cycleTheme, copyWithToast, downloadFile ; applyTheme (interne au dossier).
 
 import { state } from './state.js';
 
@@ -32,7 +32,7 @@ export function applyTheme() {
 }
 export function cycleTheme() { state.theme = state.theme === 'auto' ? 'dark' : state.theme === 'dark' ? 'light' : 'auto'; }
 
-export async function copyText(text) {
+async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* repli ci-dessous */ }
   try {
     const ta = document.createElement('textarea');

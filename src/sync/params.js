@@ -1,9 +1,9 @@
 // src/sync/params.js — le paramètre de synchronisation saisi par l'utilisateur : dépôt « propriétaire/nom » et jeton, nettoyés avant tout usage (cas 37 et 38).
 // Entrées : le texte saisi (dépôt, URL ou jeton collés, avec espaces ou retours à la ligne).
-// Sorties : REPO_PATTERN, normalizeRepo (texte réduit ou null), cleanToken (texte sans blanc) ; fonctions pures, sans état.
+// Sorties : normalizeRepo (texte réduit ou null), cleanToken (texte sans blanc) ; fonctions pures, sans état.
 
-/** Forme valide d'un dépôt (§ 7.2) : propriétaire, barre oblique, nom. */
-export const REPO_PATTERN = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
+/** Forme valide d'un dépôt : propriétaire, barre oblique, nom. */
+const REPO_PATTERN = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
 
 const URL_PREFIX = /^(?:https?:\/\/)?(?:www\.)?github\.com\//i;
 

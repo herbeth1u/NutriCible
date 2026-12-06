@@ -2,7 +2,7 @@
 // Fonctions pures (aucun DOM, aucun Vue, aucun stockage, aucun import) : feuille de src/calc/. Aucun arrondi : l'affichage passe par fmtInt.
 // Entrées : les jours { active, cheat, cheatKcal? }, la dépense de repos du profil (restKcal), les paramètres de config (balanceParams).
 // Sorties : balanceParams, balanceWeek, consumeActive.
-// Algorithme : spécification « Modèle de calcul », étapes 1 à 7. Le module n'est appelé que si le profil est complet.
+// Algorithme : étapes 1 à 7 de `docs/budget-de-la-semaine.md`. Le module n'est appelé que si le profil est complet.
 
 /** Paramètres du calcul, lus dans config.json (cheat.kcal, balance.cutCap, balance.eveBonus). */
 export function balanceParams(config) {

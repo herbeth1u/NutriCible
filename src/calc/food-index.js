@@ -1,6 +1,6 @@
 // src/calc/food-index.js — index des aliments visibles (recueil, perso, modifications), aliments composés, contrôle des kcal, unicité des noms.
 // Entrées : aliments du recueil et perso, ingrédients internes, modifications et suppressions ; config pour le contrôle des kcal.
-// Sorties : recipePer100, buildFoodIndex, kcalWarning, nameTaken.
+// Sorties : buildFoodIndex, kcalWarning, nameTaken.
 
 import { normalize } from './format.js';
 import { isConvertible } from './cooking-states.js';
@@ -8,7 +8,7 @@ import { add, normPer100, scale, zero } from './macros.js';
 
 // ---------------------------------------------------------------- aliments composés et index
 /** Valeurs pour 100 g de produit fini = somme des ingrédients de la recette (recipe : [[id, g], ...]). */
-export function recipePer100(recipe, lookup) {
+function recipePer100(recipe, lookup) {
   let m = zero();
   for (const [id, g] of recipe) {
     const p = lookup(id);

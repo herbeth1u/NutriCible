@@ -1,4 +1,4 @@
-// tests/calc/balance.test.mjs : valeurs de référence de la spécification (semaines A, A0, B, B2, C, D, quatre profils fictifs, ±1 kcal) et cas limites.
+// tests/calc/balance.test.mjs : valeurs de référence (semaines A, A0, B, B2, C, D, quatre profils fictifs, ±1 kcal) et cas limites.
 // Propriétés sur semaines aléatoires : balance-properties.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';

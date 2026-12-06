@@ -75,7 +75,7 @@ export const tweakLevelLabel = (level) => (level === 'major' ? 'retouche importa
  * Quantité d'une ligne affichée dans l'état de pesée `state` (cru ou cuit), multipliée par le facteur de portion : comme `IngredientList`.
  * @param {object} line ligne du repas (`meal.lines[i]`) @param {number} qty quantité avant facteur @param {number} factor @param {string} [state]
  */
-export function displayQty(line, qty, factor, state) {
+function displayQty(line, qty, factor, state) {
   const q = qty * factor;
   const food = line?.food;
   return food && food.convertible ? convertQty(food, q, food.state, state ?? weighState(food)) : q;

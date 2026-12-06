@@ -1,4 +1,4 @@
-// tests/sync/engine-errors.test.mjs — erreurs et reprise (tableau du § 5.4 : état, reprise, message), recul, vérification « dépôt privé » (§ 5.7), invariant 9.
+// tests/sync/engine-errors.test.mjs — erreurs et reprise (état, reprise, message), recul, vérification « dépôt privé », invariant 9.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SyncError } from '../../src/sync/errors.js';
@@ -22,7 +22,7 @@ const MESSAGES = {
 const lastOf = (events, status) => events.findLast((e) => e.status === status);
 
 for (const kind of ['auth', 'notfound', 'format']) {
-  test(`${kind} : état error, aucune reprise automatique, message du § 5.4, « Réessayer » relance, les modifications restent locales (dirty)`, async () => {
+  test(`${kind} : état error, aucune reprise automatique, message du kind, « Réessayer » relance, les modifications restent locales (dirty)`, async () => {
     const d = createDevice({ user: base() });
     const events = track(d);
     d.inner.failNext('pull', kind);

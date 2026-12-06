@@ -2,7 +2,6 @@
 // À importer APRÈS store-harness.mjs (qui installe le faux stockage).
 import { memory, KEY, CONN, boot, setup } from './store-harness.mjs';
 import { parse, serialize } from '../../src/sync/file.js';
-import { toRecords } from '../../src/sync/records.js';
 import { emptyDay } from '../../src/day.js';
 import { emptyProfile } from '../../src/calc.js';
 import { stampedAt } from './connect-helpers.mjs';
@@ -38,8 +37,6 @@ export function fillRemote(provider, user, { ms = 1_700_000_000_000 - 60_000, da
   provider.writeRemote(serialize(records, { dataFormat }));
   return records;
 }
-
-export { toRecords };
 
 /** Dépose un état utilisateur dans le stockage AVANT `boot()` : la « page » le charge comme des données déjà présentes sur l'appareil. */
 export function seed(user) {

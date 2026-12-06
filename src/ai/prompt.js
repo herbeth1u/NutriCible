@@ -1,4 +1,4 @@
-// src/ai/prompt.js : le prompt à copier dans une IA : gabarit unique (5.5 des specs) et blocs de repas.
+// src/ai/prompt.js : le prompt à copier dans une IA : gabarit unique et blocs de repas.
 // Entrées : items `{ id, mandatory, category, lines:[{name, qty, unit}], name, prep, notes, tags, change?:{oldFoodId, newFoodId, originName}, near?:[{name, lines}] }` et ctx `{ config, foodIdx }`.
 // Sorties : TEMPLATE, renderBlock, buildPrompt. Pur et déterministe : ne lit que les items et la config, jamais le profil, le budget ni le planning.
 

@@ -1,4 +1,4 @@
-// src/store/sync-connect.js — connexion à un dépôt (première connexion, § 5.5), déconnexion et restauration de la copie de sécurité (§ 5.6).
+// src/store/sync-connect.js — connexion à un dépôt (première connexion), déconnexion et restauration de la copie de sécurité.
 // Entrées : { repo, token } saisis ; state ; les clés `sync`, `sync-conn` et `sync-copy` du stockage ; le fournisseur, le codec et le noyau de src/sync/ (réconciliation, mise à niveau).
 // Sorties : connectSync, disconnectSync, restoreSyncCopy (résultats { ok, … } sans exception) ; ordre sûr : contrôle, copie de sécurité, lecture, puis seulement toute écriture.
 
@@ -30,7 +30,7 @@ const put = (key, value) => (value === undefined ? removeKey(key) : writeKey(key
 let connecting = false;
 
 /**
- * Enregistre les paramètres { repo, token } et connecte cet appareil (§ 5.5). Dépôt réduit à `propriétaire/nom`, jeton nettoyé (cas 37, 38) ; le jeton peut rester vide si un jeton
+ * Enregistre les paramètres { repo, token } et connecte cet appareil. Dépôt réduit à `propriétaire/nom`, jeton nettoyé (cas 37, 38) ; le jeton peut rester vide si un jeton
  * est déjà enregistré pour le même dépôt. Ordre : `check` (dépôt joignable, jeton valable, dépôt privé) ; copie de sécurité `sync-copy` ; `sync-conn` ; si le dépôt diffère de `sync.repo`
  * (ou sans état `sync`) : `meta`, `rev`, `dirty` réinitialisés, `deviceId` gardé ; `pull` ; contrôles de format (mise à niveau si le dépôt est plus ancien) ; horodatage de tout le local ;
  * réconciliation (le dépôt l'emporte) ; application à l'état ; `push` si besoin (`conflict` : reprise depuis `pull`, MAX_CONFLICT_RETRIES fois au plus, cas 26) ; bilan (toast) ; moteur.
@@ -57,7 +57,7 @@ async function connect({ repo, token }, deps) {
 
   const saved = readKey('sync', undefined);
   const resume = isObj(saved) && saved.repo === name && saved.connecting === true; // première connexion interrompue (page fermée avant son bilan) : on la reprend
-  const first = resume || !(isObj(saved) && saved.repo === name); // § 5.5 : dépôt différent, ou aucun état de synchronisation
+  const first = resume || !(isObj(saved) && saved.repo === name); // dépôt différent, ou aucun état de synchronisation
   const deviceId = isObj(saved) && DEVICE_ID.test(saved.deviceId) ? saved.deviceId : newDeviceId();
   const provider = deps.provider ?? createProvider({ provider: 'github', repo: name, token: secret }, { fetch: (...args) => globalThis.fetch(...args), label: deviceId });
   const port = createPort();
@@ -145,7 +145,7 @@ async function connect({ repo, token }, deps) {
   return { ok: true, first: true, report, ...(dirty ? { pending: failOf(problem, now) } : {}) };
 }
 
-/** Se déconnecter (§ 5.6) : arrête le moteur et supprime `sync-conn` (jeton compris) ; les données, `sync` et `sync-copy` restent. */
+/** Se déconnecter : arrête le moteur et supprime `sync-conn` (jeton compris) ; les données, `sync` et `sync-copy` restent. */
 export function disconnectSync() {
   stopSync();
   const ok = removeKey('sync-conn');
@@ -155,7 +155,7 @@ export function disconnectSync() {
 }
 
 /**
- * Restaure la copie de sécurité (§ 5.6, cas 40) : l'état utilisateur local devient la copie (revalidée comme au chargement) et le moteur le voit comme une modification de
+ * Restaure la copie de sécurité (cas 40) : l'état utilisateur local devient la copie (revalidée comme au chargement) et le moteur le voit comme une modification de
  * l'utilisateur : les valeurs restaurées reçoivent de nouveaux `t`, les clés absentes de la copie deviennent des pierres tombales, le tout est envoyé aux autres appareils.
  */
 export async function restoreSyncCopy() {

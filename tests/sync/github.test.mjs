@@ -1,5 +1,5 @@
-// tests/sync/github.test.mjs — fournisseur GitHub (lot 2) avec un faux `fetch` : correspondance d'erreurs (§ 3.8), lectures et écritures, base64 UTF-8,
-// repli brut au-delà de 1 Mo, délai, en-têtes exacts, dépôt public. Les erreurs (§ 3.8) sont dans github-errors.test.mjs, les invariants 8 et 12 dans github-invariants.test.mjs.
+// tests/sync/github.test.mjs — fournisseur GitHub (lot 2) avec un faux `fetch` : correspondance d'erreurs, lectures et écritures, base64 UTF-8,
+// repli brut au-delà de 1 Mo, délai, en-têtes exacts, dépôt public. Les erreurs sont dans github-errors.test.mjs, les invariants 8 et 12 dans github-invariants.test.mjs.
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGithubProvider, fromBase64, toBase64 } from '../../src/sync/providers/github.js';
@@ -32,7 +32,7 @@ test('check : GET /repos/{repo}, isPrivate vrai seulement si private === true', 
   }
 });
 
-test('dépôt public : check signale isPrivate faux (le moteur n\'écrit alors rien, § 3.9 n° 9)', async () => {
+test('dépôt public : check signale isPrivate faux (le moteur n\'écrit alors rien)', async () => {
   const gh = createFakeGithub({ isPrivate: false });
   assert.equal((await createGithubProvider(gh.conn, { fetch: gh.fetch }).check()).isPrivate, false);
 });

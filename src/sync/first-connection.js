@@ -1,4 +1,4 @@
-// src/sync/first-connection.js — réconciliation de la première connexion (§ 5.5, étapes 3 et 4) : union des enregistrements, le dépôt l'emporte en cas de désaccord, bilan.
+// src/sync/first-connection.js — réconciliation de la première connexion (étapes 3 et 4) : union des enregistrements, le dépôt l'emporte en cas de désaccord, bilan.
 // Entrées : `localRecords` et `remoteRecords` (clé → { t, v } ou { t, x: 1 } ; `Map` ou objet ; `remoteRecords` null si le fichier est absent), l'horloge de hlc.js, `isDefault(clé, valeur)`.
 // Sorties : reconcile → { records, toApply, report, pushNeeded } ; toPartial(projection, toApply) → champs de l'état à écrire ; aucun accès au store, au réseau ni au stockage.
 
@@ -12,7 +12,7 @@ const maxT = (map) => [...map.values()].reduce((m, r) => (r.t > m ? r.t : m), ''
 const isSingleton = (key) => kindOf(key) !== null && !isDeletable(key);
 
 /**
- * Fusionne l'état local et le fichier distant, clé par clé, en « dépôt prioritaire » (§ 5.5 étape 4) :
+ * Fusionne l'état local et le fichier distant, clé par clé, en « dépôt prioritaire » (étape 4 de la première connexion) :
  * - clé seulement locale : conservée (union) ; seulement distante : prise (tombale comprise) ; des deux côtés avec la même empreinte : l'enregistrement distant ;
  * - des deux côtés avec des empreintes différentes : le distant gagne, quel que soit `t` ; exception : si la valeur distante d'un singleton est sa valeur par défaut
  *   et que la locale ne l'est pas, le local gagne (un appareil jamais renseigné n'efface pas un profil rempli) ; son horodatage dépasse alors celui du distant ;

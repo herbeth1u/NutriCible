@@ -1,4 +1,4 @@
-// src/ai/reply.js : analyse de la réponse collée d'une IA (format NUTRICIBLE REPAS, 5.6 des specs) : totale, tolérante, elle n'applique rien.
+// src/ai/reply.js : analyse de la réponse collée d'une IA (format NUTRICIBLE REPAS) : totale, tolérante, elle n'applique rien.
 // Entrées : le texte collé, les items envoyés (`{ id, mandatory, lines:[{qty}] }` ; `mandatory` = bloc attendu : son absence est une erreur, aucun champ n'est obligatoire) et `{ allowedTags, limits, tolerance, formatVersion }` (voir `aiConfig`).
 // Sorties : parseReply → { ok, complete, replies: Map(id → { statut, nom?, preparation?, note?, tags? }), missing, errors, warnings }. Ne lève jamais d'exception.
 

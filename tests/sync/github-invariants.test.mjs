@@ -1,4 +1,4 @@
-// tests/sync/github-invariants.test.mjs — invariants du § 3.9 sur le fournisseur GitHub : n° 8 (le jeton n'apparaît dans aucun message d'erreur, aucune URL,
+// tests/sync/github-invariants.test.mjs — invariants du fournisseur GitHub : n° 8 (le jeton n'apparaît dans aucun message d'erreur, aucune URL,
 // aucune sortie) et n° 12 (api.github.com, Authorization et Bearer n'existent que dans src/sync/providers/github.js).
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,14 +19,14 @@ const answer = (reply) => {
   return { p: createGithubProvider(CONN, { fetch, label: 'dev-1' }), fetch };
 };
 const OPS = { check: (p) => p.check(), pull: (p) => p.pull(null), push: (p) => p.push('{}', { sha: 's1' }) };
-// Les réponses d'échec du § 3.8 (même table que github.test.mjs, réduite aux réponses).
+// Les réponses d'échec (même table que github.test.mjs, réduite aux réponses).
 const FAILURES = [
   { status: 401 }, { status: 403 }, { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1' } }, { status: 429, headers: { 'retry-after': '5' } },
   { status: 404 }, { status: 409 }, { status: 422, json: { message: '"sha" wasn\'t supplied' } }, { status: 422 }, { status: 500 }, { status: 502, text: '<html></html>' },
   { status: 418 }, { error: new TypeError('Failed to fetch') },
 ];
 
-// ---- départ de page (§ 5.3) : l'envoi demandé en keepalive part avec `keepalive: true`, les autres requêtes jamais ----
+// ---- départ de page : l'envoi demandé en keepalive part avec `keepalive: true`, les autres requêtes jamais ----
 test('push : `{ keepalive: true }` est transmis à fetch, et seulement à l\'écriture demandée', async () => {
   const { fetch, conn } = createFakeGithub();
   const p = createGithubProvider(conn, { fetch });
