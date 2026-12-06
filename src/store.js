@@ -14,4 +14,5 @@ export { addPlanDayToMyDay, applyBulkSubstitution, applyReplace, copyShoppingLis
 export { aiLines, aiPrompt, aiReply, bulkBadges, bulkIssues, bulkPreview, bulkTotal, formAiItem, variantsItems, variantsPrompt, variantsReply } from './store/variants.js';
 export { applyImprove, dismissImproveUndo, improveItems, improvePreview, improveReply, improveUndo, undoImprove } from './store/improve.js';
 export { exportBackup, restoreBackup } from './store/backup.js';
+export { disconnectSync, startSync, stopSync, syncNow } from './store/sync.js';
 export { init } from './store/init.js';
