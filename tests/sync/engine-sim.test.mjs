@@ -1,23 +1,14 @@
-// tests/sync/engine-sim.test.mjs — trois moteurs, trois horloges décalées, un fournisseur en mémoire partagé, scripts aléatoires de modifications, de coupures et de retours (300 graines).
+// tests/sync/engine-sim.test.mjs — simulation de trois moteurs : plages de graines (300 au total, voir engine-sim-seeds.mjs), déterminisme et fenêtre de requêtes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { maxInWindow, simulateEngines } from './engine-sim.mjs';
+import { RANGES } from './engine-sim-seeds.mjs';
 
-const SEEDS = 300;
-
-test(`simulation de 3 moteurs, ${SEEDS} graines : mêmes états sur les trois appareils et dans le distant, aucune modification de plus grand horodatage perdue, aucune violation causale, jamais plus de 20 requêtes sur 60 s`, async () => {
-  const failures = [];
-  let conflicts = 0;
-  let requests = 0;
-  for (let seed = 1; seed <= SEEDS; seed += 1) {
-    const r = await simulateEngines(seed);
-    conflicts += r.conflicts;
-    requests += r.requests;
-    if (!r.converged || !r.oracle || !r.idle || r.violations !== 0 || r.maxPerMin > 20) failures.push({ seed, ...r });
-  }
-  assert.deepEqual(failures, []);
-  assert.ok(conflicts > 0, 'le scénario provoque bien des conflits (sinon il ne prouve rien)');
-  assert.ok(requests > SEEDS * 50, 'et beaucoup d\'échanges');
+test('simulation : les plages couvrent exactement les graines 1 à 300, sans trou ni recouvrement', () => {
+  assert.equal(RANGES.length, 3);
+  assert.equal(RANGES[0][0], 1);
+  for (let i = 1; i < RANGES.length; i += 1) assert.equal(RANGES[i][0], RANGES[i - 1][1] + 1);
+  assert.equal(RANGES.at(-1)[1], 300);
 });
 
 test('simulation : déterministe (même graine, mêmes chiffres)', async () => {
