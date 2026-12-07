@@ -80,7 +80,7 @@ test('maxPerWeek: 0 : aucun plat en plusieurs fois ; weekChance: 0 : aucun paque
   }
 });
 
-test('planBatches : exactement batchParts jours ordinaires actifs, distincts ; deux paquets de deux plats différents, sans jour commun', async () => {
+test('planBatches : exactement batchParts jours ordinaires, distincts (un jour sans calories actives en est un) ; deux paquets de deux plats différents, sans jour commun', async () => {
   const { ctx } = await setup({ batch: { weekChance: 1, maxPerWeek: 2 }, extra: [['fic-2', 2], ['fic-3', 3]] });
   const days = [{ active: 400, cheat: false }, { active: 400, cheat: true }, { active: 0, cheat: false }, ...Array(4).fill({ active: 700, cheat: false })];
   const plan = P.generateWeek({ ...ctx, config: { ...ctx.config, planner: { ...ctx.config.planner, batch: { weekChance: 0, maxPerWeek: 0 } } } }, { seed: 4, days });
@@ -88,7 +88,7 @@ test('planBatches : exactement batchParts jours ordinaires actifs, distincts ; d
     const pinned = planBatches(ctx, plan, P.mulberry32(s));
     const byMeal = {};
     for (const [i, slots] of Object.entries(pinned)) {
-      assert.ok(packDay(plan.days[i]), 'jour ordinaire avec calories actives');
+      assert.ok(packDay(plan.days[i]), 'jour ordinaire');
       for (const [slot, id] of Object.entries(slots)) { assert.equal(slot, SLOT); (byMeal[id] ??= []).push(i); }
     }
     for (const [id, list] of Object.entries(byMeal)) assert.equal(list.length, ctx.mealIdx.get(id).batchParts);
@@ -97,18 +97,18 @@ test('planBatches : exactement batchParts jours ordinaires actifs, distincts ; d
   }
 });
 
-test('2 jours actifs avec batchParts: 3, ou 5 avec batchParts: 6 : pas de paquet, pas d\'erreur', async () => {
+test('2 jours ordinaires (5 en cheat meal) avec batchParts: 3, ou 5 avec batchParts: 6 : pas de paquet, pas d\'erreur', async () => {
   const { ctx } = await setup({ batch: { weekChance: 1, maxPerWeek: 1 }, extra: [['fic-3', 3]] });
   const six = await setup({ batch: { weekChance: 1, maxPerWeek: 1 }, extra: [['fic-6', 6]] });
-  const rest = { active: 0, cheat: false };
+  const cheat = { active: 400, cheat: true };
   const on = { active: 400, cheat: false };
   for (let seed = 1; seed <= 10; seed += 1) {
-    assert.deepEqual(partsIn(ctx, P.generateWeek(ctx, { seed, days: [on, on, rest, rest, rest, rest, rest] })), {}, '2 jours actifs');
-    assert.deepEqual(partsIn(six.ctx, P.generateWeek(six.ctx, { seed, days: [on, on, on, on, on, rest, rest] })), {}, '5 jours éligibles pour 6 parts');
+    assert.deepEqual(partsIn(ctx, P.generateWeek(ctx, { seed, days: [on, on, cheat, cheat, cheat, cheat, cheat] })), {}, '2 jours ordinaires pour 3 parts');
+    assert.deepEqual(partsIn(six.ctx, P.generateWeek(six.ctx, { seed, days: [on, on, on, on, on, cheat, cheat] })), {}, '5 jours ordinaires pour 6 parts');
   }
-  assert.equal(countOf(P.generateWeek(six.ctx, { seed: 1, days: [on, on, on, on, on, on, rest] }), 'fic-6'), 6, 'témoin : 6 jours éligibles, un paquet');
-  const cheat = { active: 400, cheat: true };
-  assert.deepEqual(partsIn(ctx, P.generateWeek(ctx, { seed: 2, days: [on, on, cheat, cheat, cheat, cheat, cheat] })), {}, 'les jours de cheat meal ne comptent pas');
+  assert.equal(countOf(P.generateWeek(six.ctx, { seed: 1, days: [on, on, on, on, on, on, cheat] }), 'fic-6'), 6, 'témoin : 6 jours ordinaires, un paquet');
+  const rest = { active: 0, cheat: false };
+  assert.equal(countOf(P.generateWeek(ctx, { seed: 2, days: [rest, rest, rest, cheat, cheat, cheat, cheat] }), 'fic-3'), 3, 'sans calories actives : jours ordinaires, donc éligibles (le Dîner existe)');
 });
 
 test('un plat au saumon en 3 parts avec maxSalmonMeals: 2 n\'est jamais tiré ; avec 3, il l\'est', async () => {
@@ -183,20 +183,18 @@ test('regenerateDay : la part d\'un jour est conservée, seuls les autres créne
   }
 });
 
-test('setDayActive : la part reste tant que le jour a des calories actives et son créneau ; à 0 elle est retirée (audit « 2 parts sur 3 ») ; setDayCheat la retire aussi', async () => {
+test('setDayActive : la part reste tant que son créneau existe (calories actives à 0 comprises) ; setDayCheat la retire sans recréer de paquet (audit « 2 parts sur 3 »)', async () => {
   const { ctx } = await setup({ batch: { weekChance: 1, maxPerWeek: 1 }, extra: [['fic-3', 3]] });
   const plan = P.generateWeek(ctx, { seed: 5, days: week(700) });
   const [{ day: i }] = partsIn(ctx, plan)['fic-3'];
   const batchTexts = (p) => P.viewPlan(ctx, p).warnings.filter((x) => x.code === 'batch').map((x) => x.text);
-  for (const active of [650, 800, 1100]) {
+  for (const active of [0, 650, 800, 1100]) {
+    assert.ok(P.slotsFor(ctx, { active, cheat: false }).includes(SLOT), `${active} kcal : le créneau existe`);
     const next = P.setDayActive(ctx, plan, i, active, { seed: 7 });
+    assert.equal(next.days[i].active, active);
     assert.equal(countOf(next, 'fic-3'), 3, `${active} kcal : part gardée`);
     assert.deepEqual(batchTexts(next), []);
   }
-  const off = P.setDayActive(ctx, plan, i, 0, { seed: 7 });
-  assert.equal(off.days[i].active, 0);
-  assert.equal(countOf(off, 'fic-3'), 2);
-  assert.deepEqual(batchTexts(off), ['« Plat fictif fic-3 » : 2 parts sur 3.']);
   const cheat = P.setDayCheat(ctx, plan, i, true, { seed: 7 });
   assert.equal(countOf(cheat, 'fic-3'), 2);
   assert.deepEqual(batchTexts(cheat), ['« Plat fictif fic-3 » : 2 parts sur 3.']);

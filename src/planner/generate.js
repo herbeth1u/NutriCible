@@ -10,7 +10,7 @@ import { drawDay } from './draw.js';
 import { clonePlan, planBalance, planBudgets } from './budget.js';
 import { completeCheatDay } from './cheat-day.js';
 import { keepDay } from './keep-day.js';
-import { dropTweaksOf, tuneDayInPlan } from './tune.js';
+import { tuneDayInPlan } from './tune.js';
 import { readActive } from '../day.js';
 import { balanceWeekMacros } from './week-macros.js';
 
@@ -103,17 +103,6 @@ export function regenerateDay(ctx, plan, index, { seed } = {}) {
   return redrawDay(ctx, next, index);
 }
 
-/** Le planning sans les parts de plats en plusieurs fois du jour `index` (leurs retouches comprises). */
-function withoutParts(ctx, plan, index) {
-  const parts = partsOf(ctx, plan.days[index]);
-  if (!Object.keys(parts).length) return plan;
-  const next = clonePlan(plan);
-  const day = next.days[index];
-  day.meals = day.meals.filter(([slot, id]) => parts[slot] !== id);
-  for (const [slot, id] of Object.entries(parts)) dropTweaksOf(day, slot, id);
-  return next;
-}
-
 /**
  * Change les calories actives d'un jour : les budgets des autres jours changent, leurs repas non (leurs facteurs sont recalculés). Le jour garde ses
  * repas tant que c'est possible (`keepDay` : seuls les créneaux devenus invalides ou nouveaux sont tirés, quantités retouchées, ajustement et repas
@@ -122,10 +111,9 @@ function withoutParts(ctx, plan, index) {
 export function setDayActive(ctx, plan, index, active, { seed } = {}) {
   const value = readActive(active, ctx.config.activity?.max);
   if (!plan.days[index] || plan.days[index].active === value) return plan;
-  const base = value > 0 ? plan : withoutParts(ctx, plan, index); // un jour sans calories actives ne porte plus de part : l'audit signale le paquet incomplet
-  const kept = keepDay(ctx, base, index, value, { seed });
+  const kept = keepDay(ctx, plan, index, value, { seed });
   if (kept) return kept;
-  const next = clonePlan(base);
+  const next = clonePlan(plan);
   next.days[index].active = value;
   next.days[index].adjust = 1;
   next.days[index].seed = seed === undefined ? mixSeed(next.days[index].seed, 2) : uint(seed);

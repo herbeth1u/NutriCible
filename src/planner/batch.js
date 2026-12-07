@@ -5,10 +5,10 @@
 import { mealWeight } from './draw.js';
 import { baseFilter, poolFor, stateOf } from './pool.js';
 import { pickWeighted, sample } from './rng.js';
-import { activeOf, batchPartsOf, foodIdsOf, isBatch, isOffal, isSalmon, mealIndex, optionalSlots, slotsFor, withPlanMonth } from './rules.js';
+import { batchPartsOf, foodIdsOf, isBatch, isOffal, isSalmon, mealIndex, optionalSlots, slotsFor, withPlanMonth } from './rules.js';
 
 /** Un jour peut recevoir une part au tirage : calories actives positives et pas de cheat meal. */
-export const packDay = (day) => day.cheat !== true && activeOf(day) > 0;
+export const packDay = (day) => day.cheat !== true; // jour ordinaire ; les calories actives n'agissent que par les créneaux qu'elles ouvrent (`slotsFor`)
 
 /**
  * Les parts d'un jour à garder quand on le tire de nouveau ou qu'on change ses calories : { créneau: identifiant } des repas du jour qui sont des plats en plusieurs
