@@ -47,6 +47,10 @@ function wrapProvider(inner, now) {
     async check() { enter('check', []); const res = await inner.check(); return net.isPrivate === null ? res : { ok: true, isPrivate: net.isPrivate }; },
     async pull(rev) { enter('pull', [rev]); return inner.pull(rev); },
     async push(...args) { enter('push', args); return inner.push(...args); },
+    ...(typeof inner.history === 'function' ? {
+      async history(...args) { enter('history', args); return inner.history(...args); },
+      async readVersion(...args) { enter('readVersion', args); return inner.readVersion(...args); },
+    } : {}),
   };
 }
 

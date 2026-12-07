@@ -77,7 +77,7 @@ runProviderContract('GitHub (fetch simulé)', ({ isPrivate }) => {
 test('contrat : un fournisseur qui l\'enfreint est refusé (contrôle négatif : écrase sans contrôle de révision)', async () => {
   const make = ({ isPrivate } = {}) => {
     const lax = createMemoryProvider({ isPrivate });
-    lax.push = async (text) => { lax.writeRemote(text); return { rev: { sha: lax.remote().sha } }; };
+    lax.push = async (text, _rev, options) => { lax.writeRemote(text, options?.message); return { rev: { sha: lax.remote().sha } }; };
     return lax;
   };
   const failed = [];
