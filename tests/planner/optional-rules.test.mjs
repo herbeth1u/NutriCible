@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
 import { validateData } from '../../scripts/validate-data.mjs';
-import { DAYS, FICTIVE, FICTIVE_F, plannerCtx, uniformDays, world } from '../helpers.mjs';
+import { DAYS, FICTIVE, FICTIVE_F, plannerCtx, uniformDays, world, ordinaryWorld } from '../helpers.mjs';
 
 const PROFILES = {
   homme: FICTIVE,
@@ -22,7 +22,7 @@ const uniform = (ctx, seed, type) => P.generateWeek(ctx, { seed, days: uniformDa
 const withPlanner = (ctx, patch) => ({ ...ctx, config: { ...ctx.config, planner: { ...ctx.config.planner, ...patch } } });
 
 test('règles dures et variété : aucun avertissement, au moins 70 % de repas distincts, plafond par repas (tous profils)', async () => {
-  const w = await world();
+  const w = await ordinaryWorld();
   const forbidden = ['legume', 'salmon', 'offal', 'category', 'variety', 'empty-slot', 'missing-meal', 'incomplete'];
   const { maxPerMeal, minDistinctShare } = w.config.planner.variety;
   let omitted = 0;

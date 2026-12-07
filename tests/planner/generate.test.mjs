@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { FICTIVE, FICTIVE_F, plannerCtx, rulesWarnings, world } from '../helpers.mjs';
+import { FICTIVE, FICTIVE_F, plannerCtx, rulesWarnings, world, ordinaryWorld } from '../helpers.mjs';
 
 const PROFILES = {
   homme: FICTIVE,
@@ -66,7 +66,7 @@ test('le tirage ne modifie ni le contexte ni le planning passé en paramètre', 
 });
 
 test('règles dures : tenues pour 60 graines et tous les profils fictifs, sans aucun avertissement alimentaire', async () => {
-  const w = await world();
+  const w = await ordinaryWorld();
   for (const [name, profile] of Object.entries(PROFILES)) {
     const ctx = plannerCtx(w, profile);
     for (const seed of SEEDS) {

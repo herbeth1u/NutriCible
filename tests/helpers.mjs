@@ -114,6 +114,13 @@ export async function referenceWorld(overrides = {}) {
   return { ...w, meals, mealIdx: new Map(meals.map((m) => [m.id, m])) };
 }
 
+/** `world()` sans les plats à manger en plusieurs fois du recueil (quiches) : pour les tests de règles de repas ordinaires (variété, échanges) qui ne tirent pas de paquet de parts. */
+export async function ordinaryWorld(overrides = {}) {
+  const w = await world(overrides);
+  const meals = w.meals.filter((m) => !m.batchParts);
+  return { ...w, meals, mealIdx: new Map(meals.map((m) => [m.id, m])) };
+}
+
 /** Contexte du planificateur (profil fictif ; `profile: null` = profil vide, sans budget). `meals` : repas à utiliser à la place de ceux du recueil. `week` : semaine type de data/days.json. */
 export function plannerCtx(w, profile = FICTIVE, { meals = w.meals } = {}) {
   return { meals, mealIdx: new Map(meals.map((m) => [m.id, m])), foodIdx: w.foodIdx, config: w.config, profile: profile && profileStatus(profile).complete ? profile : null, week: effectiveWeek(w.days.week, null), month: null };

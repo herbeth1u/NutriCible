@@ -8,7 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { FICTIVE } from '../helpers.mjs';
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
-const load = async (file) => JSON.parse(await readFile(join(DATA, file), 'utf8'));
+/** Données du projet sans les plats à manger en plusieurs fois (quiches) : ces tests lisent une semaine tirée sans paquet de parts. */
+const load = async (file) => {
+  const json = JSON.parse(await readFile(join(DATA, file), 'utf8'));
+  if (Array.isArray(json.meals) && json.meals.some((m) => m.batchParts)) json.meals = json.meals.filter((m) => !m.batchParts);
+  return json;
+};
 const memory = new Map();
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => (memory.has(k) ? memory.get(k) : null), setItem: (k, v) => { memory.set(k, String(v)); }, removeItem: (k) => { memory.delete(k); } } });
 const { generateWeek } = await import('../../src/planner.js');

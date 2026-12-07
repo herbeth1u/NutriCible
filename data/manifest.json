@@ -25,6 +25,8 @@
     { "file": "meals/diner-1.json", "category": "Dîner" },
     { "file": "meals/diner-2.json", "category": "Dîner" },
     { "file": "meals/diner-3.json", "category": "Dîner" },
+    { "file": "meals/diner-4.json", "category": "Dîner" },
+    { "file": "meals/diner-5.json", "category": "Dîner" },
     { "file": "meals/collation-1.json", "category": "Collation" },
     { "file": "meals/collation-2.json", "category": "Collation" },
     { "file": "meals/recuperation-1.json", "category": "Récupération" },
