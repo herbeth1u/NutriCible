@@ -30,11 +30,12 @@ function byThresholds(ctx, day, slot, list) {
 /**
  * Candidats d'un créneau : repas complets de la catégorie, filtrés par les règles dures, puis, au niveau `numeric`, par les seuils sur les
  * calories actives du jour (`byThresholds`), puis par l'exigence `pred` éventuelle (un repas à légumineuses parmi les repas déjà retenus : jamais les
- * plus proches d'abord). `f` : { counts, taken, repeatsLeft, offalLeft, salmonLeft, repeat, numeric }.
+ * plus proches d'abord). `f` : { counts, taken, repeatsLeft, offalLeft, salmonLeft, repeat, numeric, allowBatch }.
  * Un repas est écarté s'il est déjà pris ce jour-là (`taken`), s'il a atteint `variety.maxPerMeal` dans la semaine (`counts`, les
  * autres jours) ou s'il serait une nouvelle répétition alors que le budget est consommé (`repeatsLeft`). Un jour fixe (cheat meal)
  * ne répète pas : ses blocs ne comptent pas dans le budget de variété. Niveau `repeat` : dernier recours, tous ces plafonds sautent
- * (les répétitions restent réparties : on garde les repas les moins utilisés). Les parts d'un plat en plusieurs fois (`isBatch`) ne sont ni
+ * (les répétitions restent réparties : on garde les repas les moins utilisés). Un plat en plusieurs fois (`isBatch`) n'est jamais candidat d'un tirage
+ * ordinaire : seul `planBatches` le pose, avec `allowBatch: true` (jamais un nombre de parts autre que `batchParts`). Quand il l'est, ses parts ne sont ni
  * plafonnées par `maxPerMeal` ni des répétitions : seul « déjà pris ce jour-là » les écarte.
  */
 export function poolFor(ctx, day, slot, f, pred = null) {
@@ -49,7 +50,7 @@ export function poolFor(ctx, day, slot, f, pred = null) {
     return n < cap && (fixed || n === 0 || f.repeatsLeft > 0);
   };
   const base = ctx.meals.filter((m) => !m.incomplete && m.category === slot && !!m.cheat === fixed
-    && (f.offalLeft > 0 || !isOffal(m, config)) && (f.salmonLeft > 0 || !isSalmon(m, config)) && mealInSeason(m, month));
+    && (f.offalLeft > 0 || !isOffal(m, config)) && (f.salmonLeft > 0 || !isSalmon(m, config)) && mealInSeason(m, month) && (f.allowBatch === true || !isBatch(m)));
   // Les seuils se calculent sur tous les repas du créneau, avant les plafonds de répétition : les « plus proches » d'un jour restent les mêmes
   // toute la semaine, et quand ils sont pris le créneau reste vide (omis s'il est optionnel) au lieu de glisser vers des repas plus éloignés.
   const narrowed = f.numeric && !fixed ? byThresholds(ctx, day, slot, base) : base;
@@ -105,9 +106,10 @@ export function stateOf(ctx, plan, except) {
 /** Semaine vide : rien de pris, tout le budget de répétitions disponible. */
 export const emptyState = (ctx, plan) => ({ used: new Set(), counts: new Map(), foods: new Set(), repeats: 0, repeatsLeft: varietyBudget(ctx, plan.days), offal: 0, salmon: 0, legume: 0, batch: {} });
 
-export const baseFilter = (ctx, state) => {
+/** Filtre strict de départ d'une semaine déjà tirée `state`. Un plat en plusieurs fois en est refusé, sauf `allowBatch: true` (réservé à `planBatches`). */
+export const baseFilter = (ctx, state, { allowBatch = false } = {}) => {
   const { maxOffalPerWeek, maxSalmonMeals } = ctx.config.planner.rules;
-  return { counts: state.counts, taken: new Set(), repeatsLeft: state.repeatsLeft, offalLeft: Math.max(0, maxOffalPerWeek - state.offal), salmonLeft: Math.max(0, maxSalmonMeals - state.salmon), repeat: false, numeric: true };
+  return { counts: state.counts, taken: new Set(), repeatsLeft: state.repeatsLeft, offalLeft: Math.max(0, maxOffalPerWeek - state.offal), salmonLeft: Math.max(0, maxSalmonMeals - state.salmon), repeat: false, numeric: true, allowBatch };
 };
 
 /** Un jour peut-il accueillir un repas à légumineuses (filtres numériques stricts, repas encore libres) ? */

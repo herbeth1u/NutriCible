@@ -16,7 +16,7 @@ Le contexte `ctx` (store : `plannerCtx`) est `{ meals, mealIdx, config, profile,
 
 ## Tirage
 
-Générateur à graine (`mulberry32`), `attempts` tirages par jour dont on garde le meilleur (score : portion proche de ×1, protéines dans la fourchette, fibres vers la cible), puis `fitFactor` ; même graine et mêmes données = même semaine. Ordre de `generateWeek` : jours de cheat meal (leur bloc) ; jours à légumineuses ; autres jours du plus contraint au moins contraint ; complément des jours de cheat meal (`docs/planificateur/cheat-meal.md`) ; retouche des quantités de chaque jour ordinaire (`docs/planificateur/retouches-de-quantites.md`) ; seconde passe sur les macros de la semaine (`docs/planificateur/macros-de-la-semaine.md`).
+Générateur à graine (`mulberry32`), `attempts` tirages par jour dont on garde le meilleur (score : portion proche de ×1, protéines dans la fourchette, fibres vers la cible), puis `fitFactor` ; même graine et mêmes données = même semaine. Ordre de `generateWeek` : jours de cheat meal (leur bloc) ; paquets de plats en plusieurs fois (`planBatches`, `docs/planificateur/variete.md` : leurs parts sont posées sur leurs jours avant tout tirage) ; jours à légumineuses ; autres jours du plus contraint au moins contraint ; complément des jours de cheat meal (`docs/planificateur/cheat-meal.md`) ; retouche des quantités de chaque jour ordinaire (`docs/planificateur/retouches-de-quantites.md`) ; seconde passe sur les macros de la semaine (`docs/planificateur/macros-de-la-semaine.md`).
 
 Créneaux, pools et seuils sur les calories actives : `docs/planificateur/creneaux-et-seuils.md`.
 
@@ -28,6 +28,8 @@ Règles : au moins `rules.minLegumeMeals` repas à légumineuses dans la semaine
 2. idem sans les filtres numériques (`numeric` faux) ;
 3. idem avec répétitions permises (plafonds levés, mais on garde les repas les moins utilisés) ;
 4. un créneau peut rester vide.
+
+Les parts d'un plat en plusieurs fois ne sont jamais tirées par `LEVELS` : `drawDay` les reçoit imposées (`pinned`) et aucun niveau ne les relâche. Un jour imposé qui finit au niveau 4 avec un créneau obligatoire vide fait recommencer la semaine (nouveaux paquets), jusqu'à 5 fois, puis la semaine est générée sans paquet.
 
 Les plafonds d'abats et de saumon ne se relâchent jamais.
 

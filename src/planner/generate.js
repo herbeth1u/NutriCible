@@ -4,21 +4,36 @@
 
 import { mixSeed, mulberry32, sample, uint } from './rng.js';
 import { PLAN_VERSION, monthOf, optionalSlots, slotsFor, withPlanMonth } from './rules.js';
+import { dayComplete, partsOf, planBatches } from './batch.js';
 import { baseFilter, canLegume, emptyState, poolFor, stateOf } from './pool.js';
 import { drawDay } from './draw.js';
 import { clonePlan, planBalance, planBudgets } from './budget.js';
 import { completeCheatDay } from './cheat-day.js';
 import { keepDay } from './keep-day.js';
-import { tuneDayInPlan } from './tune.js';
+import { dropTweaksOf, tuneDayInPlan } from './tune.js';
 import { readActive } from '../day.js';
 import { balanceWeekMacros } from './week-macros.js';
 
+/** Tentatives de la semaine avec paquets de plats en plusieurs fois avant de la générer sans paquet. */
+const BATCH_TRIES = 5;
+
 /**
  * Génère une semaine. `days` : calories actives et cheat meal de chaque jour { active, cheat } (par défaut ceux de la semaine type, `ctx.week`).
- * Ordre du tirage : jours de cheat meal (leur bloc), jours à légumineuses (tirés d'abord, parmi les jours ordinaires),
- * puis les autres du plus contraint au moins contraint ; les jours de cheat sont ensuite complétés (`completeCheatDay`) si leur dépense dépasse le bloc.
+ * Ordre du tirage : jours de cheat meal (leur bloc), paquets de plats en plusieurs fois (`planBatches`, leurs parts posées sur leurs jours), jours à légumineuses
+ * (tirés d'abord, parmi les jours ordinaires), puis les autres du plus contraint au moins contraint ; les jours de cheat sont ensuite complétés (`completeCheatDay`)
+ * si leur dépense dépasse le bloc. Un jour qui porte une part et dont un créneau obligatoire reste vide fait recommencer la semaine avec de nouveaux paquets ;
+ * après `BATCH_TRIES` échecs, la semaine est générée sans paquet. Sans paquet tiré (aucun plat en plusieurs fois, `maxPerWeek: 0`), un seul passage, comme avant.
  */
 export function generateWeek(ctx, { seed = 1, days = null } = {}) {
+  for (let k = 0; k < BATCH_TRIES; k += 1) {
+    const plan = buildWeek(ctx, { seed, days }, k);
+    if (plan) return plan;
+  }
+  return buildWeek(ctx, { seed, days }, -1);
+}
+
+/** Une génération de la semaine ; `attempt` : n° de la tentative de paquets (`planBatches`), -1 sans paquet. null si un jour imposé n'a pas pu être rempli. */
+function buildWeek(ctx, { seed, days }, attempt) {
   const { config } = ctx;
   const s = uint(seed);
   const plan = {
@@ -31,6 +46,8 @@ export function generateWeek(ctx, { seed = 1, days = null } = {}) {
     if (d.cheat) d.meals = drawDay(ctx, d, d.seed, stateOf(ctx, plan, i));
     else open.push(i);
   });
+  const pinned = attempt < 0 ? {} : planBatches(ctx, plan, mulberry32(mixSeed(s, 0xba7c, attempt)));
+  for (const [i, parts] of Object.entries(pinned)) plan.days[i].meals = Object.entries(parts); // posées d'abord : le budget de variété et l'état de la semaine les voient
   const balance = planBalance(ctx, plan); // ne dépend que des calories actives, des cheat meals et de leurs blocs : les tirages suivants ne le changent pas
   const budgets = balance?.days.map((d) => d.budget) ?? null;
   // Jours qui devront contenir une légumineuse : min(minLegumeMeals, jours ordinaires), en préférant ceux qui peuvent en accueillir une.
@@ -42,7 +59,8 @@ export function generateWeek(ctx, { seed = 1, days = null } = {}) {
   const tight = (i) => Math.min(...slotsFor(ctx, plan.days[i]).filter((sl) => !optionalSlots(ctx, plan.days[i]).includes(sl)).map((sl) => poolFor(ctx, plan.days[i], sl, baseFilter(ctx, none)).length));
   const order = [...open].sort((a, b) => tight(a) - tight(b) || a - b);
   for (const i of order) {
-    plan.days[i].meals = drawDay(ctx, plan.days[i], plan.days[i].seed, stateOf(ctx, plan, i), { budget: budgets?.[i] ?? null, legume: legumeDays.has(i) });
+    plan.days[i].meals = drawDay(ctx, plan.days[i], plan.days[i].seed, stateOf(ctx, plan, i), { budget: budgets?.[i] ?? null, legume: legumeDays.has(i), pinned: pinned[i] });
+    if (pinned[i] && !dayComplete(ctx, plan.days[i])) return null;
   }
   // Jours de cheat meal : complétés une fois les autres jours tirés (ils voient les repas déjà pris de la semaine).
   plan.days.forEach((d, i) => { if (d.cheat) completeCheatDay(ctx, plan, i); });
@@ -61,12 +79,13 @@ export function generateWeek(ctx, { seed = 1, days = null } = {}) {
 function redrawDay(ctx, plan, index) {
   ctx = withPlanMonth(ctx, plan); // la semaine garde son mois : le sélecteur de l'interface ne s'applique qu'à la prochaine génération
   const day = plan.days[index];
-  day.meals = [];
+  const pinned = partsOf(ctx, day); // les parts d'un plat en plusieurs fois du jour restent : seuls les autres créneaux changent
+  day.meals = Object.entries(pinned);
   day.removed = []; // un nouveau tirage repart de zéro : les repas retirés ne sont pas conservés
   const state = stateOf(ctx, plan, index);
   const legume = !day.cheat && state.legume < ctx.config.planner.rules.minLegumeMeals;
   const budget = planBudgets(ctx, plan)?.[index] ?? null;
-  day.meals = drawDay(ctx, day, day.seed, state, { budget, legume });
+  day.meals = drawDay(ctx, day, day.seed, state, { budget, legume, pinned });
   delete day.tweaks; // les retouches sont recalculées de zéro pour ce jour ; les autres jours gardent les leurs
   if (day.cheat) completeCheatDay(ctx, plan, index);
   else tuneDayInPlan(ctx, plan, index, budget);
@@ -84,6 +103,17 @@ export function regenerateDay(ctx, plan, index, { seed } = {}) {
   return redrawDay(ctx, next, index);
 }
 
+/** Le planning sans les parts de plats en plusieurs fois du jour `index` (leurs retouches comprises). */
+function withoutParts(ctx, plan, index) {
+  const parts = partsOf(ctx, plan.days[index]);
+  if (!Object.keys(parts).length) return plan;
+  const next = clonePlan(plan);
+  const day = next.days[index];
+  day.meals = day.meals.filter(([slot, id]) => parts[slot] !== id);
+  for (const [slot, id] of Object.entries(parts)) dropTweaksOf(day, slot, id);
+  return next;
+}
+
 /**
  * Change les calories actives d'un jour : les budgets des autres jours changent, leurs repas non (leurs facteurs sont recalculés). Le jour garde ses
  * repas tant que c'est possible (`keepDay` : seuls les créneaux devenus invalides ou nouveaux sont tirés, quantités retouchées, ajustement et repas
@@ -92,9 +122,10 @@ export function regenerateDay(ctx, plan, index, { seed } = {}) {
 export function setDayActive(ctx, plan, index, active, { seed } = {}) {
   const value = readActive(active, ctx.config.activity?.max);
   if (!plan.days[index] || plan.days[index].active === value) return plan;
-  const kept = keepDay(ctx, plan, index, value, { seed });
+  const base = value > 0 ? plan : withoutParts(ctx, plan, index); // un jour sans calories actives ne porte plus de part : l'audit signale le paquet incomplet
+  const kept = keepDay(ctx, base, index, value, { seed });
   if (kept) return kept;
-  const next = clonePlan(plan);
+  const next = clonePlan(base);
   next.days[index].active = value;
   next.days[index].adjust = 1;
   next.days[index].seed = seed === undefined ? mixSeed(next.days[index].seed, 2) : uint(seed);

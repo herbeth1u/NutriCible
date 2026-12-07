@@ -40,6 +40,7 @@ export default {
         <span v-if="meal.origin === 'perso'" class="badge perso">✏️ Perso</span>
         <span v-if="meal.incomplete" class="badge warn">⚠ Incomplet</span>
         <span class="badge">{{ meal.category }}</span>
+        <span v-if="meal.batchParts" class="badge" role="img" :aria-label="'plat à manger en ' + meal.batchParts + ' fois'" :title="'Plat à manger en ' + meal.batchParts + ' fois'">× {{ meal.batchParts }} parts</span>
         <span v-for="t in meal.tags" :key="t" class="badge soft">{{ t }}</span>
       </div>
       <meal-detail :meal="meal" :factor="factor" :replace="replace" show-macros />

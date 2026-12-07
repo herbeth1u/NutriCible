@@ -4,7 +4,7 @@
 
 import { fitFactor, scale, sum } from '../calc.js';
 import { mulberry32, pickOne, pickWeighted } from './rng.js';
-import { NEEDS, activeOf, foodIdsOf, isLongDay, isOffal, isSalmon, optionalSlots, slotsFor } from './rules.js';
+import { NEEDS, activeOf, foodIdsOf, isLongDay, isOffal, isSalmon, mealIndex, optionalSlots, slotsFor } from './rules.js';
 import { dayTarget } from './budget.js';
 import { poolFor } from './pool.js';
 
@@ -36,11 +36,13 @@ export const mealWeight = (config, state, foods, cheat = false) => (m) => {
 /**
  * Un tirage : exigence d'abord (légumineuses), puis les autres créneaux obligatoires, puis les créneaux optionnels (`opt`).
  * null si impossible à ce niveau. Les exigences ne sont portées que par des créneaux obligatoires (un créneau optionnel peut être omis).
+ * `pins` : repas imposés du jour [créneau, repas] (parts d'un plat en plusieurs fois), posés avant tout tirage et jamais relâchés par les niveaux ; ils comptent
+ * dans les plafonds, les aliments du jour et la marge des créneaux optionnels (un créneau optionnel imposé n'est donc jamais omis).
  * `opt` = { names, order, goal, tol } : créneaux optionnels du jour, ordre de décision, kcal visées du jour (null = aucune borne) et marge.
  * Chaque créneau optionnel est décidé à son tour d'après la marge `goal × (1 + tol) − kcal déjà tirées` : le dernier de `order` saute en premier.
  * Le choix dans un pool est pondéré (`mealWeight`).
  */
-function attempt(ctx, day, slots, rng, state, lv, needs, opt = null) {
+function attempt(ctx, day, slots, rng, state, lv, needs, opt = null, pins = []) {
   const optional = new Set(opt?.names ?? []);
   const { config } = ctx;
   const cheat = day.cheat === true;
@@ -60,6 +62,7 @@ function attempt(ctx, day, slots, rng, state, lv, needs, opt = null) {
     for (const id of foodIdsOf(meal)) foods.add(id);
   };
   const weight = mealWeight(config, state, foods, cheat);
+  for (const [slot, meal] of pins) take(slots.indexOf(slot), meal);
   for (const n of needs) {
     const pred = (m) => NEEDS[n](m, config);
     if (picks.some((p) => p && pred(p))) continue; // déjà tenue par un repas tiré pour une autre exigence
@@ -81,7 +84,7 @@ function attempt(ctx, day, slots, rng, state, lv, needs, opt = null) {
   }
   for (const name of opt?.order ?? []) {
     const i = slots.indexOf(name);
-    if (i < 0) continue;
+    if (i < 0 || picks[i]) continue;
     let pool = poolFor(ctx, day, name, filter());
     if (opt.goal > 0) {
       const margin = opt.goal * (1 + opt.tol) - picks.reduce((s, m) => s + (m ? m.totals.kcal : 0), 0);
@@ -113,13 +116,16 @@ function scoreDay(ctx, day, picked, budget) {
  * Tire les repas d'un jour : `attempts` tirages comparés, le meilleur est gardé (score calculé sur les repas réellement présents, sans
  * pénalité d'omission). `legume` : le jour doit contenir un repas à légumineuses (jamais exigé un jour
  * de cheat meal). Les créneaux optionnels (`optionalSlots`) sont décidés après les autres, dans l'ordre de `optionalLast.priority`.
+ * `pinned` : { créneau: identifiant de repas } imposés au jour (parts d'un plat en plusieurs fois, `planBatches`) ; un créneau que le jour n'a pas est ignoré.
  * @returns {[string, string][]} couples [créneau, identifiant de repas], dans l'ordre des créneaux ; un créneau omis est absent
  */
-export function drawDay(ctx, day, seed, state, { budget = null, legume = false } = {}) {
+export function drawDay(ctx, day, seed, state, { budget = null, legume = false, pinned = null } = {}) {
   const { config } = ctx;
   const slots = slotsFor(ctx, day);
   const cheat = day.cheat === true;
   const rng = mulberry32(seed);
+  const idx = pinned ? mealIndex(ctx) : null;
+  const pins = pinned && !cheat ? Object.entries(pinned).map(([slot, id]) => [slot, idx.get(id)]).filter(([slot, m]) => m && slots.includes(slot)) : [];
   const names = optionalSlots(ctx, day);
   const last = config.planner.optionalLast;
   const opt = names.length && last ? { names, order: last.priority.filter((n) => names.includes(n)), goal: goalOf(ctx, day, budget), tol: last.tol } : null;
@@ -127,7 +133,7 @@ export function drawDay(ctx, day, seed, state, { budget = null, legume = false }
     const needs = lv.needs.filter(() => legume && !cheat);
     let best = null;
     for (let a = 0; a < (cheat ? 1 : config.planner.attempts); a += 1) {
-      const picks = attempt(ctx, day, slots, rng, state, lv, needs, opt);
+      const picks = attempt(ctx, day, slots, rng, state, lv, needs, opt, pins);
       if (!picks) continue;
       const score = scoreDay(ctx, day, picks.filter(Boolean), budget);
       if (!best || score < best.score) best = { picks, score };

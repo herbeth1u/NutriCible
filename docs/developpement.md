@@ -55,7 +55,7 @@ src/substitute.js     substitution d'aliments (aliments proches, quantité équi
 src/swap.js           remplacement d'un seul repas du planificateur (classement des repas proches)
 src/season.js         fenêtres de mois des aliments, mois de référence du Planificateur (repas de saison)
 src/planner.js        façade du planificateur de semaine (réexporte src/planner/)
-src/planner/          planificateur de semaine, 20 modules (tirage à graine, budgets, règles, jour de cheat meal, macros de la semaine, saison, ajustements, retrait et remplacement de repas, liste de courses)
+src/planner/          planificateur de semaine, 21 modules (tirage à graine, budgets, règles, jour de cheat meal, macros de la semaine, saison, ajustements, retrait et remplacement de repas, liste de courses)
 src/tweaks.js         retouches de quantités : niveaux léger et important, lecture d'un repas retouché, textes de l'infobulle
 src/notion-export.js  génération du CSV
 src/sync/             synchronisation entre appareils par un dépôt GitHub privé : fusion, moteur, fournisseur (index : src/sync/README.md ; détail : docs/synchronisation.md)

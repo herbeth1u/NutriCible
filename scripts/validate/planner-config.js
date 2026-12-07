@@ -39,6 +39,12 @@ export function checkPlannerConfig(config, { cats, mtags, ftypes, foodIds }, { e
   const kp = pl.keep;
   if (!isObj(kp)) err('config.planner.keep : bloc { factorMin, factorMax } manquant');
   else if (!isNum(kp.factorMin) || !isNum(kp.factorMax) || kp.factorMin <= 0 || kp.factorMin > 1 || kp.factorMax < 1) err('config.planner.keep : factorMin entre 0 (exclu) et 1, factorMax ≥ 1 attendus');
+  const ba = pl.batch;
+  if (!isObj(ba)) err('config.planner.batch : bloc { weekChance, maxPerWeek } manquant');
+  else {
+    if (!isNum(ba.weekChance) || ba.weekChance < 0 || ba.weekChance > 1) err('config.planner.batch.weekChance : nombre entre 0 et 1 attendu (probabilité qu\'une semaine tente un plat en plusieurs fois)');
+    if (!Number.isInteger(ba.maxPerWeek) || ba.maxPerWeek < 0) err('config.planner.batch.maxPerWeek : entier positif ou nul attendu (0 désactive les plats en plusieurs fois)');
+  }
   if (!isNum(pl.fallbackRestKcal) || pl.fallbackRestKcal <= 0) err('config.planner.fallbackRestKcal : nombre strictement positif attendu (kcal)');
   checkActivity(pl.activity, pl.tune?.bounds, err);
   if (!Number.isInteger(pl.attempts) || pl.attempts < 1) err('config.planner.attempts : entier ≥ 1 attendu');

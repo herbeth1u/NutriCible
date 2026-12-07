@@ -3,7 +3,7 @@
 // Sorties : swapCandidates, swapIssues, replacePlanMealAt.
 
 import { MONTH_NAMES, isMonth, mealInSeason } from '../season.js';
-import { SLOT, isOffal, isSalmon } from './rules.js';
+import { SLOT, batchPartsOf, isBatch, isOffal, isSalmon } from './rules.js';
 import { stateOf } from './pool.js';
 import { clonePlan } from './budget.js';
 import { dropTweaksOf } from './tune.js';
@@ -44,12 +44,15 @@ function swapProblems(ctx, { slot, state, month }, meal) {
  * Suggestions pour remplacer le repas n° `mealIndex` du jour `dayIndex` : repas complets de la catégorie du créneau (sur le créneau « Repas plaisir »,
  * les blocs cheat meal seulement), qui tiennent les règles dures : le quota d'abats et le plafond de saumon (sans compter le repas remplacé) et la saison du planning (`plan.month`). Un repas déjà présent ailleurs dans la semaine est proposé (information
  * `used`, pas une règle) ; le repas actuel est exclu.
+ * Un plat en plusieurs fois n'est proposé que pour compléter un paquet déjà présent (au moins une part dans le reste de la semaine, moins de `batchParts`) :
+ * un paquet ne se commence pas à l'échange, il se tire (`planBatches`) ou s'ajoute à la main par ce complément.
  * Ni classement ni limite : voir `rankMealSwaps` (src/swap.js).
  */
 export function swapCandidates(ctx, plan, dayIndex, mealIndex) {
   const setup = swapSetup(ctx, plan, dayIndex, mealIndex);
   if (!setup) return [];
-  return ctx.meals.filter((m) => !m.incomplete && m.id !== setup.currentId && swapProblems(ctx, setup, m).every((p) => p.level === 'info'));
+  const completes = (m) => { const n = setup.state.batch[m.id] ?? 0; return n >= 1 && n < batchPartsOf(m); };
+  return ctx.meals.filter((m) => !m.incomplete && m.id !== setup.currentId && (!isBatch(m) || completes(m)) && swapProblems(ctx, setup, m).every((p) => p.level === 'info'));
 }
 
 /**
