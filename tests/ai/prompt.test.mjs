@@ -92,28 +92,25 @@ test('120 repas facultatifs : un seul prompt, identifiants v1 à v120, aucun pla
   assert.ok(Math.abs((buildPrompt(recueil(120), pctx).length - b) - (b - a)) / (b - a) < 0.3, 'à peu près linéaire');
 });
 
-// Le gabarit fixe a été retravaillé après les essais réels (critères explicites) : plus long que les 3 668 caractères de 4.5, donc toutes les tailles dépassent aussi 4.5.
-// Les écarts de plus de 15 % sont des `todo` (mesures signalées dans la PR, non bloquantes) ; seul le gabarit fixe est borné.
+// Tailles de référence du prompt (en caractères), mesurées avec le gabarit actuel (critères explicites, retravaillé après les essais réels) sur les premiers
+// repas du recueil, sans note puis avec des notes de 120 et 300 caractères. Une taille qui s'écarte de plus de 15 % de sa référence fait échouer le test :
+// un gabarit volontairement plus long (ou plus court) se traduit par de nouvelles références, mesurées et relues dans la même PR.
 const FIXED = buildPrompt([], pctx).length;
-// Tailles de 4.5 (mesurées hors dépôt) rejouées sur les premiers repas du recueil, sans note puis avec des notes de 120 et 300 caractères.
-// Un écart de plus de 15 % est SIGNALÉ dans la PR et ne se corrige pas dans le code : ces vérifications sont alors `todo` (exécutées, non bloquantes).
 const SIZES = [
-  ['sans note', 0, [[1, 3981], [13, 8107], [40, 20490], [120, 54000]]],
-  ['notes de 120 caractères', 120, [[1, 4095], [13, 9589], [40, 25050], [120, 68000]]],
-  ['notes de 300 caractères', 300, [[1, 4275], [13, 11929], [40, 32250], [120, 89000]]],
+  ['sans note', 0, [[1, 5747], [13, 10903], [40, 24873], [120, 65576]]],
+  ['notes de 120 caractères', 120, [[1, 5861], [13, 12385], [40, 29433], [120, 79256]]],
+  ['notes de 300 caractères', 300, [[1, 6041], [13, 14725], [40, 36633], [120, 100856]]],
 ];
 for (const [titre, len, rows] of SIZES) {
   for (const [n, ref] of rows) {
     const size = buildPrompt(recueil(n, { notes: 'x'.repeat(len) }), pctx).length;
-    const ecart = Math.round(((size - ref) / ref) * 1000) / 10;
-    const bad = !near(size, ref);
-    test(`4.5 recueil ${titre}, ${n} repas : ${size} caractères pour ${ref} (${ecart > 0 ? '+' : ''}${ecart} %), à 15 % près`, bad ? { todo: `écart de 4.5 signalé dans la PR (${ecart} %)` } : {}, () => {
+    test(`taille du prompt, recueil ${titre}, ${n} repas : ${ref} caractères à 15 % près`, () => {
       assert.ok(near(size, ref), `${size} contre ${ref}`);
     });
   }
 }
 
-test('gabarit fixe : plus long que les 3 668 caractères de 4.5 (critères explicites), mais borné', () => {
+test('gabarit fixe : plus long que 3 668 caractères (critères explicites), mais borné', () => {
   assert.ok(FIXED > 3668 && FIXED < 6000, `${FIXED} caractères`);
 });
 
@@ -131,10 +128,9 @@ const week = () => {
     return { id: `v${i + 1}`, mandatory: true, category: d.category, lines: d.items.map(([x, q]) => lineOf(W.foodIdx.get(x), q)), name: d.name, prep: d.prep ?? '', notes: d.notes ?? '', tags: d.tags, change: { oldFoodId: oldId, newFoodId: newId, originName: M.name } };
   });
 };
-for (const [n, ref] of [[1, 4161], [4, 5762], [10, 8834], [12, 9981]]) {
+for (const [n, ref] of [[1, 6004], [4, 8086], [10, 12938], [12, 14191]]) {
   const size = buildPrompt(week().slice(0, n), pctx).length;
-  const ecart = Math.round(((size - ref) / ref) * 1000) / 10;
-  test(`4.5 variantes obligatoires de la semaine de référence, ${n} repas : ${size} caractères pour ${ref} (${ecart > 0 ? '+' : ''}${ecart} %), à 15 % près`, near(size, ref) ? {} : { todo: `écart de 4.5 signalé dans la PR (${ecart} %)` }, () => {
+  test(`taille du prompt, variantes obligatoires de la semaine de référence, ${n} repas : ${ref} caractères à 15 % près`, () => {
     assert.ok(near(size, ref), `${size} contre ${ref}`);
   });
 }
