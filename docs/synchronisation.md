@@ -12,7 +12,7 @@ Les données restent dans le `localStorage` (source de vérité, l'appli fonctio
 
 ## Fichier distant
 
-`nutricible-sync.json` à la racine, branche par défaut, commit `sync <appareil>`. Un en-tête (`app`, `syncFormat` = `SYNC_FORMAT`, `dataFormat` = `FORMAT` de `src/store/format/migrations.js`), puis `records` : un enregistrement par ligne, clés triées, pour un historique Git lisible. Un enregistrement vivant est `{ t, v }`, une pierre tombale `{ t, x: 1 }`.
+`nutricible-sync.json` à la racine, branche par défaut ; chaque envoi est un commit dont le message décrit les changements (voir « Message de commit » plus bas ; repli `sync <appareil>` pour un envoi sans message). Un en-tête (`app`, `syncFormat` = `SYNC_FORMAT`, `dataFormat` = `FORMAT` de `src/store/format/migrations.js`), puis `records` : un enregistrement par ligne, clés triées, pour un historique Git lisible. Un enregistrement vivant est `{ t, v }`, une pierre tombale `{ t, x: 1 }`.
 
 | Clé | Valeur | Suppression |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Constantes de `src/sync/config.js`, non configurables : `POLL_MS` 20 s, `PUSH_DE
 
 Chaque cycle qui écrit est un commit du fichier distant : l'historique Git est l'historique des données. Deux modules purs (`history.js`, `restore.js`) lisent et décrivent ces versions ; ils n'écrivent rien. Une **version** est le contenu de `nutricible-sync.json` tel qu'un commit l'a écrit, identifiée par le sha complet du commit (40 caractères hexadécimaux).
 
-**Message de commit.** Trois blocs séparés par une ligne vide : le sujet, une puce par changement, la ligne `Appareil : <id>` (ajoutée par le fournisseur, absente s'il n'a pas de label).
+**Message de commit.** Trois blocs séparés par une ligne vide : le sujet, une puce par changement, la ligne `Appareil : <id>` (ajoutée par le fournisseur, absente s'il n'a pas de label). Le moteur le calcule à chaque envoi, juste avant l'écriture, uniquement à partir du fichier lu (migré en mémoire pour une mise à niveau) et du fichier à écrire : aucune requête de plus. Sur conflit, la boucle relit le fichier et recalcule le message. Il est passé à `provider.push(texte, rev, { message })` ; un fournisseur le nettoie (blancs des bords retirés, 4 000 caractères au plus) et, sans message ou avec un message vide, garde `sync <label>` (`sync` sans label).
 
 ```
 Planificateur : nouvelle semaine générée (+1)

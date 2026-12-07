@@ -14,7 +14,7 @@ Synchronisation entre appareils. Le noyau est fait de fonctions pures (aucun DOM
 - `limiter.js` : plafond de requêtes (20 par minute glissante, 1 s entre deux écritures) et recul exponentiel avec aléa. Exports : `createLimiter`, `backoffMs`.
 - `triggers.js` : déclencheurs d'un cycle (poll de 20 s suspendu onglet caché ou hors ligne, focus, retour en ligne, avec limitation de 2 s ; un retour en ligne limité est rejoué à la fin de la fenêtre), départ de page et passage hors ligne. Export : `attachTriggers`.
 - `messages.js` : textes d'erreur et de statut en français. Exports : `statusMessage`.
-- `cycle.js` : un cycle de synchronisation (horodater, lire, fusionner, appliquer, envoyer, rejouer sur conflit) et l'état de session qui le suit ; un dépôt d'un ancien format est migré (fonction `upgrade` injectée) puis réécrit, un dépôt d'un format plus récent est lu seulement (`blocked`). Exports : `newSession`, `runCycle`, `stampLocal`.
+- `cycle.js` : un cycle de synchronisation (horodater, lire, fusionner, appliquer, envoyer avec un message de commit parlant, rejouer sur conflit) et l'état de session qui le suit ; un dépôt d'un ancien format est migré (fonction `upgrade` injectée) puis réécrit, un dépôt d'un format plus récent est lu seulement (`blocked`). Exports : `newSession`, `runCycle`, `stampLocal`.
 - `engine.js` : machine d'états (`off`, `syncing`, `idle`, `pending`, `offline`, `error`, `blocked`), file de demandes, minuteurs de reprise, vérification périodique du dépôt privé. Export : `createEngine` (`start`, `stop`, `notifyChange`, `syncNow`, `getStatus`, `subscribe`).
 - `params.js` : paramètres saisis (fonctions pures). Exports : `normalizeRepo` (adresse GitHub ou « propriétaire/nom » → `propriétaire/nom`, null si invalide), `cleanToken` (retire tous les blancs).
 - `first-connection.js` : réconciliation de la première connexion : union des clés, le dépôt l'emporte au désaccord, un singleton à sa valeur par défaut ne remplace rien ; bilan et liste des valeurs locales remplacées. Exports : `reconcile`, `toPartial`.
@@ -30,7 +30,7 @@ Un module n'importe que ceux qui le précèdent ; aucun cycle (`tests/repo/impor
 3. `file` ← `config`, `records` ; `history` ← `config`, `records` ; `restore` ← `history`, `records` ;
 4. `errors`, `codec` (feuilles) ; `providers/github` ← `config`, `errors` ; `providers/index` ← `providers/github` ;
 5. `params` (feuille) ; `first-connection` ← `records` ; `upgrade` ← `merge`, `records` ;
-6. `limiter` ← `config` ; `triggers` ← `config` ; `messages` (feuille) ; `cycle` ← `config`, `errors`, `file`, `merge`, `records` ; `engine` ← `config`, `cycle`, `errors`, `messages`, `triggers`.
+6. `limiter` ← `config` ; `triggers` ← `config` ; `messages` (feuille) ; `cycle` ← `config`, `errors`, `file`, `history`, `merge`, `records` ; `engine` ← `config`, `cycle`, `errors`, `messages`, `triggers`.
 
 Le noyau (`config` à `codec`, `history`, `restore`, `params`, `first-connection`, `upgrade`) n'importe ni `src/store`, ni le DOM, ni `fetch`, ni le stockage du navigateur (`tests/sync/purity.test.mjs`). `providers/` n'importe que le noyau, appelle `fetch` seulement par injection, ne touche à aucun stockage, et n'écrit jamais le jeton dans une erreur ni une sortie. Les valeurs d'un enregistrement vivant sont assainies par `sanitizeUser` (`src/store/format/sanitize.js`) côté store, jamais ici.
 

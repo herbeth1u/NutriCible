@@ -12,8 +12,10 @@ import { createGithubProvider } from './github.js';
  *   pull(rev | null)        → { status: 'unchanged' }                  rien n'a changé depuis `rev`, aucune donnée transférée ;
  *                           | { status: 'empty' }                      le fichier n'existe pas encore ;
  *                           | { status: 'ok', text, rev }              le contenu et sa révision.
- *   push(text, rev | null, { keepalive }?)  → { rev }  Écrit le fichier. `rev` = révision de la dernière lecture (null : le fichier ne doit pas exister).
+ *   push(text, rev | null, { keepalive, message }?)  → { rev }  Écrit le fichier. `rev` = révision de la dernière lecture (null : le fichier ne doit pas exister).
  *                           `keepalive: true` (départ de page, corps de 60 000 octets au plus) : la requête doit survivre à la fermeture de la page.
+ *                           `message` : texte à mettre en commit (sujet, ligne vide, puces) ; le fournisseur y ajoute lui-même `\n\nAppareil : <label>` quand il a un
+ *                           label. Sans message (ou vide), le message reste `sync <label>` (`sync` sans label). Un fournisseur qui ne tient pas de commits l'ignore.
  *                           Révision périmée ou fichier déjà présent → SyncError 'conflict'.
  *
  * `rev` est opaque pour le moteur : il la garde telle que reçue et la repasse au fournisseur (pour GitHub : { sha, etag }).

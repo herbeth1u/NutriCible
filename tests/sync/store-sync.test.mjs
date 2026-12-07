@@ -63,7 +63,7 @@ test('init démarre la synchronisation quand des paramètres existent ; invarian
   const S = await boot(); // init → startSync() sans dépendances : fournisseur GitHub, `fetch` simulé
   for (let i = 0; i < 100 && !gh.state.file; i += 1) await new Promise((resolve) => { setTimeout(resolve, 5); });
   assert.ok(gh.state.file, 'le dépôt simulé a reçu le fichier de synchronisation');
-  assert.match(gh.state.file.message, /^sync [0-9a-z]{8}$/);
+  assert.match(gh.state.file.message, /^Premier envoi des données\n\nAppareil : [0-9a-z]{8}$/);
   S.saveMeal(mealDef(S, 'Repas du balayage'));
   await nextTick();
   const where = [...memory].filter(([, v]) => v.includes(gh.conn.token)).map(([k]) => k);

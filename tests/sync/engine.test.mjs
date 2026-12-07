@@ -131,8 +131,8 @@ test('déclencheur : onglet caché ou pagehide avec des modifications : envoi im
     await d.timers.advance(1_100); // avant les 1 500 ms du minuteur ; l'écart de 1 s entre deux écritures (invariant 10) s'applique aussi ici
     const pushes = calls(d, 'push');
     assert.equal(pushes.length, 2);
-    assert.deepEqual(pushes[1].args[2], { keepalive: true });
-    assert.equal(pushes[0].args[2], undefined, 'envoi ordinaire : pas d\'option');
+    assert.equal(pushes[1].args[2].keepalive, true);
+    assert.equal(pushes[0].args[2].keepalive, undefined, 'envoi ordinaire : pas de keepalive');
     assert.ok(JSON.parse(d.inner.remote().text).records['meal/repas-1']);
   }
 });

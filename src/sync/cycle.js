@@ -5,6 +5,7 @@
 import { MAX_CONFLICT_RETRIES } from './config.js';
 import { SyncError } from './errors.js';
 import { parse, serialize } from './file.js';
+import { commitMessage, describe } from './history.js';
 import { merge, stamp, toRecordMap } from './merge.js';
 import { fingerprint, fromRecords, isDeletable, kindOf, toRecords } from './records.js';
 
@@ -85,7 +86,7 @@ function applyRemote(d, s, proj, local, remote, merged) {
  * Un cycle, au plus MAX_CONFLICT_RETRIES tentatives lecture → fusion → envoi sur conflit. Toute requête passe par `d.slot('read' | 'write')`
  * (plafond) et `d.alive()` est appelé après chaque attente. Les modifications faites pendant la lecture sont horodatées après `recv` : leur `t`
  * dépasse tout ce qui a été lu. Aucun envoi sans lecture réussie ni dépôt vérifié privé (invariant 9) ; `blocked` n'écrit rien ; `upgrade` (sans `d.upgrade`) non plus ; avec `d.upgrade(records, fromFormat)`, le dépôt d'un ancien format est migré puis réécrit.
- * Envoi `keepalive` (fermeture de page) seulement si le texte pèse au plus 60 000 octets : l'option est passée en 3ᵉ argument de `provider.push`.
+ * Envoi `keepalive` (fermeture de page) seulement si le texte pèse au plus 60 000 octets : l'option est passée en 3ᵉ argument de `provider.push`, avec le `message` de commit (différence entre le fichier lu et le fichier écrit).
  */
 export async function runCycle(d, s, { keepalive = false } = {}) {
   restamp(d, s);
@@ -123,10 +124,12 @@ export async function runCycle(d, s, { keepalive = false } = {}) {
     if (sameRecords(merged, remote) && !s.rewrite) { s.unsent.clear(); s.dirty = s.gen !== genStamp; return { outcome: 'ok' }; }
     if (!s.privateOk) throw new SyncError('public', 'Dépôt non vérifié privé : aucune écriture.');
     const text = d.codec.encode(serialize(merged, { dataFormat: d.dataFormat }));
+    // Message de commit : calculé sur le seul fichier lu et le fichier à écrire (aucune requête de plus) ; sur conflit, la boucle relit et le recalcule.
+    const message = commitMessage(describe(remote, merged).map((change) => change.text), { migratedTo: s.rewrite ? d.dataFormat : null, first: !Object.values(remote).some((r) => !r.x) });
     await d.slot('write');
     let out;
     try {
-      out = keepalive && new TextEncoder().encode(text).length <= KEEPALIVE_MAX_BYTES ? await d.provider.push(text, s.rev, { keepalive: true }) : await d.provider.push(text, s.rev);
+      out = keepalive && new TextEncoder().encode(text).length <= KEEPALIVE_MAX_BYTES ? await d.provider.push(text, s.rev, { keepalive: true, message }) : await d.provider.push(text, s.rev, { message });
     } catch (e) {
       d.alive();
       if (e instanceof SyncError && e.kind === 'conflict') continue;
