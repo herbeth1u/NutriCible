@@ -22,10 +22,11 @@ import ImproveMealsDialog from './meals/ImproveMealsDialog.js';
 import ShoppingUsageDialog from './planner/ShoppingUsageDialog.js';
 import BulkChooseDialog from './planner/BulkChooseDialog.js';
 import BulkPreviewDialog from './planner/BulkPreviewDialog.js';
+import ConfirmPlanDialog from './planner/ConfirmPlanDialog.js';
 
 const TABS = [['meals', 'Repas'], ['planner', 'Planificateur'], ['targets', 'Cibles et hypothèses'], ['subs', 'Substitutions et ajustements'], ['foods', 'Aliments']];
 const VIEWS = { meals: 'meals-tab', planner: 'planner-tab', targets: 'targets-tab', subs: 'substitutions-tab', foods: 'foods-tab' };
-const DIALOGS = { profile: ProfileDialog, meal: MealFormDialog, food: FoodFormDialog, foodDelete: FoodDeleteDialog, export: ExportDialog, sync: SyncDialog, history: HistoryDialog, mealSheet: MealSheetDialog, substitute: SubstituteDialog, mealSwap: MealSwapDialog, shoppingUsage: ShoppingUsageDialog, bulkChoose: BulkChooseDialog, bulkPreview: BulkPreviewDialog, improveMeals: ImproveMealsDialog };
+const DIALOGS = { profile: ProfileDialog, meal: MealFormDialog, food: FoodFormDialog, foodDelete: FoodDeleteDialog, export: ExportDialog, sync: SyncDialog, history: HistoryDialog, mealSheet: MealSheetDialog, substitute: SubstituteDialog, mealSwap: MealSwapDialog, shoppingUsage: ShoppingUsageDialog, bulkChoose: BulkChooseDialog, bulkPreview: BulkPreviewDialog, confirmPlan: ConfirmPlanDialog, improveMeals: ImproveMealsDialog };
 const THEMES = { auto: ['🌓', 'automatique'], dark: ['🌙', 'sombre'], light: ['☀️', 'clair'] };
 
 export default {

@@ -10,6 +10,7 @@ export { deleteMeal, duplicateDraft, duplicateMeal, editMeal, findIdentical, mea
 export { addFood, deleteFood, foodNames, mealsUsing, resetAllFoodEdits, resetFood, restoreFood, updateFood } from './store/foods.js';
 export { addToDay, clearDay, releaseDayFactor, removeFromDay, replaceInDay, setDayFactor, setDayGlobal, setMyDayActive, setMyDayCheat } from './store/day.js';
 export { addPlanDayToMyDay, applyBulkSubstitution, applyReplace, copyShoppingList, generatePlan, realignPlanDay, regeneratePlanDay, removePlanMeal, replaceLabel, restorePlanMeal, setPlanAdjust, setPlanDayActive, setPlanDayAdjust, setPlanDayCheat, swapPlanMeal, undoPlan, usageOf } from './store/plan.js';
+export { confirmPlanAction, requestGenerate, requestRegenerateDay, requestReset } from './store/plan-confirm.js';
 export { aiLines, aiPrompt, aiReply, bulkBadges, bulkIssues, bulkPreview, bulkTotal, formAiItem, variantsItems, variantsPrompt, variantsReply } from './store/variants.js';
 export { applyImprove, dismissImproveUndo, improveItems, improvePreview, improveReply, improveUndo, undoImprove } from './store/improve.js';
 export { startSync, stopSync, syncNow } from './store/sync.js';
