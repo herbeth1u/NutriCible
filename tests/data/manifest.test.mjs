@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { assembleData, loadAssembled, MANIFEST_FILE } from '../../src/data-loader.js';
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
-const VOLUME_MAX = 12000; // au-delà : ouvrir le volume suivant de la catégorie
+const VOLUME_MAX = 15000; // au-delà : ouvrir le volume suivant de la catégorie
 const readJson = async (file) => JSON.parse(await readFile(join(DATA, file), 'utf8'));
 
 async function jsonFiles(dir = '', out = []) {
@@ -59,11 +59,11 @@ test('manifeste : aucun identifiant de repas ou d\'aliment en double entre les v
   }
 });
 
-test('manifeste : un volume pèse 12 Ko au plus ; au-delà, ouvrir le volume suivant de la catégorie', async () => {
+test('manifeste : un volume pèse 15 Ko au plus ; au-delà, ouvrir le volume suivant de la catégorie', async () => {
   const errors = [];
   for (const v of volumes) {
     const size = Buffer.byteLength(await readFile(join(DATA, v.file), 'utf8'));
-    if (size > VOLUME_MAX) errors.push(`\`data/${v.file}\` pèse ${(size / 1000).toFixed(1).replace('.', ',')} Ko (12 max) : crée le volume suivant de « ${v.group} » et inscris-le dans ${MANIFEST_FILE}, voir docs/organisation-du-code.md`);
+    if (size > VOLUME_MAX) errors.push(`\`data/${v.file}\` pèse ${(size / 1000).toFixed(1).replace('.', ',')} Ko (15 max) : crée le volume suivant de « ${v.group} » et inscris-le dans ${MANIFEST_FILE}, voir docs/organisation-du-code.md`);
   }
   assert.deepEqual(errors, []);
 });

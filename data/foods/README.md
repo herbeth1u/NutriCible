@@ -1,6 +1,6 @@
 # data/foods/
 
-Aliments du recueil, un fichier par type d'aliment (12 Ko au plus). Déclaré dans `data/manifest.json`.
+Aliments du recueil, un fichier par type d'aliment (15 Ko au plus). Déclaré dans `data/manifest.json`.
 
 - `feculents-et-cereales.json` : Féculents et céréales.
 - `legumineuses.json` : Légumineuses.
