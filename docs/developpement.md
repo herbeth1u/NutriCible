@@ -19,7 +19,7 @@ Après toute modification : `npm run validate` (0,2 s), puis les tests ciblés d
 
 ```
 npm run validate   # validation des données (références, listes, absence de données personnelles)
-npm test           # suite complète (lanceur intégré de Node ≥ 20), aucune dépendance, ≈ 5 min
+npm test           # suite complète (`node --test` via scripts/run-tests.mjs : un fichier par cœur), aucune dépendance
 node --test tests/planner/batch-draw.test.mjs   # un seul fichier, pour le travail courant
 ```
 

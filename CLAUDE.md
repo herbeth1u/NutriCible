@@ -40,7 +40,7 @@ Un fichier trop gros se découpe par responsabilité (`docs/organisation-du-code
 npm run validate                # pendant le travail (0,2 s), après chaque étape
 node --test tests/<dossier>/<fichier>.test.mjs   # tests ciblés sur ce qu'on touche
 npm run slow-tests -- <fichier> # durée d'un fichier de test (max 15 s)
-npm run validate && npm test    # suite complète (≈ 5 min), UNE seule fois, juste avant la pull request
+npm run validate && npm test    # suite complète (≈ 3 min sur 2 cœurs), UNE seule fois, juste avant la pull request
 python -m http.server 8000      # interface en local (pas de file://)
 ```
 

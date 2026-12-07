@@ -8,7 +8,7 @@ Aucun fichier édité à la main ne dépasse son plafond, et il n'existe aucune 
 
 - **Données** : `data/manifest.json` déclare les volumes ; `data/meals/` (un fichier par volume de catégorie) et `data/foods/` (un fichier par type) sont assemblés au chargement par `src/data-loader.js`. `config.json`, `days.json` et `internal-ingredients.json` restent entiers.
 - **Code métier** : trois façades derrière lesquelles vivent les modules, chacune avec l'index de son dossier : `src/planner.js` → `src/planner/` (21 modules), `src/store.js` → `src/store/` (18), `src/calc.js` → `src/calc/` (10). Les petits modules (`day`, `week`, `prefs`, `season`, `substitute`, `swap`, `tweaks`, `notion-export`) restent à plat.
-- **Validation** : `scripts/validate-data.mjs` et `scripts/validate/`. **Durée des tests** : `scripts/slow-tests.mjs` (`npm run slow-tests`).
+- **Validation** : `scripts/validate-data.mjs` et `scripts/validate/`. **Lanceur de `npm test`** : `scripts/run-tests.mjs`. **Durée des tests** : `scripts/slow-tests.mjs` (`npm run slow-tests`).
 - **Interface** : `src/components/App.js` à la racine, un dossier par domaine dans `src/components/` (index : `src/components/README.md`), sept feuilles de style dans `src/styles/`.
 - **Tests** : `tests/<domaine>/` ; les petits modules gardent un fichier de test à plat.
 - **Documentation** : `docs/`, index dans `docs/README.md`.
