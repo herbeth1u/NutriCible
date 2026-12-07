@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { FICTIVE, FICTIVE_F, near, plannerCtx, world } from '../helpers.mjs';
+import { FICTIVE, FICTIVE_F, near, plannerCtx, referenceWorld } from '../helpers.mjs';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
 const shopMass = (view) => view.shopping.groups.flatMap((g) => g.items).reduce((s, e) => s + e.qty, 0);
 
 test('retrait : facteur et budgets inchangés, apports baissés du repas × facteur, absent du bilan et des courses, aucun écart signalé, rétablir revient à l\'état initial', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   for (const profile of [FICTIVE, FICTIVE_F, null]) {
     const ctx = plannerCtx(w, profile);
     for (const seed of SEEDS.slice(0, 8)) {
@@ -52,7 +52,7 @@ test('retrait : facteur et budgets inchangés, apports baissés du repas × fact
 });
 
 test('retrait : plusieurs repas, dernier repas d\'un jour, rétablissement dans l\'ordre des créneaux, indices inconnus', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w);
   const plan = P.generateWeek(ctx, { seed: 6 });
   const n = plan.days[3].meals.length;
@@ -80,7 +80,7 @@ test('retrait : plusieurs repas, dernier repas d\'un jour, rétablissement dans 
 });
 
 test('retrait : le repas du cheat meal retiré ne déplace pas les budgets des autres jours ; repas supprimé depuis (introuvable) ignoré dans la base', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w);
   const plan = P.generateWeek(ctx, { seed: 14 });
   const cheat = plan.days.findIndex((d) => d.cheat);

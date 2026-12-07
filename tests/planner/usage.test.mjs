@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../../src/calc.js';
 import * as P from '../../src/planner.js';
-import { FICTIVE, near, plannerCtx, world } from '../helpers.mjs';
+import { FICTIVE, near, plannerCtx, referenceWorld } from '../helpers.mjs';
 
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
 const entries = (view) => view.shopping.groups.flatMap((g) => g.items);
@@ -20,7 +20,7 @@ function checkAgainstList(view, label) {
 }
 
 test('foodUsage : la somme des quantités vaut celle de la liste et uses vaut le nombre de lignes, sur 30 graines', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
   for (const seed of SEEDS) {
     const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed }));
@@ -29,7 +29,7 @@ test('foodUsage : la somme des quantités vaut celle de la liste et uses vaut le
 });
 
 test('foodUsage : lignes triées par jour puis par rang, avec le jour, le créneau et les kcal à la portion du jour', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
   const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 14 }));
   const rows = P.foodUsage(view.days, 'riz-complet');
@@ -48,7 +48,7 @@ test('foodUsage : lignes triées par jour puis par rang, avec le jour, le créne
 });
 
 test('foodUsage : un repas retiré n\'apparaît plus, ni dans la modale ni dans la liste ; le rétablir le fait revenir', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
   const plan = P.generateWeek(ctx, { seed: 14 });
   const view = P.viewPlan(ctx, plan);
@@ -63,7 +63,7 @@ test('foodUsage : un repas retiré n\'apparaît plus, ni dans la modale ni dans 
 });
 
 test('foodUsage : retirer tous les repas d\'un aliment le fait sortir de la liste et vide la modale', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
   let plan = P.generateWeek(ctx, { seed: 14 });
   for (let rows = P.foodUsage(P.viewPlan(ctx, plan).days, 'noix'); rows.length; rows = P.foodUsage(P.viewPlan(ctx, plan).days, 'noix')) plan = P.removeMealAt(plan, rows[0].dayIndex, rows[0].mealIndex);
@@ -73,7 +73,7 @@ test('foodUsage : retirer tous les repas d\'un aliment le fait sortir de la list
 });
 
 test('foodUsage : un jour de cheat meal n\'a aucune ligne pour le bloc, et la semaine reste cohérente', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
   const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 14 }));
   assert.equal(view.shopping.cheat, true, 'précondition : la semaine contient un cheat meal');
@@ -81,7 +81,7 @@ test('foodUsage : un jour de cheat meal n\'a aucune ligne pour le bloc, et la se
 });
 
 test('foodUsage : repas introuvable, incomplet ou cheat ignorés ; aliment absent : liste vide', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, null);
   const rice = w.foodIdx.get('riz-complet');
   const line = (id, qty, kind = 'food', food = w.foodIdx.get(id)) => ({ kind, id, food, qty, missing: false });
@@ -101,7 +101,7 @@ test('foodUsage : repas introuvable, incomplet ou cheat ignorés ; aliment absen
 });
 
 test('foodUsage : deux lignes du même aliment dans un repas = un seul repas, deux lignes détaillées, portion du jour appliquée, jamais fusionnées', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, null);
   const line = (id, qty, kind = 'food', food = w.foodIdx.get(id)) => ({ kind, id, food, qty, missing: false });
   const m = { ...w.meals[0], id: 'm', cheat: null, incomplete: false, totals: { ...w.meals[0].totals, kcal: 500 }, lines: [line('kiwi', 100), line('riz-complet', 80), line('kiwi', 40)] };
@@ -121,7 +121,7 @@ test('foodUsage : deux lignes du même aliment dans un repas = un seul repas, de
 });
 
 test('foodUsage : quantités en cru (aliment cuit converti), état repris de la liste de courses', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, null);
   const rice = w.foodIdx.get('riz-complet');
   const cooked = { ...rice, id: 'riz-cuit-test', name: 'Riz test (cuit)', state: 'cuit', weigh: 'cuit', convertible: true, per100: C.per100In(rice, 'cuit') };
@@ -134,7 +134,7 @@ test('foodUsage : quantités en cru (aliment cuit converti), état repris de la 
 });
 
 test('foodUsage : un ingrédient interne se retrouve comme un aliment, sans rang d\'aliment', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
   for (const seed of SEEDS) {
     const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed }));

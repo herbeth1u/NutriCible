@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { resolveMeal } from '../../src/calc.js';
 import { foodUsage, generateWeek, viewPlan } from '../../src/planner.js';
 import { bulkSwaps, planBulk, variantOf } from '../../src/variants/bulk.js';
-import { FICTIVE, plannerCtx, world } from '../helpers.mjs';
+import { FICTIVE, plannerCtx, referenceWorld } from '../helpers.mjs';
 
 const SEED = 14;
 const setup = async (seed = SEED) => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
   const plan = generateWeek(ctx, { seed });
   const view = viewPlan(ctx, plan);

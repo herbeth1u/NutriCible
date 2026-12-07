@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../../src/calc.js';
 import * as P from '../../src/planner.js';
-import { FICTIVE, FICTIVE_F, near, plannerCtx, world } from '../helpers.mjs';
+import { FICTIVE, FICTIVE_F, near, plannerCtx, referenceWorld } from '../helpers.mjs';
 
 const PROFILES = {
   homme: FICTIVE,
@@ -14,7 +14,7 @@ const PROFILES = {
 };
 
 test('replacePlanMeal : remplace un repas en gardant son créneau, sans toucher au reste', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w);
   const plan = P.generateWeek(ctx, { seed: 9 });
   const [slot, id] = plan.days[1].meals[2];
@@ -26,7 +26,7 @@ test('replacePlanMeal : remplace un repas en gardant son créneau, sans toucher 
 });
 
 test('liste de courses : aliments dédoublonnés, quantités cumulées avec la portion du jour, regroupés par type', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, PROFILES.lourd);
   const plan = P.generateWeek(ctx, { seed: 14 });
   const view = P.viewPlan(ctx, plan);
@@ -54,7 +54,7 @@ test('liste de courses : aliments dédoublonnés, quantités cumulées avec la p
 });
 
 test('liste de courses : un aliment qui revient dans plusieurs repas est cumulé ; cru/cuit converti en cru ; ingrédients internes à part', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, null);
   // Le recueil est en référence « cru » : on ajoute un aliment à référence « cuit » (comme un aliment perso) pour tester la conversion.
   const rice = w.foodIdx.get('riz-complet');
@@ -82,7 +82,7 @@ test('liste de courses : un aliment qui revient dans plusieurs repas est cumulé
 });
 
 test('liste de courses : texte à copier (titre, types, « - quantité unité nom (cru) »), note sur le cheat meal', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w);
   const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 14 }));
   const text = P.shoppingToText(view.shopping);
@@ -103,7 +103,7 @@ const REFERENCE_COUNTS = {
 };
 
 test('compteurs : semaine de référence (graine 14, profil FICTIVE) = 43 aliments, aucun ingrédient de recette, comptes par groupe', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
   const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 14 }));
   const { shopping } = view;
@@ -115,7 +115,7 @@ test('compteurs : semaine de référence (graine 14, profil FICTIVE) = 43 alimen
 });
 
 test('compteurs : total = somme des groupes hors ingrédients de recettes, count = nombre de lignes, uses = repas de foodUsage (30 graines)', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   for (const [name, profile] of Object.entries(PROFILES)) {
     const ctx = plannerCtx(w, profile);
     for (let seed = 1; seed <= 30; seed += 1) {
@@ -130,7 +130,7 @@ test('compteurs : total = somme des groupes hors ingrédients de recettes, count
 });
 
 test('compteurs : ingrédients de recettes comptés à part, titre au singulier et au pluriel, semaine sans aliment inchangée', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, null);
   const iid = w.internal[0].id;
   const internal = { id: iid, name: w.internalIdx.get(iid).name, unit: 'g', per100: C.normPer100(w.internalIdx.get(iid).per100), convertible: false };
@@ -152,7 +152,7 @@ test('compteurs : ingrédients de recettes comptés à part, titre au singulier 
 });
 
 test('texte copié : les lignes d\'aliment sont celles d\'avant (« - quantité unité nom (état)(hors saison) »)', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w);
   const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 14 }));
   const lines = P.shoppingToText(view.shopping).split('\n').filter((l) => l.startsWith('- '));
@@ -161,7 +161,7 @@ test('texte copié : les lignes d\'aliment sont celles d\'avant (« - quantité 
 });
 
 test('shopQty : crue pour un aliment convertible, telle quelle sinon, à la portion du jour', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const rice = w.foodIdx.get('riz-complet');
   const cooked = { ...rice, id: 'riz-cuit-test', state: 'cuit', weigh: 'cuit', convertible: true, per100: C.per100In(rice, 'cuit') };
   const q = P.shopQty({ kind: 'food', id: cooked.id, food: cooked, qty: 260 }, 1.5);

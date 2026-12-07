@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../../src/calc.js';
 import * as P from '../../src/planner.js';
-import { FICTIVE, FICTIVE_F, plannerCtx, tuneCtx, world } from '../helpers.mjs';
+import { FICTIVE, FICTIVE_F, plannerCtx, tuneCtx, referenceWorld } from '../helpers.mjs';
 
 const PROFILES = {
   homme: FICTIVE,
@@ -23,7 +23,7 @@ function tweakedDay(ctx, seeds = SEEDS) {
 }
 
 test('règles : règles dures, variété, légumineuses et avertissements de règles identiques avec et sans retouche', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   for (const [name, profile] of Object.entries(PROFILES)) {
     const on = tuneCtx(plannerCtx(w, profile), true);
     const off = tuneCtx(on, false);
@@ -40,7 +40,7 @@ test('règles : règles dures, variété, légumineuses et avertissements de rè
 });
 
 test('garde-fou : sur 40 graines (femme fictive), aucun jour sous le minimum de protéines (critère du lot 3) et pas plus de jours à facteur ≤ 0,8 avec la retouche', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const on = tuneCtx(plannerCtx(w, FICTIVE_F), true);
   const off = tuneCtx(on, false);
   const share = (ctx) => {
@@ -63,7 +63,7 @@ test('garde-fou : sur 40 graines (femme fictive), aucun jour sous le minimum de 
 });
 
 test('sanitizePlan : retouches mal formées, doublons et 6ᵉ ligne écartés ; clé absente quand vide ; idempotence', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = tuneCtx(plannerCtx(w, FICTIVE), true);
   const plan = P.generateWeek(ctx, { seed: 3 });
   const base = stripTweaks(plan);
@@ -101,7 +101,7 @@ test('sanitizePlan : retouches mal formées, doublons et 6ᵉ ligne écartés ; 
 });
 
 test('sanitizePlan : un planning généré avec retouches se relit à l\'identique (JSON), un planning sans retouche donne la même vue qu\'avant', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const on = tuneCtx(plannerCtx(w, FICTIVE_F), true);
   for (const seed of SEEDS.slice(0, 10)) {
     const plan = P.generateWeek(on, { seed });
@@ -113,7 +113,7 @@ test('sanitizePlan : un planning généré avec retouches se relit à l\'identiq
 });
 
 test('viewPlan : une retouche hors bornes, d\'un autre aliment, d\'un repas cheat ou d\'une ligne interne est ignorée sans erreur', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = tuneCtx(plannerCtx(w, FICTIVE_F), true);
   const { plan, i } = tweakedDay(ctx);
   const day = plan.days[i];
@@ -131,7 +131,7 @@ test('viewPlan : une retouche hors bornes, d\'un autre aliment, d\'un repas chea
 });
 
 test('viewPlan : le facteur de portion se calcule sur les repas retouchés ; aucun total, facteur ni niveau n\'est stocké', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = tuneCtx(plannerCtx(w, FICTIVE_F), true);
   const { plan, i } = tweakedDay(ctx);
   const d = P.viewPlan(ctx, plan).days[i];

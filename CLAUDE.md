@@ -22,6 +22,7 @@ Le dépôt est public. Ne jamais écrire, nulle part (code, `data/`, README, ce 
 12. **Le budget d'un jour vient de `balanceWeek`** (`src/calc/balance.js`), jamais d'une valeur fixe par jour, jamais stocké (`docs/budget-de-la-semaine.md`).
 13. **Somme des budgets = somme des dépenses + surplus non remboursé**, surplus toujours affiché ; garde : `tests/calc/balance-properties.test.mjs`.
 14. **Synchronisation** (`docs/synchronisation.md`) : `api.github.com`, `Authorization` et `Bearer` seulement dans `src/sync/providers/github.js` ; le jeton n'est jamais synchronisé, exporté, journalisé ni placé dans une URL ; aucune écriture distante si le dépôt n'est pas privé, si le `dataFormat` distant est plus récent ou sans lecture préalable ; au plus `MAX_REQ_PER_MIN` requêtes par minute.
+15. **Tout aliment ajouté s'accompagne d'au moins trois repas, dont un multi-aliments** ; sinon `tests/data/coverage.test.mjs` échoue (`docs/procedures.md`).
 
 ## Règles de taille
 

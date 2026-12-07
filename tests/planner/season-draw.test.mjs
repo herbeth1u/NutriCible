@@ -75,12 +75,14 @@ test('saison respectée : aucun repas hors saison, aucun créneau vide, aucun av
   t.diagnostic(`${weeks} semaines (12 mois × ${SEEDS_PER_MONTH} graines × ${Object.keys(PROFILES).length} profils) : ${warnCount} avertissement(s) « warn » avec mois ; ${warnWithoutMonth} sans mois sur les mêmes graines (attendu : 0)`);
 });
 
-test('cas cités : courgette, figue, pamplemousse et clémentine n\'apparaissent jamais hors de leurs mois', async () => {
+test('cas cités : courgette, figue, pamplemousse, clémentine et brocoli n\'apparaissent jamais hors de leurs mois', async () => {
   const w = await world();
   const banned = [
     { month: July, foods: ['figue', 'pamplemousse'] },
     { month: January, foods: ['courgette', 'figue'] },
     { month: 9, foods: ['pamplemousse', 'clementine'] },
+    { month: 12, foods: ['brocoli'] }, // saison du brocoli : juin à novembre, absent de décembre à mai
+    { month: 3, foods: ['brocoli'] },
   ];
   for (const { month, foods } of banned) {
     for (const [name, profile] of Object.entries(PROFILES)) {

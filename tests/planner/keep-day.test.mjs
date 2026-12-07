@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
 import { optionalSlots, slotsFor } from '../../src/planner/rules.js';
-import { FICTIVE, FICTIVE_F, FICTIVE_LEGER, FICTIVE_LOURD, plannerCtx, tuneCtx, world } from '../helpers.mjs';
+import { FICTIVE, FICTIVE_F, FICTIVE_LEGER, FICTIVE_LOURD, plannerCtx, tuneCtx, referenceWorld } from '../helpers.mjs';
 
 const PROFILES = { homme: FICTIVE, femme: FICTIVE_F, léger: FICTIVE_LEGER, lourd: FICTIVE_LOURD };
 const SEEDS = [1, 7920, 15839, 23758, 31677];
@@ -13,7 +13,7 @@ const withDayAdjust = (plan, i, v) => ({ ...plan, days: plan.days.map((d, j) => 
 const ordinary = (plan) => plan.days.map((d, i) => i).filter((i) => !plan.days[i].cheat);
 
 test('±10 kcal actives : les repas du jour sont gardés tels quels, les autres jours ne bougent pas', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   let checked = 0;
   for (const profile of Object.values(PROFILES)) {
     const ctx = tuneCtx(plannerCtx(w, profile), true);
@@ -35,7 +35,7 @@ test('±10 kcal actives : les repas du jour sont gardés tels quels, les autres 
 });
 
 test('petit changement : l\'ajustement du jour, ses repas retirés et la graine sont gardés ; la retouche des quantités est recalculée', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = tuneCtx(plannerCtx(w, FICTIVE), true);
   const base = P.generateWeek(ctx, { seed: 31 });
   const mine = P.removeMealAt(withDayAdjust(base, 1, 1.15), 1, 0);
@@ -49,7 +49,7 @@ test('petit changement : l\'ajustement du jour, ses repas retirés et la graine 
 });
 
 test('un repas choisi à la main et déjà hors des seuils reste ; le plan d\'origine n\'est jamais modifié', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = tuneCtx(plannerCtx(w, FICTIVE), true);
   const plan = P.generateWeek(ctx, { seed: 4 });
   const snap = JSON.stringify(plan);
@@ -60,7 +60,7 @@ test('un repas choisi à la main et déjà hors des seuils reste ; le plan d\'or
 });
 
 test('seuls les créneaux nouveaux, disparus ou devenus invalides changent ; tous les créneaux obligatoires restent remplis', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   let withNewSlot = 0;
   for (const profile of [FICTIVE, FICTIVE_F]) {
     const ctx = tuneCtx(plannerCtx(w, profile), true);
@@ -84,7 +84,7 @@ test('seuls les créneaux nouveaux, disparus ou devenus invalides changent ; tou
 });
 
 test('le résultat n\'est jamais pire qu\'un nouveau tirage sur les avertissements ni sur le minimum de protéines', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   for (const profile of Object.values(PROFILES)) {
     const ctx = tuneCtx(plannerCtx(w, profile), true);
     for (const seed of SEEDS.slice(0, 3)) {
@@ -106,7 +106,7 @@ test('le résultat n\'est jamais pire qu\'un nouveau tirage sur les avertissemen
 });
 
 test('hors des bornes du facteur : le jour est tiré de nouveau (ajustement à ×1, nouvelle graine)', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = tuneCtx(plannerCtx(w, FICTIVE), true);
   const strict = { ...ctx, config: { ...ctx.config, planner: { ...ctx.config.planner, keep: { factorMin: 1, factorMax: 1 } } } };
   const plan = withDayAdjust(P.generateWeek(ctx, { seed: 6 }), 2, 1.3);
@@ -116,7 +116,7 @@ test('hors des bornes du facteur : le jour est tiré de nouveau (ajustement à �
 });
 
 test('sans réglage planner.keep ou pour un jour de cheat meal : tirage complet comme avant', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = tuneCtx(plannerCtx(w, FICTIVE), true);
   const noKeep = { ...ctx, config: { ...ctx.config, planner: { ...ctx.config.planner, keep: undefined } } };
   const plan = withDayAdjust(P.generateWeek(ctx, { seed: 6 }), 0, 1.3);
@@ -127,7 +127,7 @@ test('sans réglage planner.keep ou pour un jour de cheat meal : tirage complet 
 });
 
 test('sans profil : les repas sont aussi gardés (pas de budget, facteur ×1)', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = tuneCtx(plannerCtx(w, null), true);
   const plan = P.generateWeek(ctx, { seed: 8 });
   const next = P.setDayActive(ctx, plan, 0, plan.days[0].active + 10, { seed: 3 });
