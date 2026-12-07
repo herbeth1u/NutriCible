@@ -23,6 +23,15 @@ export function fromBase64(base64) {
   return new TextDecoder('utf-8').decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
 }
 
+const MESSAGE_MAX_CHARS = 4000;
+
+/** Message de commit : le message donné (nettoyé) et la ligne « Appareil », sinon l'ancien `sync <label>`. */
+function commitText(message, label) {
+  const body = typeof message === 'string' ? Array.from(message.trim()).slice(0, MESSAGE_MAX_CHARS).join('') : '';
+  if (body === '') return label ? `sync ${label}` : 'sync';
+  return label ? `${body}\n\nAppareil : ${label}` : body;
+}
+
 const num = (value) => (value !== null && value.trim() !== '' && Number.isFinite(Number(value)) ? Number(value) : null);
 
 /** Attente avant reprise (ms) : `Retry-After` (secondes), sinon `x-ratelimit-reset` (secondes epoch) moins l'heure courante ; `undefined` si inconnue. */
@@ -103,9 +112,12 @@ export function createGithubProvider({ repo, token } = {}, { fetch = globalThis.
       return { status: 'ok', text: raw.text, rev: next };
     },
 
-    /** Écrit le fichier (création sans `rev`, mise à jour avec `rev.sha`). Une révision périmée donne `conflict`. `{ keepalive: true }` : l'envoi survit à la fermeture de la page. */
-    async push(text, rev = null, { keepalive = false } = {}) {
-      const payload = { message: label ? `sync ${label}` : 'sync', content: toBase64(text), sha: rev?.sha ?? undefined };
+    /**
+     * Écrit le fichier (création sans `rev`, mise à jour avec `rev.sha`). Une révision périmée donne `conflict`. `{ keepalive: true }` : l'envoi survit à la fermeture de la page.
+     * `{ message }` : texte du commit (coupé à 4 000 caractères), suivi de la ligne « Appareil » quand le fournisseur a un label ; sans message, `sync <label>` (ou `sync`).
+     */
+    async push(text, rev = null, { keepalive = false, message } = {}) {
+      const payload = { message: commitText(message, label), content: toBase64(text), sha: rev?.sha ?? undefined };
       const { headers, text: body } = await request(fileUrl, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), accept: [200, 201], keepalive });
       const sha = json(body)?.content?.sha;
       if (typeof sha !== 'string') throw new SyncError('server', 'GitHub : réponse d\'écriture sans révision.');

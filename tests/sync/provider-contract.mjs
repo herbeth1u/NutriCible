@@ -61,6 +61,16 @@ export function runProviderContract(name, makeProvider) {
     assert.ok(rev);
   });
 
+  it('push avec message (et keepalive) : réussit et renvoie une révision', async (make) => {
+    const p = make({ isPrivate: true });
+    const message = 'Planificateur : semaine générée (+1)\n\n- Planificateur : semaine générée\n- Profil modifié';
+    const { rev } = await p.push(TEXT, null, { message });
+    assert.ok(rev && typeof rev === 'object', 'push renvoie une révision');
+    const next = await p.push(`${TEXT}\n`, rev, { keepalive: true, message });
+    assert.ok(next.rev && typeof next.rev === 'object');
+    assert.equal((await p.pull(null)).text, `${TEXT}\n`);
+  });
+
   it('conflict : écriture sur une révision périmée', async (make) => {
     const p = make({ isPrivate: true });
     await p.push(TEXT, null);

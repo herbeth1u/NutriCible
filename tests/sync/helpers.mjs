@@ -153,7 +153,7 @@ export function createFakeFetch(routes) {
 /**
  * Fournisseur en mémoire qui respecte le contrat de l'interface : une révision `{ sha }` par écriture, `conflict` si la révision est périmée,
  * `unchanged` si elle est à jour. Pannes : `failNext(op, kind | SyncError, options)` fait échouer le prochain appel de `op` ('check', 'pull', 'push').
- * Latence : `setLatency(ms)` attend `wait(ms)` (injecté, pour les horloges simulées) avant chaque appel. Un autre appareil : `writeRemote(text)`.
+ * Latence : `setLatency(ms)` attend `wait(ms)` (injecté, pour les horloges simulées) avant chaque appel. Un autre appareil : `writeRemote(text)`. `messages` : le message de chaque envoi réussi (null sans message).
  */
 export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
   let file = null;
@@ -161,6 +161,7 @@ export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Prom
   let latency = 0;
   const faults = [];
   const calls = [];
+  const messages = [];
   const enter = async (op, args) => {
     calls.push({ op, args });
     if (latency > 0) await wait(latency);
@@ -171,6 +172,7 @@ export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Prom
   return {
     id: 'memory',
     calls,
+    messages,
     failNext(op, error, options) { faults.push({ op, error: error instanceof Error ? error : new SyncError(error, `panne simulée (${error})`, options) }); },
     setLatency(ms) { latency = ms; },
     writeRemote: write,
@@ -181,9 +183,10 @@ export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Prom
       if (!file) return { status: 'empty' };
       return rev?.sha === file.sha ? { status: 'unchanged' } : { status: 'ok', text: file.text, rev: { sha: file.sha } };
     },
-    async push(text, rev = null) {
-      await enter('push', [text, rev]);
+    async push(text, rev = null, options) {
+      await enter('push', options === undefined ? [text, rev] : [text, rev, options]);
       if ((file?.sha ?? null) !== (rev?.sha ?? null)) throw new SyncError('conflict', 'révision périmée');
+      messages.push(options?.message ?? null);
       return { rev: write(text) };
     },
   };

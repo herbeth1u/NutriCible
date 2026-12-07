@@ -58,7 +58,7 @@ test('cas 16 : fermeture de l\'onglet 100 ms après une modification — envoi i
   a.inner.failNext('push', 'network');
   a.env.pagehide();
   await a.timers.advance(1_100);
-  assert.deepEqual(calls(a, 'push').at(-1).args[2], { keepalive: true }, 'tentative en keepalive');
+  assert.equal(calls(a, 'push').at(-1).args[2].keepalive, true, 'tentative en keepalive');
   assert.equal(a.port.saved().dirty, true);
   a.engine.stop();
   const b = createDevice({ user: a.port.snapshot(), saved: a.port.saved(), inner: a.inner, timers: a.timers });
@@ -77,7 +77,8 @@ test('cas 17 : fichier de plus de 60 000 octets à la fermeture — envoi sans k
   d.env.pagehide();
   await d.timers.advance(1_100);
   const push = calls(d, 'push').at(-1);
-  assert.equal(push.args.length, 2, 'ni option, ni keepalive');
+  assert.equal(push.args[2].keepalive, undefined, 'envoi ordinaire, sans keepalive');
+  assert.equal(typeof push.args[2].message, 'string', 'le message est transmis (son contenu est vérifié dans commit-message.test.mjs)');
   assert.equal(records(d)[`meal/${d.port.snapshot().meals[0].id}`].v.name, 'Modifié à la fermeture');
 });
 
