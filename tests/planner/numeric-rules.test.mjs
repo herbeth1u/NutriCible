@@ -1,11 +1,11 @@
-// tests/planner/numeric-rules.test.mjs : sélection par seuils numériques (lot 2) — créneaux, ordre de la journée, lait + cacao, pools, relâchement.
+// tests/planner/numeric-rules.test.mjs : sélection par seuils numériques (lot 2) — créneaux, ordre de la journée, pools, relâchement.
 // Un jour de test est un jour `probe` { active: a, cheat: false } dont les calories actives valent exactement `a` : les bornes se vérifient au kcal près.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../../src/calc.js';
 import * as P from '../../src/planner.js';
 import { baseFilter, emptyState, poolFor } from '../../src/planner/pool.js';
-import { DAYS, plannerCtx, world } from '../helpers.mjs';
+import { DAYS, FICTIVE, plannerCtx, rulesWarnings, uniformDays, world } from '../helpers.mjs';
 
 const PE = 'Petit-déjeuner';
 const DE = 'Déjeuner';
@@ -16,10 +16,9 @@ const DI = 'Dîner';
 const probe = (a, cheat = false) => ({ active: a, cheat });
 
 /** Contexte dont le jour `probe` a exactement `a` kcal actives. `patch` surcharge `config.planner.activity` ou `rules`. */
-function at(w, a, { activity = {}, milkFrom } = {}) {
+function at(w, a, { activity = {} } = {}) {
   const base = plannerCtx(w, null);
   const planner = { ...w.config.planner, activity: { ...w.config.planner.activity, ...activity } };
-  if (milkFrom != null) planner.rules = { ...planner.rules, milkCocoa: { ...planner.rules.milkCocoa, fromActive: milkFrom } };
   return { ...base, config: { ...w.config, planner }, probe: probe(a) };
 }
 const names = (list) => list.join(' > ');
@@ -76,16 +75,20 @@ test('activeOf : les calories actives du jour, 0 si absentes, négatives ou illi
   assert.equal(P.activeOf(null), 0);
 });
 
-test('lait + cacao : autorisé dès milkCocoa.fromActive (750) kcal actives, 749 non', async () => {
+test('récupération : les repas au lait et au cacao sucré sont des repas ordinaires, tirés sans avertissement dès 800 kcal actives', async () => {
   const w = await world();
-  assert.equal(w.config.planner.rules.milkCocoa.fromActive, 750);
-  for (const [a, ok] of [[0, false], [374, false], [749, false], [749.9, false], [750, true], [751, true], [1500, true]]) assert.equal(P.milkCocoaAllowed(at(w, a), probe(a)), ok, `a = ${a}`);
-  assert.equal(P.milkCocoaAllowed(at(w, 749, { milkFrom: 700 }), probe(749)), true, 'seuil lu dans la config');
-  const milkCocoa = w.meals.filter((m) => P.hasMilkCocoa(m, w.config) && m.category === RE);
-  assert.ok(milkCocoa.length >= 2);
-  const pool = (ctx) => poolFor(ctx, ctx.probe, RE, { ...baseFilter(ctx, emptyState(ctx, { days: [] })), numeric: false });
-  assert.ok(pool(at(w, 800)).some((m) => milkCocoa.includes(m)), 'a = 800 : lait + cacao dans le pool');
-  assert.ok(pool(at(w, 800, { milkFrom: 900 })).every((m) => !milkCocoa.includes(m)), 'seuil à 900 : absent du pool de a = 800');
+  const cacao = new Set(w.meals.filter((m) => m.category === RE && m.lines.some((l) => l.id === 'cacao-sucre') && m.lines.some((l) => l.id === 'lait-demi-ecreme')).map((m) => m.id));
+  assert.ok(cacao.size >= 2);
+  let seen = 0;
+  for (const active of [800, 1400]) {
+    const ctx = plannerCtx(w, FICTIVE);
+    for (let seed = 1; seed <= 150; seed += 1) {
+      const plan = P.generateWeek(ctx, { seed, days: uniformDays({ active, cheat: false }) });
+      assert.deepEqual(rulesWarnings(P.viewPlan(ctx, plan)), [], `${active} kcal, graine ${seed}`);
+      seen += plan.days.flatMap((d) => d.meals).filter(([, id]) => cacao.has(id)).length;
+    }
+  }
+  assert.ok(seen > 0, 'au moins un repas au lait et au cacao tiré sur 300 semaines');
 });
 
 /** Pool d'un créneau pour un jour de `a` kcal actives, filtres numériques actifs (`numeric`) ou relâchés. */

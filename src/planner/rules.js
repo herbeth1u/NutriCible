@@ -15,7 +15,7 @@ export const withPlanMonth = (ctx, plan) => { const m = isMonth(plan?.month) ? p
 
 export const mealIndex = (ctx) => ctx.mealIdx ?? new Map(ctx.meals.map((m) => [m.id, m]));
 const EPS = 1e-9;
-/** Calories actives du jour (kcal) : `day.active` s'il est fini et positif, sinon 0. Toute la sélection par seuils (créneaux, pools, lait + cacao) lit ce nombre. */
+/** Calories actives du jour (kcal) : `day.active` s'il est fini et positif, sinon 0. Toute la sélection par seuils (créneaux, pools) lit ce nombre. */
 export const activeOf = (day) => (typeof day?.active === 'number' && Number.isFinite(day.active) && day.active > 0 ? day.active : 0);
 /** Jour long : petit-déjeuner « OK avant effort », repas de midi et du soir copieux, sortie le matin. */
 export const isLongDay = (ctx, day) => activeOf(day) >= ctx.config.planner.activity.longFrom - EPS;
@@ -73,7 +73,6 @@ function flagsOf(meal, config) {
       legume: foods.some((l) => l.food?.type === r.legumeType),
       salmon: foods.some((l) => r.salmonFoods.includes(l.id)),
       offal: meal.manualTags.includes(r.offalTag),
-      milkCocoa: foods.some((l) => r.milkCocoa.milk.includes(l.id)) && foods.some((l) => r.milkCocoa.cocoa.includes(l.id)),
     };
     byMeal.set(meal, f);
   }
@@ -82,9 +81,6 @@ function flagsOf(meal, config) {
 export const isLegume = (m, config) => flagsOf(m, config).legume;
 export const isSalmon = (m, config) => flagsOf(m, config).salmon;
 export const isOffal = (m, config) => flagsOf(m, config).offal;
-export const hasMilkCocoa = (m, config) => flagsOf(m, config).milkCocoa;
-/** Lait + cacao sucré : seulement dès `milkCocoa.fromActive` kcal actives. */
-export const milkCocoaAllowed = (ctx, day) => activeOf(day) >= ctx.config.planner.rules.milkCocoa.fromActive - EPS;
 
 export const NEEDS = { legume: isLegume };
 

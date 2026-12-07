@@ -3,7 +3,7 @@
 Planificateur de semaine : fonctions pures (aucun DOM, aucun Vue, aucun stockage). `src/planner.js` est la façade : elle réexporte les noms publics, et les importeurs (store, composants, tests) gardent ce chemin. Les sous-modules s'importent directement entre eux, jamais via la façade. Règles et format du planning : `docs/planificateur/`.
 
 - `rng.js` : générateur à graine et tirages. Exports : `mulberry32`, `mixSeed`, `uint`, `pickOne`, `pickWeighted`, `sample`.
-- `rules.js` : calories actives du jour, créneaux par seuils numériques (obligatoires, optionnels, de complétion d'un jour de cheat meal), drapeaux de règles d'un repas, mois du planning. Exports : `PLAN_VERSION`, `SLOT`, `activeOf`, `isLongDay`, `slotsFor`, `completionSlots`, `slotOrder`, `optionalSlots`, `isLegume`, `isSalmon`, `isOffal`, `hasMilkCocoa`, `milkCocoaAllowed`, `foodIdsOf`, `withPlanMonth`, `monthOf`, `mealIndex`, `NEEDS`.
+- `rules.js` : calories actives du jour, créneaux par seuils numériques (obligatoires, optionnels, de complétion d'un jour de cheat meal), drapeaux de règles d'un repas, mois du planning. Exports : `PLAN_VERSION`, `SLOT`, `activeOf`, `isLongDay`, `slotsFor`, `completionSlots`, `slotOrder`, `optionalSlots`, `isLegume`, `isSalmon`, `isOffal`, `foodIdsOf`, `withPlanMonth`, `monthOf`, `mealIndex`, `NEEDS`.
 - `variety.js` : budget de répétitions de la semaine. Exports : `varietyBudget`, `mandatorySlotCount`, `repeatsAllowed`.
 - `pool.js` : candidats d'un créneau (filtres numériques sur les calories actives, relâchables), état de la semaine déjà tirée. Exports : `poolFor`, `stateOf`, `emptyState`, `baseFilter`, `canLegume`.
 - `draw.js` : tirage d'un jour (niveaux de relâchement `LEVELS`, tentatives, score) ; poids d'un repas. Exports : `drawDay`, `mealWeight`.

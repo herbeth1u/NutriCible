@@ -87,10 +87,6 @@ test('règles dures : tenues pour 60 graines et tous les profils fictifs, sans a
       const all = view.days.flatMap((d) => d.items.map((it) => it.meal));
       assert.ok(all.filter((m) => P.isSalmon(m, w.config)).length <= w.config.planner.rules.maxSalmonMeals, `${where} : saumon`);
       assert.ok(all.filter((m) => P.isOffal(m, w.config)).length <= 1, `${where} : abats`);
-      // lait + cacao seulement dès milkCocoa.fromActive kcal actives
-      for (const d of view.days) for (const it of d.items) {
-        if (P.hasMilkCocoa(it.meal, w.config)) assert.ok(d.active >= w.config.planner.rules.milkCocoa.fromActive, `${where} : lait + cacao le ${d.label} (${d.active} kcal actives)`);
-      }
     }
   }
 });

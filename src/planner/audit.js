@@ -5,7 +5,7 @@
 import { fmtKcal, fmtNum } from '../calc.js';
 import { FACTOR_MAX, FACTOR_MIN } from '../day.js';
 import { MONTH_NAMES, mealInSeason, monthsRunsLabel } from '../season.js';
-import { hasMilkCocoa, isLegume, isOffal, isSalmon, mealIndex, milkCocoaAllowed, monthOf, optionalSlots, slotsFor } from './rules.js';
+import { isLegume, isOffal, isSalmon, mealIndex, monthOf, optionalSlots, slotsFor } from './rules.js';
 import { mandatorySlotCount, repeatsAllowed } from './variety.js';
 
 /** Nombre de repas à légumineuses de la semaine (jours lus par `viewPlan`). */
@@ -43,7 +43,6 @@ export function auditPlan(ctx, days, week = null) {
       if (isSalmon(it.meal, config)) salmon += 1;
       if (isOffal(it.meal, config)) offal += 1;
       if (it.meal.category !== it.slot) warn(where, 'category', `« ${it.meal.name} » est un repas « ${it.meal.category} » placé sur le créneau « ${it.slot} ».`);
-      if (hasMilkCocoa(it.meal, config) && !milkCocoaAllowed(ctx, d)) warn(where, 'milk-cocoa', `« ${it.meal.name} » : lait et cacao sucré sont réservés aux jours de ${fmtKcal(p.rules.milkCocoa.fromActive)} kcal actives ou plus.`);
       if (!mealInSeason(it.meal, month)) warn(where, 'season', `« ${it.meal.name} » n'est pas de saison en ${MONTH_NAMES[month - 1]} (de saison : ${monthsRunsLabel(it.meal.seasonMonths)}).`);
     }
     // L'écart se compare à la cible de maintien ; pas d'avertissement quand l'écart est voulu (repas retiré, curseur ≠ ×1),

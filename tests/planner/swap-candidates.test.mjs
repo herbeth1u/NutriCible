@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { DAYS, plannerCtx, uniformDays, world } from '../helpers.mjs';
+import { plannerCtx, world } from '../helpers.mjs';
 
 const SEED = 5; // graine fixe du tirage ; la semaine type est celle de data/days.json
 const idsOf = (list) => list.map((m) => m.id);
@@ -50,26 +50,6 @@ test('replacePlanMealAt : par rang (deux fois le même repas dans un jour), sans
   assert.equal(P.replacePlanMealAt(plan, 0, 99, 'y'), plan);
   assert.equal(P.replacePlanMealAt(plan, 99, 0, 'y'), plan);
   assert.equal(P.replacePlanMealAt(plan, 0, 0, plan.days[0].meals[0][1]), plan);
-});
-
-test('swapCandidates : lait + cacao seulement dès milkCocoa.fromActive kcal actives (seuil lu dans la config)', async () => {
-  const w = await world();
-  const ctx = plannerCtx(w);
-  const milkCocoa = w.meals.filter((m) => P.hasMilkCocoa(m, w.config));
-  assert.ok(milkCocoa.some((m) => m.category === 'Récupération'));
-  const plan = P.generateWeek(ctx, { seed: SEED, days: uniformDays(DAYS.moyenne) }); // 1 125 kcal actives : récupération, lait + cacao permis
-  const at = slotIndex(plan, 0, 'Récupération');
-  assert.ok(at >= 0);
-  assert.ok(idsOf(P.swapCandidates(ctx, plan, 0, at)).some((id) => milkCocoa.some((m) => m.id === id)), 'sous le seuil par défaut (750), lait + cacao est proposé');
-  // seuil relevé au-dessus des 1 125 kcal actives du jour : aucun lait + cacao, sur aucun créneau, et la pastille le dit
-  const strict = { ...ctx, config: { ...w.config, planner: { ...w.config.planner, rules: { ...w.config.planner.rules, milkCocoa: { ...w.config.planner.rules.milkCocoa, fromActive: 1400 } } } } };
-  for (let mi = 0; mi < plan.days[0].meals.length; mi += 1) assert.ok(P.swapCandidates(strict, plan, 0, mi).every((m) => !P.hasMilkCocoa(m, w.config)), `créneau ${mi} : lait + cacao proposé`);
-  const issues = P.swapIssues(strict, plan, 0, at, milkCocoa.find((m) => m.category === 'Récupération'));
-  assert.ok(issues.some((x) => x.code === 'milk-cocoa' && x.level === 'warn' && /kcal actives/.test(x.label)));
-  // le jour à 1 500 kcal actives passe le seuil relevé
-  const longue = P.generateWeek(strict, { seed: SEED, days: uniformDays(DAYS.longue) });
-  assert.ok(P.milkCocoaAllowed(strict, DAYS.longue));
-  assert.ok(P.swapCandidates(strict, longue, 0, slotIndex(longue, 0, 'Récupération')).some((m) => P.hasMilkCocoa(m, w.config)));
 });
 
 test('swapCandidates : jamais un second repas d\'abats ; le repas remplacé n\'est pas compté dans le quota', async () => {

@@ -4,7 +4,7 @@
 
 import { roundDisplay } from '../calc.js';
 import { mealInSeason } from '../season.js';
-import { SLOT, activeOf, foodIdsOf, hasMilkCocoa, isLegume, isLongDay, isOffal, isSalmon, mealIndex, milkCocoaAllowed, monthOf, slotsFor } from './rules.js';
+import { SLOT, activeOf, foodIdsOf, isLegume, isLongDay, isOffal, isSalmon, mealIndex, monthOf, slotsFor } from './rules.js';
 import { varietyBudget } from './variety.js';
 
 /** Les `n` repas de `list` dont la valeur `of(repas)` est la plus proche de `goal` (départage : identifiant, pour un résultat déterministe). */
@@ -40,7 +40,6 @@ export function poolFor(ctx, day, slot, f, pred = null) {
   const { config } = ctx;
   const month = monthOf(ctx);
   const fixed = day.cheat === true; // créneau « Repas plaisir » : les blocs cheat meal seulement
-  const mcOk = milkCocoaAllowed(ctx, day);
   const cap = fixed ? 1 : config.planner.variety.maxPerMeal;
   const open = (m) => {
     if (f.taken.has(m.id)) return false;
@@ -48,7 +47,7 @@ export function poolFor(ctx, day, slot, f, pred = null) {
     return n < cap && (fixed || n === 0 || f.repeatsLeft > 0);
   };
   const base = ctx.meals.filter((m) => !m.incomplete && m.category === slot && !!m.cheat === fixed
-    && (mcOk || !hasMilkCocoa(m, config)) && (f.offalLeft > 0 || !isOffal(m, config)) && (f.salmonLeft > 0 || !isSalmon(m, config)) && mealInSeason(m, month));
+    && (f.offalLeft > 0 || !isOffal(m, config)) && (f.salmonLeft > 0 || !isSalmon(m, config)) && mealInSeason(m, month));
   // Les seuils se calculent sur tous les repas du créneau, avant les plafonds de répétition : les « plus proches » d'un jour restent les mêmes
   // toute la semaine, et quand ils sont pris le créneau reste vide (omis s'il est optionnel) au lieu de glisser vers des repas plus éloignés.
   const narrowed = f.numeric && !fixed ? byThresholds(ctx, day, slot, base) : base;

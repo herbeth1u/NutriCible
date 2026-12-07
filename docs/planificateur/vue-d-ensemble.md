@@ -22,7 +22,7 @@ Créneaux, pools et seuils sur les calories actives : `docs/planificateur/crenea
 
 ## Règles dures et niveaux de repli
 
-Règles : au moins `rules.minLegumeMeals` repas à légumineuses dans la semaine, saumon au plus `rules.maxSalmonMeals` repas (2 par défaut, 0 permis), abats au plus une fois (`rules.maxOffalPerWeek`), lait + cacao sucré seulement dès `planner.rules.milkCocoa.fromActive` kcal actives, variété minimale (`docs/planificateur/variete.md`), saison (`docs/planificateur/saisonnalite.md`). Si l'une est impossible, `LEVELS` (`src/planner/draw.js`) la relâche dans cet ordre, et l'avertissement s'affiche :
+Règles : au moins `rules.minLegumeMeals` repas à légumineuses dans la semaine, saumon au plus `rules.maxSalmonMeals` repas (2 par défaut, 0 permis), abats au plus une fois (`rules.maxOffalPerWeek`), variété minimale (`docs/planificateur/variete.md`), saison (`docs/planificateur/saisonnalite.md`). Si l'une est impossible, `LEVELS` (`src/planner/draw.js`) la relâche dans cet ordre, et l'avertissement s'affiche :
 
 1. légumineuses, filtres numériques, sans répétition ;
 2. idem sans les filtres numériques (`numeric` faux) ;
