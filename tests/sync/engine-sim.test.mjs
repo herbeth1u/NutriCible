@@ -5,7 +5,7 @@ import { maxInWindow, simulateEngines } from './engine-sim.mjs';
 import { RANGES } from './engine-sim-seeds.mjs';
 
 test('simulation : les plages couvrent exactement les graines 1 à 300, sans trou ni recouvrement', () => {
-  assert.equal(RANGES.length, 3);
+  assert.equal(RANGES.length, 6);
   assert.equal(RANGES[0][0], 1);
   for (let i = 1; i < RANGES.length; i += 1) assert.equal(RANGES[i][0], RANGES[i - 1][1] + 1);
   assert.equal(RANGES.at(-1)[1], 300);

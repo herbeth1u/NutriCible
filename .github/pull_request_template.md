@@ -14,5 +14,6 @@
 
 - [ ] `npm run validate && npm test` sont verts
 - [ ] Aucun fichier au-dessus du plafond (30 Ko ; 20 Ko pour `CLAUDE.md`), voir `docs/organisation-du-code.md`
+- [ ] Aucun fichier de test au-dessus de 15 s seul (`npm run slow-tests -- <fichier>`), voir `docs/organisation-du-code.md`
 - [ ] Index du dossier et doc à jour si un fichier est créé ou déplacé
 - [ ] Aucune donnée personnelle (profils fictifs seulement, règle n° 1 de `CLAUDE.md`)

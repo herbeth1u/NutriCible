@@ -1,10 +1,10 @@
-// tests/sync/engine-sim-seeds.mjs — contrôle d'une plage de graines de la simulation de trois moteurs (engine-sim-1/2/3.test.mjs), pour que les plages tournent en parallèle.
+// tests/sync/engine-sim-seeds.mjs — contrôle d'une plage de graines de la simulation de trois moteurs (engine-sim-1 à 6.test.mjs), pour que les plages tournent en parallèle.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { simulateEngines } from './engine-sim.mjs';
 
 /** Plages de graines (bornes comprises) : ensemble, les graines 1 à 300. */
-export const RANGES = [[1, 100], [101, 200], [201, 300]];
+export const RANGES = [[1, 50], [51, 100], [101, 150], [151, 200], [201, 250], [251, 300]];
 
 /** Déclare le test des graines `from` à `to` : états identiques partout, aucune modification perdue ni violation causale, au plus 20 requêtes sur 60 s. */
 export function seedRangeTest([from, to]) {

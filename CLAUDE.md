@@ -39,11 +39,12 @@ Un fichier trop gros se découpe par responsabilité (`docs/organisation-du-code
 ```
 npm run validate                # pendant le travail (0,2 s), après chaque étape
 node --test tests/<dossier>/<fichier>.test.mjs   # tests ciblés sur ce qu'on touche
+npm run slow-tests -- <fichier> # durée d'un fichier de test (max 15 s)
 npm run validate && npm test    # suite complète (≈ 5 min), UNE seule fois, juste avant la pull request
 python -m http.server 8000      # interface en local (pas de file://)
 ```
 
-**Pas de suite complète au démarrage ni après chaque étape** : la CI la rejoue sur chaque push et chaque PR (`ci.yml`). Pendant un lot : `npm run validate` et les seuls fichiers de tests du sujet (ils vivent à côté du module touché : `tests/planner/`, `tests/sync/`, `tests/calc/`, `tests/data/`…). Fichiers lourds (simulations sur des centaines de graines, ≈ 12 à 30 s chacun) : `tests/sync/engine-sim-1.test.mjs` (et `-2`, `-3`), `tests/planner/batch-i2.test.mjs`, `tests/planner/optional-slots.test.mjs`, `tests/data/quiches.test.mjs` ; ne les lancer seuls que si on touche leur sujet.
+**Pas de suite complète au démarrage ni après chaque étape** : la CI la rejoue sur chaque push et chaque PR (`ci.yml`). Pendant un lot : `npm run validate` et les seuls fichiers de tests du sujet (ils vivent à côté du module touché : `tests/planner/`, `tests/sync/`, `tests/calc/`, `tests/data/`…). Fichiers lourds (≈ 8 à 13 s chacun) : `tests/sync/engine-sim-*.test.mjs`, `tests/planner/batch-i2.test.mjs`, `tests/data/quiches-weeks.test.mjs`, `tests/planner/optional-slots-mandatory-*.test.mjs` ; ne les lancer seuls que si on touche leur sujet. **Un fichier de test dure au plus 15 s seul** : un nouveau test avec des boucles de graines se chronomètre (`npm run slow-tests -- <fichier>`) et se découpe au-delà (`docs/organisation-du-code.md`, « Tests lents »).
 
 ## Méthode de travail avec git (intégration GitHub native de Claude)
 

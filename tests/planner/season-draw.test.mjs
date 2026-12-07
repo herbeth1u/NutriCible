@@ -1,21 +1,10 @@
-// Saisonnalité dans le Planificateur (lot 2) : le mois de référence (`ctx.month`) filtre le tirage, les échanges, l'audit et la liste de courses.
-// Profils fictifs uniquement. Un planning existant garde son propre mois (`plan.month`), jamais celui du contexte.
-
+// tests/planner/season-draw.test.mjs : saison au tirage (sans mois, déterminisme, cas cités, planning existant figé, planning d'avant le lot) ; la saison respectée sur 12 mois est dans season-draw-respect.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
 import { MONTH_NAMES, mealInSeason } from '../../src/season.js';
-import { FICTIVE, FICTIVE_F, plannerCtx, world } from '../helpers.mjs';
-
-const PROFILES = { homme: FICTIVE, femme: FICTIVE_F };
-const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
-const SEEDS_PER_MONTH = 15; // 12 mois × 60 graines × 2 profils prennent 27 s : on garde 15 graines par mois (≈ 8 s) ; la mesure complète à 60 graines est dans la PR
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
-const July = 7;
-const January = 1;
-const mealIds = (plan) => plan.days.flatMap((d) => d.meals.map(([, id]) => id));
-const foodIdsOfMeal = (m) => m.lines.filter((l) => l.kind === 'food').map((l) => l.id);
-const warns = (view, code) => view.warnings.filter((x) => x.code === code);
+import { FICTIVE, plannerCtx, world } from '../helpers.mjs';
+import { PROFILES, SEEDS, SEEDS_PER_MONTH, July, January, mealIds, foodIdsOfMeal, warns } from './season-draw-helpers.mjs';
 
 test('sans mois : mêmes jours que ctx.month = null, plan.month === null (comportement d\'avant le lot)', async () => {
   const w = await world();
@@ -45,34 +34,6 @@ test('déterminisme : même graine et même mois = même semaine ; plan.month va
       assert.equal(a.month, month);
     }
   }
-});
-
-test('saison respectée : aucun repas hors saison, aucun créneau vide, aucun avertissement « season », pour chaque mois', async (t) => {
-  const w = await world();
-  let weeks = 0;
-  let warnCount = 0;
-  let warnWithoutMonth = 0;
-  for (const [name, profile] of Object.entries(PROFILES)) {
-    const base = plannerCtx(w, profile);
-    for (const seed of SEEDS.slice(0, SEEDS_PER_MONTH)) warnWithoutMonth += P.viewPlan(base, P.generateWeek(base, { seed })).warnings.filter((x) => x.level === 'warn').length;
-    for (const month of MONTHS) {
-      const ctx = { ...base, month };
-      for (const seed of SEEDS.slice(0, SEEDS_PER_MONTH)) {
-        const plan = P.generateWeek(ctx, { seed });
-        const where = `${name} mois ${month} graine ${seed}`;
-        assert.equal(plan.month, month, where);
-        for (const id of mealIds(plan)) assert.ok(mealInSeason(w.mealIdx.get(id), month), `${where} : « ${id} » hors saison`);
-        const view = P.viewPlan(ctx, plan);
-        assert.equal(view.month, month);
-        assert.deepEqual(warns(view, 'empty-slot'), [], `${where} : créneau vide`);
-        assert.deepEqual(warns(view, 'season'), [], `${where} : avertissement de saison`);
-        warnCount += view.warnings.filter((x) => x.level === 'warn').length;
-        weeks += 1;
-      }
-    }
-  }
-  // Mesure (sans assertion) : avertissements de niveau « warn » avec un mois, et sans mois sur les mêmes graines (référence).
-  t.diagnostic(`${weeks} semaines (12 mois × ${SEEDS_PER_MONTH} graines × ${Object.keys(PROFILES).length} profils) : ${warnCount} avertissement(s) « warn » avec mois ; ${warnWithoutMonth} sans mois sur les mêmes graines (attendu : 0)`);
 });
 
 test('cas cités : courgette, figue, pamplemousse, clémentine et brocoli n\'apparaissent jamais hors de leurs mois', async () => {

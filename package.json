@@ -6,7 +6,8 @@
   "description": "NutriCible : recueil de repas pour le maintien du poids, application web statique sans build.",
   "scripts": {
     "test": "node --test",
-    "validate": "node scripts/validate-data.mjs"
+    "validate": "node scripts/validate-data.mjs",
+    "slow-tests": "node scripts/slow-tests.mjs"
   },
   "engines": {
     "node": ">=20"
