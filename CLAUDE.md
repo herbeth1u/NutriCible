@@ -37,9 +37,13 @@ Un fichier trop gros se découpe par responsabilité (`docs/organisation-du-code
 ## Commandes
 
 ```
-npm run validate && npm test    # avant toute pull request
+npm run validate                # pendant le travail (0,2 s), après chaque étape
+node --test tests/<dossier>/<fichier>.test.mjs   # tests ciblés sur ce qu'on touche
+npm run validate && npm test    # suite complète (≈ 5 min), UNE seule fois, juste avant la pull request
 python -m http.server 8000      # interface en local (pas de file://)
 ```
+
+**Pas de suite complète au démarrage ni après chaque étape** : la CI la rejoue sur chaque push et chaque PR (`ci.yml`). Pendant un lot : `npm run validate` et les seuls fichiers de tests du sujet (ils vivent à côté du module touché : `tests/planner/`, `tests/sync/`, `tests/calc/`, `tests/data/`…). Fichiers lourds (simulations sur des centaines de graines, ≈ 20 à 50 s chacun) : `tests/sync/engine-sim.test.mjs`, `tests/planner/batch.test.mjs`, `tests/planner/optional-slots.test.mjs`, `tests/data/quiches.test.mjs` ; ne les lancer seuls que si on touche leur sujet.
 
 ## Méthode de travail avec git (intégration GitHub native de Claude)
 
