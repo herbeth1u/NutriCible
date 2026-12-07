@@ -42,7 +42,7 @@ sha256sum vendor/vue.esm-browser.prod.js   # doit correspondre à vendor/VERSION
 
 ## Intégration continue
 
-Les workflows GitHub Actions sont dans `.github/workflows/` : `ci.yml` (validation et tests à chaque push et pull request) et `vendor-vue.yml` (vendorisation automatique de Vue).
+Les workflows GitHub Actions sont dans `.github/workflows/` : `ci.yml` (validation et tests à chaque pull request, à chaque push dessus, et à chaque push sur `main`) et `vendor-vue.yml` (vendorisation automatique de Vue).
 
 ## Structure
 

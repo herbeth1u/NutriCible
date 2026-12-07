@@ -43,7 +43,7 @@ npm run validate && npm test    # suite complète (≈ 5 min), UNE seule fois, j
 python -m http.server 8000      # interface en local (pas de file://)
 ```
 
-**Pas de suite complète au démarrage ni après chaque étape** : la CI la rejoue sur chaque push et chaque PR (`ci.yml`). Pendant un lot : `npm run validate` et les seuls fichiers de tests du sujet (ils vivent à côté du module touché : `tests/planner/`, `tests/sync/`, `tests/calc/`, `tests/data/`…). Fichiers lourds (simulations sur des centaines de graines, ≈ 20 à 50 s chacun) : `tests/sync/engine-sim.test.mjs`, `tests/planner/batch.test.mjs`, `tests/planner/optional-slots.test.mjs`, `tests/data/quiches.test.mjs` ; ne les lancer seuls que si on touche leur sujet.
+**Pas de suite complète au démarrage ni après chaque étape** : la CI la rejoue sur chaque PR et chaque push dessus (`ci.yml`). Pendant un lot : `npm run validate` et les seuls fichiers de tests du sujet (ils vivent à côté du module touché : `tests/planner/`, `tests/sync/`, `tests/calc/`, `tests/data/`…). Fichiers lourds (simulations sur des centaines de graines, ≈ 20 à 50 s chacun) : `tests/sync/engine-sim.test.mjs`, `tests/planner/batch.test.mjs`, `tests/planner/optional-slots.test.mjs`, `tests/data/quiches.test.mjs` ; ne les lancer seuls que si on touche leur sujet.
 
 ## Méthode de travail avec git (intégration GitHub native de Claude)
 
@@ -75,5 +75,5 @@ Index complet : `docs/README.md`.
 
 - Interface, données et messages de commit **en français**, messages clairs (`feat(ui): …`, `fix(calc): …`, `data: …`).
 - **Petits changements ciblés** plutôt que de tout réécrire.
-- Workflows dans `.github/workflows/` : `ci.yml` (validation et tests à chaque push et pull request), `vendor-vue.yml` (vendorisation de Vue) ; push refusé sans le droit « workflow » : les modifier à la main.
+- Workflows dans `.github/workflows/` : `ci.yml` (validation et tests à chaque pull request, à chaque push dessus, et à chaque push sur `main`), `vendor-vue.yml` (vendorisation de Vue) ; push refusé sans le droit « workflow » : les modifier à la main.
 - Une PR par sujet, en français, fusionnée par l'utilisateur ; réorganisation : `chore(structure): …`, `test(repo): …`, `docs: …`.
