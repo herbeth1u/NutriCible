@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as C from '../../src/calc.js';
 import * as P from '../../src/planner.js';
 import { FICTIVE, near, plannerCtx, referenceWorld } from '../helpers.mjs';
+import { referencePlan } from '../reference-plan.mjs';
 
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
 const entries = (view) => view.shopping.groups.flatMap((g) => g.items);
@@ -31,7 +32,7 @@ test('foodUsage : la somme des quantités vaut celle de la liste et uses vaut le
 test('foodUsage : lignes triées par jour puis par rang, avec le jour, le créneau et les kcal à la portion du jour', async () => {
   const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
-  const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 14 }));
+  const view = P.viewPlan(ctx, referencePlan());
   const rows = P.foodUsage(view.days, 'riz-complet');
   assert.equal(rows.length, 8);
   assert.deepEqual(rows.map((r) => [r.dayIndex, r.mealIndex]), [...rows.map((r) => [r.dayIndex, r.mealIndex])].sort((a, b) => a[0] - b[0] || a[1] - b[1]));
@@ -50,7 +51,7 @@ test('foodUsage : lignes triées par jour puis par rang, avec le jour, le créne
 test('foodUsage : un repas retiré n\'apparaît plus, ni dans la modale ni dans la liste ; le rétablir le fait revenir', async () => {
   const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
-  const plan = P.generateWeek(ctx, { seed: 14 });
+  const plan = referencePlan();
   const view = P.viewPlan(ctx, plan);
   const [first] = P.foodUsage(view.days, 'noix');
   const after = P.viewPlan(ctx, P.removeMealAt(plan, first.dayIndex, first.mealIndex));
@@ -65,7 +66,7 @@ test('foodUsage : un repas retiré n\'apparaît plus, ni dans la modale ni dans 
 test('foodUsage : retirer tous les repas d\'un aliment le fait sortir de la liste et vide la modale', async () => {
   const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
-  let plan = P.generateWeek(ctx, { seed: 14 });
+  let plan = referencePlan();
   for (let rows = P.foodUsage(P.viewPlan(ctx, plan).days, 'noix'); rows.length; rows = P.foodUsage(P.viewPlan(ctx, plan).days, 'noix')) plan = P.removeMealAt(plan, rows[0].dayIndex, rows[0].mealIndex);
   const view = P.viewPlan(ctx, plan);
   assert.deepEqual(P.foodUsage(view.days, 'noix'), []);
@@ -75,7 +76,7 @@ test('foodUsage : retirer tous les repas d\'un aliment le fait sortir de la list
 test('foodUsage : un jour de cheat meal n\'a aucune ligne pour le bloc, et la semaine reste cohérente', async () => {
   const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
-  const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 14 }));
+  const view = P.viewPlan(ctx, referencePlan());
   assert.equal(view.shopping.cheat, true, 'précondition : la semaine contient un cheat meal');
   for (const e of entries(view)) assert.ok(P.foodUsage(view.days, e.id).every((r) => !r.meal.cheat));
 });

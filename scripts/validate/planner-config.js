@@ -15,6 +15,7 @@ export function checkPlannerConfig(config, { cats, mtags, ftypes, foodIds }, { e
   if (!Number.isInteger(r.minLegumeMeals) || r.minLegumeMeals < 0) err('config.planner.rules.minLegumeMeals : entier positif ou nul attendu');
   if (!mtags.includes(r.offalTag)) err(`config.planner.rules.offalTag : tag « ${r.offalTag} » inconnu`);
   if (!Number.isInteger(r.maxOffalPerWeek) || r.maxOffalPerWeek < 0) err('config.planner.rules.maxOffalPerWeek : entier positif ou nul attendu');
+  if (!Number.isInteger(r.maxSalmonMeals) || r.maxSalmonMeals < 0) err('config.planner.rules.maxSalmonMeals : entier positif ou nul attendu');
   if (!r.salmonFoods?.length) err('config.planner.rules.salmonFoods : liste vide');
   for (const [label, list] of Object.entries({ 'salmonFoods': r.salmonFoods, 'milkCocoa.milk': r.milkCocoa?.milk, 'milkCocoa.cocoa': r.milkCocoa?.cocoa })) {
     if (!Array.isArray(list)) { err(`config.planner.rules.${label} : liste attendue`); continue; }

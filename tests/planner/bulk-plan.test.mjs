@@ -2,14 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveMeal } from '../../src/calc.js';
-import { applyBulk, foodUsage, generateWeek, viewPlan } from '../../src/planner.js';
+import { applyBulk, foodUsage, viewPlan } from '../../src/planner.js';
 import { bulkSwaps, planBulk } from '../../src/variants/bulk.js';
 import { FICTIVE, plannerCtx, referenceWorld } from '../helpers.mjs';
+import { referencePlan } from '../reference-plan.mjs';
 
-const run = async (foodId, newFoodId, seed = 14) => {
+const run = async (foodId, newFoodId) => {
   const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
-  const plan = generateWeek(ctx, { seed });
+  const plan = referencePlan();
   const view = viewPlan(ctx, plan);
   const { variants } = planBulk({ ctx, view, meals: w.meals, foodId, newFoodId });
   const made = variants.filter((v) => v.checked && !v.reuseId).map((v) => resolveMeal({ ...v.draft, id: `perso-${v.key}`, origin: 'perso' }, w.ctx));
@@ -54,7 +55,7 @@ test('retouches : lignes non substituées identiques, ligne substituée au même
 test('retouche d\'une ligne non substituée : reportée telle quelle sur la variante', async () => {
   const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
-  const plan = generateWeek(ctx, { seed: 14 });
+  const plan = referencePlan();
   const view = viewPlan(ctx, plan);
   // noix → amandes : les retouches du riz (ligne non substituée) du déjeuner du lundi doivent suivre la variante
   const { variants } = planBulk({ ctx, view, meals: w.meals, foodId: 'noix', newFoodId: 'amandes' });

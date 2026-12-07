@@ -1,17 +1,17 @@
-// tests/variants/bulk.test.mjs : substitution en masse (planBulk, variantOf) : équivalences 4.2, scénarios 4.3 (graine 14, profil FICTIVE), statuts, réutilisation.
+// tests/variants/bulk.test.mjs : substitution en masse (planBulk, variantOf) : équivalences 4.2, scénarios 4.3 (semaine de référence figée, profil FICTIVE), statuts, réutilisation.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveMeal } from '../../src/calc.js';
-import { applyBulk, foodUsage, generateWeek, viewPlan } from '../../src/planner.js';
+import { applyBulk, foodUsage, viewPlan } from '../../src/planner.js';
 import { equivalentQty, roundQty } from '../../src/substitute.js';
 import { bulkSwaps, planBulk } from '../../src/variants/bulk.js';
 import { FICTIVE, plannerCtx, referenceWorld } from '../helpers.mjs';
+import { referencePlan } from '../reference-plan.mjs';
 
-const SEED = 14;
-const setup = async (seed = SEED) => {
+const setup = async () => {
   const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
-  const plan = generateWeek(ctx, { seed });
+  const plan = referencePlan();
   const view = viewPlan(ctx, plan);
   const plan2 = (foodId, newFoodId, basis, meals = w.meals) => planBulk({ ctx, view, meals, foodId, newFoodId, basis });
   return { w, ctx, plan, view, plan2 };

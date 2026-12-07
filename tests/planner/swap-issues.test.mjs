@@ -62,7 +62,11 @@ test('swapIssues : le libellé du quota d\'abats suit config.planner.rules.maxOf
   assert.ok(offal.length >= 3);
   const config = { ...w.config, planner: { ...w.config.planner, rules: { ...w.config.planner.rules, maxOffalPerWeek: 2 } } };
   const ctx = { ...plannerCtx(w), config };
-  const plan = P.generateWeek(plannerCtx(w), { seed: SEED });
+  // Semaine sans aucun repas d'abats ni repas offal[2] (le tirage dépend des données) : le quota se compte à partir des repas posés ci-dessous.
+  const clean = (p) => !p.days.some((d) => d.meals.some(([, id]) => offal.some((m) => m.id === id)));
+  let plan = null;
+  for (let seed = SEED; !plan && seed < SEED + 300; seed++) { const p = P.generateWeek(plannerCtx(w), { seed }); if (clean(p)) plan = p; }
+  assert.ok(plan, 'aucune semaine sans abats sur 300 graines');
   const put = (p, di, mi, id) => P.replacePlanMealAt(p, di, mi, id);
   let p = put(plan, 0, slotIndex(plan, 0, 'Dîner'), offal[0].id);
   p = put(p, 1, slotIndex(p, 1, 'Dîner'), offal[1].id);
@@ -134,13 +138,17 @@ test('après un remplacement, un repas signalé donne l\'avertissement habituel 
   const view = P.viewPlan(strict, P.replacePlanMealAt(moyenne, 0, rec, milkCocoa.id));
   assert.ok(view.warnings.some((x) => x.code === 'milk-cocoa' && x.day === moyenne.days[0].label));
   // un repas déjà présent ailleurs (2 fois, sous le plafond) : une répétition normale, aucune information ni avertissement
-  const dejMardi = plan.days[1].meals[slotIndex(plan, 1, 'Déjeuner')][1];
+  const count = (id) => plan.days.flatMap((d) => d.meals).filter(([, x]) => x === id).length;
+  const lunchOf = (di) => plan.days[di].meals[slotIndex(plan, di, 'Déjeuner')]?.[1];
+  const from = [1, 2, 3, 4, 5, 6].find((di) => lunchOf(di) && count(lunchOf(di)) === 1); // un déjeuner présent une seule fois : le copier le fait apparaître 2 fois
+  const dejMardi = lunchOf(from);
   const rep = P.viewPlan(ctx, P.replacePlanMealAt(plan, 0, slotIndex(plan, 0, 'Déjeuner'), dejMardi));
   assert.ok(!rep.warnings.some((x) => x.code === 'repeat'), 'l\'information « repeat » n\'existe plus');
   assert.ok(!rep.warnings.some((x) => x.code === 'repeat-cap'));
   assert.ok(rep.warnings.filter((x) => x.level === 'warn').every((x) => P.viewPlan(ctx, plan).warnings.some((b) => b.code === x.code && b.day === x.day)), 'aucun avertissement nouveau');
   // une 3e occurrence dépasse le plafond : information « repeat-cap » (niveau `info`)
-  const third = P.replacePlanMealAt(P.replacePlanMealAt(plan, 0, slotIndex(plan, 0, 'Déjeuner'), dejMardi), 3, slotIndex(plan, 3, 'Déjeuner'), dejMardi);
+  const other = [1, 2, 3, 4, 5, 6].find((di) => di !== from && slotIndex(plan, di, 'Déjeuner') >= 0);
+  const third = P.replacePlanMealAt(P.replacePlanMealAt(plan, 0, slotIndex(plan, 0, 'Déjeuner'), dejMardi), other, slotIndex(plan, other, 'Déjeuner'), dejMardi);
   const cap = P.viewPlan(ctx, third).warnings.filter((x) => x.code === 'repeat-cap');
   assert.equal(cap.length, 1);
   assert.equal(cap[0].level, 'info');

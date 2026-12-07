@@ -4,17 +4,16 @@
 
 import { fitFactor, scale, sum } from '../calc.js';
 import { mulberry32, pickOne, pickWeighted } from './rng.js';
-import { NEEDS, activeOf, foodIdsOf, isLongDay, isOffal, optionalSlots, slotsFor } from './rules.js';
+import { NEEDS, activeOf, foodIdsOf, isLongDay, isOffal, isSalmon, optionalSlots, slotsFor } from './rules.js';
 import { dayTarget } from './budget.js';
 import { poolFor } from './pool.js';
 
 // Du plus strict au plus souple : on ne relâche une règle que si la précédente est impossible à tenir.
-// Les filtres numériques (`numeric`, voir `byThresholds` de pool.js) se relâchent d'abord, puis les plafonds de répétition (dernier recours), puis le saumon du jour,
-// puis les légumineuses du jour (si le jour doit en contenir), puis un créneau peut rester vide.
+// Les filtres numériques (`numeric`, voir `byThresholds` de pool.js) se relâchent d'abord, puis les plafonds de répétition (dernier recours), puis les légumineuses du jour
+// (si le jour doit en contenir), puis un créneau peut rester vide. Les plafonds d'abats et de saumon ne se relâchent jamais.
 const LEVELS = [
-  { needs: ['salmon', 'legume'], numeric: true, repeat: false },
-  { needs: ['salmon', 'legume'], numeric: false, repeat: false },
-  { needs: ['salmon', 'legume'], numeric: false, repeat: true },
+  { needs: ['legume'], numeric: true, repeat: false },
+  { needs: ['legume'], numeric: false, repeat: false },
   { needs: ['legume'], numeric: false, repeat: true },
   { needs: [], numeric: false, repeat: true, partial: true },
 ];
@@ -35,7 +34,7 @@ export const mealWeight = (config, state, foods, cheat = false) => (m) => {
 };
 
 /**
- * Un tirage : exigences d'abord (saumon, légumineuses), puis les autres créneaux obligatoires, puis les créneaux optionnels (`opt`).
+ * Un tirage : exigence d'abord (légumineuses), puis les autres créneaux obligatoires, puis les créneaux optionnels (`opt`).
  * null si impossible à ce niveau. Les exigences ne sont portées que par des créneaux obligatoires (un créneau optionnel peut être omis).
  * `opt` = { names, order, goal, tol } : créneaux optionnels du jour, ordre de décision, kcal visées du jour (null = aucune borne) et marge.
  * Chaque créneau optionnel est décidé à son tour d'après la marge `goal × (1 + tol) − kcal déjà tirées` : le dernier de `order` saute en premier.
@@ -49,12 +48,14 @@ function attempt(ctx, day, slots, rng, state, lv, needs, opt = null) {
   const taken = new Set();
   const foods = new Set(state.foods);
   let offalLeft = Math.max(0, config.planner.rules.maxOffalPerWeek - state.offal);
+  let salmonLeft = Math.max(0, config.planner.rules.maxSalmonMeals - state.salmon);
   let repeatsLeft = state.repeatsLeft;
-  const filter = () => ({ counts: state.counts, taken, repeatsLeft, offalLeft, repeat: lv.repeat, numeric: lv.numeric });
+  const filter = () => ({ counts: state.counts, taken, repeatsLeft, offalLeft, salmonLeft, repeat: lv.repeat, numeric: lv.numeric });
   const take = (i, meal) => {
     picks[i] = meal;
     taken.add(meal.id);
     if (isOffal(meal, config)) offalLeft -= 1;
+    if (isSalmon(meal, config)) salmonLeft -= 1;
     if (!cheat && state.counts.has(meal.id)) repeatsLeft -= 1;
     for (const id of foodIdsOf(meal)) foods.add(id);
   };
@@ -110,11 +111,11 @@ function scoreDay(ctx, day, picked, budget) {
 
 /**
  * Tire les repas d'un jour : `attempts` tirages comparés, le meilleur est gardé (score calculé sur les repas réellement présents, sans
- * pénalité d'omission). `salmon` et `legume` : le jour doit contenir un repas au saumon, un repas à légumineuses (jamais exigé un jour
+ * pénalité d'omission). `legume` : le jour doit contenir un repas à légumineuses (jamais exigé un jour
  * de cheat meal). Les créneaux optionnels (`optionalSlots`) sont décidés après les autres, dans l'ordre de `optionalLast.priority`.
  * @returns {[string, string][]} couples [créneau, identifiant de repas], dans l'ordre des créneaux ; un créneau omis est absent
  */
-export function drawDay(ctx, day, seed, state, { budget = null, salmon = false, legume = false } = {}) {
+export function drawDay(ctx, day, seed, state, { budget = null, legume = false } = {}) {
   const { config } = ctx;
   const slots = slotsFor(ctx, day);
   const cheat = day.cheat === true;
@@ -123,7 +124,7 @@ export function drawDay(ctx, day, seed, state, { budget = null, salmon = false, 
   const last = config.planner.optionalLast;
   const opt = names.length && last ? { names, order: last.priority.filter((n) => names.includes(n)), goal: goalOf(ctx, day, budget), tol: last.tol } : null;
   for (const lv of LEVELS) {
-    const needs = lv.needs.filter((n) => (n === 'salmon' ? salmon : legume && !cheat));
+    const needs = lv.needs.filter(() => legume && !cheat);
     let best = null;
     for (let a = 0; a < (cheat ? 1 : config.planner.attempts); a += 1) {
       const picks = attempt(ctx, day, slots, rng, state, lv, needs, opt);

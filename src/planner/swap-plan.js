@@ -4,7 +4,7 @@
 
 import { fmtKcal } from '../calc.js';
 import { MONTH_NAMES, isMonth, mealInSeason } from '../season.js';
-import { SLOT, hasMilkCocoa, isOffal, milkCocoaAllowed } from './rules.js';
+import { SLOT, hasMilkCocoa, isOffal, isSalmon, milkCocoaAllowed } from './rules.js';
 import { stateOf } from './pool.js';
 import { clonePlan } from './budget.js';
 import { dropTweaksOf } from './tune.js';
@@ -14,6 +14,7 @@ import { dropTweaksOf } from './tune.js';
 const SWAP_LABELS = {
   used: 'déjà dans la semaine', // information (niveau « info ») : réutiliser les ingrédients d'un repas déjà prévu est un avantage
   category: 'autre catégorie',
+  salmon: 'Plafond de saumon',
   'milk-cocoa': 'lait + cacao réservés aux jours de {fromActive} kcal actives ou plus', // `{fromActive}` : seuil de la config, remplacé à l'affichage
 };
 const ordinal = (n) => (n === 1 ? '1er' : `${n}e`);
@@ -37,13 +38,14 @@ function swapProblems(ctx, { slot, day, state, month }, meal) {
   if (meal.category !== slot || !!meal.cheat !== (slot === SLOT.cheat)) add('category'); // le créneau « Repas plaisir » ne prend que des blocs cheat meal, comme le tirage
   if (hasMilkCocoa(meal, config) && !milkCocoaAllowed(ctx, day)) add('milk-cocoa', SWAP_LABELS['milk-cocoa'].replace('{fromActive}', fmtKcal(rules.milkCocoa.fromActive)));
   if (isOffal(meal, config) && state.offal >= rules.maxOffalPerWeek) add('offal', `${ordinal(rules.maxOffalPerWeek + 1)} repas d'abats`);
+  if (isSalmon(meal, config) && state.salmon >= rules.maxSalmonMeals) add('salmon'); // plafond de saumon atteint hors le repas remplacé
   if (!mealInSeason(meal, month)) add('season', `hors saison en ${MONTH_NAMES[month - 1]}`); // pas de libellé fixe : il contient le mois du planning
   return out;
 }
 
 /**
  * Suggestions pour remplacer le repas n° `mealIndex` du jour `dayIndex` : repas complets de la catégorie du créneau (sur le créneau « Repas plaisir »,
- * les blocs cheat meal seulement), qui tiennent les règles dures : lait + cacao, le quota d'abats (sans compter le repas remplacé) et la saison du planning (`plan.month`). Un repas déjà présent ailleurs dans la semaine est proposé (information
+ * les blocs cheat meal seulement), qui tiennent les règles dures : lait + cacao, le quota d'abats et le plafond de saumon (sans compter le repas remplacé) et la saison du planning (`plan.month`). Un repas déjà présent ailleurs dans la semaine est proposé (information
  * `used`, pas une règle) ; le repas actuel est exclu.
  * Ni classement ni limite : voir `rankMealSwaps` (src/swap.js).
  */
@@ -55,7 +57,7 @@ export function swapCandidates(ctx, plan, dayIndex, mealIndex) {
 
 /**
  * Pastilles d'un repas proposé : [{ code, label, level }]. Niveau `info` : `used` (déjà dans la semaine, plutôt un avantage). Niveau `warn` :
- * `category`, `milk-cocoa`, `offal` (quota d'abats dépassé) et `season` (hors saison au mois du planning). Choisir un repas signalé est permis : `auditPlan` affiche
+ * `category`, `milk-cocoa`, `offal` (quota d'abats dépassé), `salmon` (plafond de saumon dépassé) et `season` (hors saison au mois du planning). Choisir un repas signalé est permis : `auditPlan` affiche
  * ensuite le même message dans le planning (`repeat-cap` en information, les autres en avertissement).
  */
 export function swapIssues(ctx, plan, dayIndex, mealIndex, meal) {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as C from '../../src/calc.js';
 import * as P from '../../src/planner.js';
 import { FICTIVE, FICTIVE_F, near, plannerCtx, referenceWorld } from '../helpers.mjs';
+import { referencePlan } from '../reference-plan.mjs';
 
 const PROFILES = {
   homme: FICTIVE,
@@ -102,10 +103,10 @@ const REFERENCE_COUNTS = {
   'Produits laitiers et œufs': 5, 'Matières grasses et oléagineux': 5, 'Produits sucrés et cacao': 1, 'Aliments de sport': 3,
 };
 
-test('compteurs : semaine de référence (graine 14, profil FICTIVE) = 43 aliments, aucun ingrédient de recette, comptes par groupe', async () => {
+test('compteurs : semaine de référence figée (profil FICTIVE) = 43 aliments, aucun ingrédient de recette, comptes par groupe', async () => {
   const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
-  const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 14 }));
+  const view = P.viewPlan(ctx, referencePlan());
   const { shopping } = view;
   assert.equal(shopping.total, 43);
   assert.equal(shopping.recipeTotal, 0);

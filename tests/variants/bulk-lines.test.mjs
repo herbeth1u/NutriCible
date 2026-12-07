@@ -5,12 +5,12 @@ import { resolveMeal } from '../../src/calc.js';
 import { foodUsage, generateWeek, viewPlan } from '../../src/planner.js';
 import { bulkSwaps, planBulk, variantOf } from '../../src/variants/bulk.js';
 import { FICTIVE, plannerCtx, referenceWorld } from '../helpers.mjs';
+import { referencePlan } from '../reference-plan.mjs';
 
-const SEED = 14;
-const setup = async (seed = SEED) => {
+const setup = async (seed = null) => { // sans graine : la semaine de référence figée
   const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
-  const plan = generateWeek(ctx, { seed });
+  const plan = seed === null ? referencePlan() : generateWeek(ctx, { seed });
   const view = viewPlan(ctx, plan);
   const plan2 = (foodId, newFoodId, basis, meals = w.meals) => planBulk({ ctx, view, meals, foodId, newFoodId, basis });
   return { w, ctx, plan, view, plan2 };

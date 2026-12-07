@@ -79,7 +79,7 @@ export function auditPlan(ctx, days, week = null) {
   if (legumes < p.rules.minLegumeMeals) {
     warn(null, 'legume', legumes ? `Seulement ${legumes} repas avec légumineuses cette semaine (minimum ${p.rules.minLegumeMeals}).` : `Aucun repas avec légumineuses cette semaine (minimum ${p.rules.minLegumeMeals}).`);
   }
-  if (!salmon) warn(null, 'salmon', 'Aucun repas au saumon cette semaine : aucun n\'est possible avec ces journées.');
+  if (salmon > p.rules.maxSalmonMeals) warn(null, 'salmon', `Saumon : ${salmon} repas cette semaine (maximum ${p.rules.maxSalmonMeals}).`);
   if (offal > p.rules.maxOffalPerWeek) warn(null, 'offal', `${offal} repas d'abats cette semaine (maximum ${p.rules.maxOffalPerWeek}).`);
   return out;
 }

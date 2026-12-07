@@ -57,12 +57,12 @@ test('sept jours à 1 500 kcal actives : assez de repas sous les seuils numériq
   }
 });
 
-test('contrainte impossible : sans saumon dans le recueil → avertissement, le reste du planning est généré', async () => {
+test('sans saumon dans le recueil : aucun avertissement (0 repas au saumon est permis), le planning est généré', async () => {
   const w = await world();
   const meals = w.meals.filter((m) => !P.isSalmon(m, w.config));
   const ctx = plannerCtx(w, FICTIVE, { meals });
   const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed: 6 }));
-  assert.ok(codes(view).includes('salmon'));
+  assert.ok(!codes(view).includes('salmon'));
   assert.equal(view.days.length, 7);
   assert.ok(view.days.every((d) => d.items.length >= P.slotsFor(ctx, d).length - P.optionalSlots(ctx, d).length));
 });

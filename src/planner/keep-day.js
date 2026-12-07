@@ -4,7 +4,7 @@
 
 import { mixSeed, uint } from './rng.js';
 import { optionalSlots, slotsFor, withPlanMonth } from './rules.js';
-import { baseFilter, canSalmon, poolFor, stateOf } from './pool.js';
+import { baseFilter, poolFor, stateOf } from './pool.js';
 import { drawDay } from './draw.js';
 import { clonePlan, planBudgets } from './budget.js';
 import { tuneDayInPlan } from './tune.js';
@@ -48,9 +48,8 @@ export function keepDay(ctx, plan, index, active, { seed } = {}) {
   const budget = planBudgets(pctx, next)?.[index] ?? null;
   let fresh = new Map();
   if (toFill.length) {
-    const salmon = state.salmon === 0 && canSalmon(pctx, day, state); // les exigences de la semaine passent avant le reste
     const legume = state.legume < pctx.config.planner.rules.minLegumeMeals;
-    const draw = drawDay(pctx, { ...day, meals: [] }, seed === undefined ? mixSeed(day.seed, 2) : uint(seed), state, { budget, salmon, legume });
+    const draw = drawDay(pctx, { ...day, meals: [] }, seed === undefined ? mixSeed(day.seed, 2) : uint(seed), state, { budget, legume });
     fresh = new Map(draw.map(([slot, id]) => [slot, id]));
   }
   day.meals = newSlots.map((slot) => [slot, kept.get(slot) ?? fresh.get(slot)]).filter(([, id]) => id);

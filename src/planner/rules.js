@@ -86,7 +86,7 @@ export const hasMilkCocoa = (m, config) => flagsOf(m, config).milkCocoa;
 /** Lait + cacao sucré : seulement dès `milkCocoa.fromActive` kcal actives. */
 export const milkCocoaAllowed = (ctx, day) => activeOf(day) >= ctx.config.planner.rules.milkCocoa.fromActive - EPS;
 
-export const NEEDS = { salmon: isSalmon, legume: isLegume };
+export const NEEDS = { legume: isLegume };
 
 const FOOD_IDS = new WeakMap(); // repas → identifiants d'aliments et d'ingrédients de recettes (distincts), comme la liste de courses
 /** Aliments (et ingrédients de recettes) d'un repas : ce qu'il faut acheter, sans doublon. */
