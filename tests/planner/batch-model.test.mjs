@@ -91,12 +91,13 @@ test('poolFor : maxPerMeal ne s\'applique pas à un plat en plusieurs fois', asy
   const { ctx, plan } = await setup({ extra: [['fic-a', 3], ['fic-o', 0]] });
   const day = { active: 0, cheat: false };
   const cap = ctx.config.planner.variety.maxPerMeal;
-  const f = { ...baseFilter(ctx, emptyState(ctx, plan)), counts: new Map([['fic-a', cap + 3], ['fic-o', cap]]), repeatsLeft: 0 };
+  const f = { ...baseFilter(ctx, emptyState(ctx, plan), { allowBatch: true }), counts: new Map([['fic-a', cap + 3], ['fic-o', cap]]), repeatsLeft: 0 };
   const ids = poolFor(ctx, day, SLOT, f).map((m) => m.id);
   assert.ok(ids.includes('fic-a'), 'le plat en parts reste candidat, quel que soit son compte');
   assert.ok(!ids.includes('fic-o'), 'un repas ordinaire au plafond est écarté');
   const taken = poolFor(ctx, day, SLOT, { ...f, taken: new Set(['fic-a']) }).map((m) => m.id);
   assert.ok(!taken.includes('fic-a'), 'mais jamais deux fois le même jour');
+  assert.ok(!poolFor(ctx, day, SLOT, { ...f, allowBatch: false }).some((m) => m.id === 'fic-a'), 'sans allowBatch, un plat en plusieurs fois n\'est jamais candidat');
 });
 
 test('varietyBudget : les créneaux obligatoires occupés par des parts sont déduits', async () => {

@@ -20,7 +20,7 @@ export default {
   template: `
     <article class="card" :class="['d-' + meal.density.id, { perso: meal.origin === 'perso', incomplete: meal.incomplete }]">
       <div class="card-top">
-        <h3 class="card-title"><button type="button" class="linklike" :aria-expanded="open" @click="open = !open">{{ meal.name }}</button></h3>
+        <h3 class="card-title"><button type="button" class="linklike" :aria-expanded="open" @click="open = !open">{{ meal.name }}</button> <span v-if="meal.batchParts" class="badge" role="img" :aria-label="'plat à manger en ' + meal.batchParts + ' fois'" :title="'Plat à manger en ' + meal.batchParts + ' fois'">× {{ meal.batchParts }} parts</span></h3>
         <span class="dens" :title="'Densité : ' + meal.density.label">{{ meal.density.emoji }} {{ meal.density.label }}</span>
       </div>
       <div class="badges">

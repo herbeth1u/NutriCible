@@ -63,7 +63,7 @@ export default {
         <tbody>
           <tr v-for="(it, i) in d.items" :key="it.slot + it.id + '-' + i">
             <template v-if="it.meal">
-              <th scope="row"><span class="plan-meal"><button type="button" class="linklike dayrow-name" :title="'Ouvrir la fiche de ' + it.meal.name" @click="sheet(d, it)">{{ it.meal.name }}</button><tweak-mark v-if="it.tweaks" :meal="it.meal" :factor="d.factor" @open="sheet(d, it)" /></span></th>
+              <th scope="row"><span class="plan-meal"><button type="button" class="linklike dayrow-name" :title="'Ouvrir la fiche de ' + it.meal.name" @click="sheet(d, it)">{{ it.meal.name }}</button> <span v-if="it.meal.batchParts" class="badge" role="img" :aria-label="'plat à manger en ' + it.meal.batchParts + ' fois'" :title="'Plat à manger en ' + it.meal.batchParts + ' fois'">× {{ it.meal.batchParts }} parts</span><tweak-mark v-if="it.tweaks" :meal="it.meal" :factor="d.factor" @open="sheet(d, it)" /></span></th>
               <td class="muted">{{ it.slot }}</td>
               <td>{{ kcal(it.meal.totals.kcal * d.factor) }} kcal</td>
               <td class="plan-x">

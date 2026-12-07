@@ -62,7 +62,7 @@ export default {
         <ul v-if="rows.length" class="sublist">
           <li v-for="r in rows" :key="r.meal.id">
             <button type="button" class="subitem" @click="pick(r)">
-              <strong>{{ r.meal.name }}<abbr v-if="r.meal.estimated" title="valeurs estimées">*</abbr><span v-if="q" class="muted"> · {{ r.meal.category }}</span></strong>
+              <strong>{{ r.meal.name }}<abbr v-if="r.meal.estimated" title="valeurs estimées">*</abbr> <span v-if="r.meal.batchParts" class="badge" role="img" :aria-label="'plat à manger en ' + r.meal.batchParts + ' fois'" :title="'Plat à manger en ' + r.meal.batchParts + ' fois'">× {{ r.meal.batchParts }} parts</span><span v-if="q" class="muted"> · {{ r.meal.category }}</span></strong>
               <small>{{ kcal(r.meal.totals.kcal) }} kcal · P {{ g(r.meal.totals.protein) }} · G {{ g(r.meal.totals.carbs) }} · L {{ g(r.meal.totals.fat) }} · F {{ g(r.meal.totals.fiber) }}</small>
               <small v-if="r.delta" class="swap-delta">Écart : {{ sign(r.delta.kcal) }} kcal · {{ sign(r.delta.protein) }} g P · {{ sign(r.delta.carbs) }} g G</small>
               <span v-if="r.issues.length" class="swap-flags"><span v-for="f in r.issues" :key="f.code" class="badge" :class="f.level">{{ f.level === 'info' ? 'ℹ' : '⚠' }} {{ f.label }}</span></span>
