@@ -3,9 +3,9 @@
 Planificateur de semaine : fonctions pures (aucun DOM, aucun Vue, aucun stockage). `src/planner.js` est la façade : elle réexporte les noms publics, et les importeurs (store, composants, tests) gardent ce chemin. Les sous-modules s'importent directement entre eux, jamais via la façade. Règles et format du planning : `docs/planificateur/`.
 
 - `rng.js` : générateur à graine et tirages. Exports : `mulberry32`, `mixSeed`, `uint`, `pickOne`, `pickWeighted`, `sample`.
-- `rules.js` : calories actives du jour, créneaux par seuils numériques (obligatoires, optionnels, de complétion d'un jour de cheat meal), drapeaux de règles d'un repas, mois du planning. Exports : `PLAN_VERSION`, `SLOT`, `activeOf`, `isLongDay`, `slotsFor`, `completionSlots`, `slotOrder`, `optionalSlots`, `isLegume`, `isSalmon`, `isOffal`, `foodIdsOf`, `withPlanMonth`, `monthOf`, `mealIndex`, `NEEDS`.
-- `variety.js` : budget de répétitions de la semaine. Exports : `varietyBudget`, `mandatorySlotCount`, `repeatsAllowed`.
-- `pool.js` : candidats d'un créneau (filtres numériques sur les calories actives, relâchables), état de la semaine déjà tirée. Exports : `poolFor`, `stateOf`, `emptyState`, `baseFilter`, `canLegume`.
+- `rules.js` : calories actives du jour, créneaux par seuils numériques (obligatoires, optionnels, de complétion d'un jour de cheat meal), drapeaux de règles d'un repas (dont plat en plusieurs fois), mois du planning. Exports : `PLAN_VERSION`, `SLOT`, `activeOf`, `isLongDay`, `slotsFor`, `completionSlots`, `slotOrder`, `optionalSlots`, `isLegume`, `isSalmon`, `isOffal`, `batchPartsOf`, `isBatch`, `foodIdsOf`, `withPlanMonth`, `monthOf`, `mealIndex`, `NEEDS`.
+- `variety.js` : budget de répétitions de la semaine (les créneaux occupés par des parts d'un plat en plusieurs fois n'y comptent pas). Exports : `varietyBudget`, `mandatorySlotCount`, `repeatsAllowed`.
+- `pool.js` : candidats d'un créneau (filtres numériques sur les calories actives, relâchables), état de la semaine déjà tirée (dont `state.batch`, les parts de chaque plat en plusieurs fois). Exports : `poolFor`, `stateOf`, `emptyState`, `baseFilter`, `canLegume`.
 - `draw.js` : tirage d'un jour (niveaux de relâchement `LEVELS`, tentatives, score) ; poids d'un repas. Exports : `drawDay`, `mealWeight`.
 - `cheat-day.js` : jour de cheat meal (bloc « Repas plaisir » à ×1), repas ajoutés quand la dépense dépasse son kcal, puis tirés après les autres jours. Exports : `completeCheatDay`.
 - `budget.js` : bilan de la semaine (`balanceWeek`), budget kcal de chaque jour, cible d'un jour, kcal du bloc cheat meal, bornes des ajustements, copie d'un planning. Exports : `planBalance`, `planBudgets`, `dayTarget`, `cheatKcalOf`, `clampAdjust`, `clampAdjustWith`, `clonePlan`.
@@ -14,7 +14,7 @@ Planificateur de semaine : fonctions pures (aucun DOM, aucun Vue, aucun stockage
 - `week-macros.js` : bilan hebdomadaire des macros (manque par macro, jamais masqué) et seconde passe de retouche. Exports : `weekMacros`, `balanceWeekMacros`, `WEEK_MIN`, `MACRO_ORDER`.
 - `keep-day.js` : changement des calories actives d'un jour ordinaire en gardant ses repas quand c'est possible (créneaux nouveaux ou invalides tirés, retouches recalculées, garde-fous). Export : `keepDay` (interne au dossier).
 - `generate.js` : génération (puis seconde passe sur les macros de la semaine), régénération d'un jour, changement des calories actives (`keepDay`, sinon nouveau tirage) ou du cheat meal d'un jour. Exports : `generateWeek`, `regenerateDay`, `setDayActive`, `setDayCheat`, `carryAdjust`.
-- `audit.js` : avertissements d'un planning lu. Exports : `auditPlan`, `legumeCount`.
+- `audit.js` : avertissements d'un planning lu (dont `batch` : plat en plusieurs fois à un autre nombre de parts que `batchParts`). Exports : `auditPlan`, `legumeCount`.
 - `shopping.js` : liste de courses (compteurs par groupe et au total, repas où sert chaque aliment) et son texte. Exports : `shoppingList`, `shoppingToText`, `shoppingCountLabel`, `shopQty`, `RECIPE_GROUP`.
 - `usage.js` : repas de la semaine qui contiennent un aliment (modale « Où est-il ? »). Export : `foodUsage`.
 - `view.js` : lecture complète d'un planning (avec `week.macros`, bilan de la semaine). Export : `viewPlan`.

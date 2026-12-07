@@ -5,7 +5,7 @@
 import { fmtKcal, fmtNum } from '../calc.js';
 import { FACTOR_MAX, FACTOR_MIN } from '../day.js';
 import { MONTH_NAMES, mealInSeason, monthsRunsLabel } from '../season.js';
-import { isLegume, isOffal, isSalmon, mealIndex, monthOf, optionalSlots, slotsFor } from './rules.js';
+import { batchPartsOf, isBatch, isLegume, isOffal, isSalmon, mealIndex, monthOf, optionalSlots, slotsFor } from './rules.js';
 import { mandatorySlotCount, repeatsAllowed } from './variety.js';
 
 /** Nombre de repas à légumineuses de la semaine (jours lus par `viewPlan`). */
@@ -28,7 +28,8 @@ export function auditPlan(ctx, days, week = null) {
   const out = [];
   // `level` : 'warn' (règle non tenue) ou 'info' (à savoir, sans gravité : un repas qui revient réutilise des ingrédients déjà achetés).
   const warn = (day, code, text, level = 'warn') => out.push({ day, code, text, level });
-  const seen = new Map(); // id → jours où le repas apparaît
+  const seen = new Map(); // id → jours où le repas apparaît (hors parts d'un plat en plusieurs fois)
+  const parts = new Map(); // id d'un plat en plusieurs fois → { meal, n } : le repas et son nombre de parts présentes
   let salmon = 0;
   let offal = 0;
   for (const d of days) {
@@ -39,7 +40,8 @@ export function auditPlan(ctx, days, week = null) {
     for (const it of d.items) {
       if (!it.meal) { warn(where, 'missing-meal', `Un repas du planning n'existe plus (« ${it.id} ») : regénère ce jour.`); continue; }
       if (it.meal.incomplete) warn(where, 'incomplete', `« ${it.meal.name} » est incomplet (aliment supprimé) : regénère ce jour.`);
-      seen.set(it.id, [...(seen.get(it.id) ?? []), d.label]);
+      if (isBatch(it.meal)) parts.set(it.id, { meal: it.meal, n: (parts.get(it.id)?.n ?? 0) + 1 });
+      else seen.set(it.id, [...(seen.get(it.id) ?? []), d.label]);
       if (isSalmon(it.meal, config)) salmon += 1;
       if (isOffal(it.meal, config)) offal += 1;
       if (it.meal.category !== it.slot) warn(where, 'category', `« ${it.meal.name} » est un repas « ${it.meal.category} » placé sur le créneau « ${it.slot} ».`);
@@ -59,11 +61,15 @@ export function auditPlan(ctx, days, week = null) {
   for (const [id, labels] of seen) {
     if (labels.length > p.variety.maxPerMeal) warn(null, 'repeat-cap', `« ${mealIndex(ctx).get(id)?.name ?? id} » revient ${labels.length} fois dans la semaine (${labels.join(', ')}) : plus que les ${p.variety.maxPerMeal} fois prévues.`, 'info');
   }
-  const regular = days.flatMap((d) => d.items.filter((it) => it.meal && !(d.cheat && it.meal.cheat)).map((it) => it.id)); // les blocs cheat meal ne comptent pas dans la variété
+  // Un plat en plusieurs fois présent à un autre nombre de parts que `batchParts` : avertissement (aucun à 0 part ni au nombre voulu).
+  for (const { meal, n } of parts.values()) {
+    if (n !== batchPartsOf(meal)) warn(null, 'batch', `« ${meal.name} » : ${n} ${n > 1 ? 'parts' : 'part'} sur ${batchPartsOf(meal)}.`);
+  }
+  const regular = days.flatMap((d) => d.items.filter((it) => it.meal && !(d.cheat && it.meal.cheat) && !isBatch(it.meal)).map((it) => it.id)); // ni les blocs cheat meal ni les parts ne comptent dans la variété
   const distinct = new Set(regular).size;
   // Budget de la semaine lue : au moins celui des créneaux obligatoires (un repas retiré ne déclenche rien), et celui de tous les
   // créneaux occupés (repas présents et retirés) : un planning dont les créneaux optionnels sont présents a plus de repas, donc plus de répétitions permises.
-  const occupied = days.reduce((n, d) => n + [...d.items, ...d.removedItems].filter((it) => !(d.cheat && it.meal?.cheat)).length, 0);
+  const occupied = days.reduce((n, d) => n + [...d.items, ...d.removedItems].filter((it) => !(d.cheat && it.meal?.cheat) && !isBatch(it.meal)).length, 0);
   const allowed = repeatsAllowed(config, Math.max(mandatorySlotCount(ctx, days), occupied));
   if (regular.length && regular.length - distinct > allowed) {
     warn(null, 'variety', `Seulement ${fmtNum(Math.floor((distinct / regular.length) * 100))} % de repas distincts cette semaine (minimum ${fmtNum(Math.round(p.variety.minDistinctShare * 100))} %) : trop de repas reviennent.`);

@@ -4,7 +4,7 @@
 
 import { roundDisplay } from '../calc.js';
 import { mealInSeason } from '../season.js';
-import { SLOT, activeOf, foodIdsOf, isLegume, isLongDay, isOffal, isSalmon, mealIndex, monthOf, slotsFor } from './rules.js';
+import { SLOT, activeOf, foodIdsOf, isBatch, isLegume, isLongDay, isOffal, isSalmon, mealIndex, monthOf, slotsFor } from './rules.js';
 import { varietyBudget } from './variety.js';
 
 /** Les `n` repas de `list` dont la valeur `of(repas)` est la plus proche de `goal` (départage : identifiant, pour un résultat déterministe). */
@@ -34,7 +34,8 @@ function byThresholds(ctx, day, slot, list) {
  * Un repas est écarté s'il est déjà pris ce jour-là (`taken`), s'il a atteint `variety.maxPerMeal` dans la semaine (`counts`, les
  * autres jours) ou s'il serait une nouvelle répétition alors que le budget est consommé (`repeatsLeft`). Un jour fixe (cheat meal)
  * ne répète pas : ses blocs ne comptent pas dans le budget de variété. Niveau `repeat` : dernier recours, tous ces plafonds sautent
- * (les répétitions restent réparties : on garde les repas les moins utilisés).
+ * (les répétitions restent réparties : on garde les repas les moins utilisés). Les parts d'un plat en plusieurs fois (`isBatch`) ne sont ni
+ * plafonnées par `maxPerMeal` ni des répétitions : seul « déjà pris ce jour-là » les écarte.
  */
 export function poolFor(ctx, day, slot, f, pred = null) {
   const { config } = ctx;
@@ -43,6 +44,7 @@ export function poolFor(ctx, day, slot, f, pred = null) {
   const cap = fixed ? 1 : config.planner.variety.maxPerMeal;
   const open = (m) => {
     if (f.taken.has(m.id)) return false;
+    if (isBatch(m)) return true;
     const n = f.counts.get(m.id) ?? 0;
     return n < cap && (fixed || n === 0 || f.repeatsLeft > 0);
   };
@@ -64,13 +66,16 @@ export function poolFor(ctx, day, slot, f, pred = null) {
 /**
  * Ce qui est déjà pris dans la semaine hors le jour `except` : occurrences de chaque repas (`counts`, `used` = repas présents),
  * aliments à acheter (`foods`, jours ordinaires), répétitions déjà consommées et reste du budget (`repeats`, `repeatsLeft`),
- * abats, saumon, repas à légumineuses (par occurrence).
+ * abats, saumon, repas à légumineuses (par occurrence). Les parts d'un plat en plusieurs fois n'entrent ni dans `counts` ni dans
+ * les répétitions : elles sont comptées à part dans `batch` ({ idRepas: nombre de parts présentes }) ; `used`, les aliments et les
+ * compteurs d'abats, de saumon et de légumineuses les comptent comme tout repas (un plat au saumon en 3 parts = 3 repas au saumon).
  */
 export function stateOf(ctx, plan, except) {
   const { config } = ctx;
   const idx = mealIndex(ctx);
   const counts = new Map();
   const regular = new Map(); // occurrences sur les jours ordinaires : base du budget de répétitions
+  const batch = {}; // parts de chaque plat en plusieurs fois
   const foods = new Set();
   let offal = 0;
   let salmon = 0;
@@ -78,10 +83,12 @@ export function stateOf(ctx, plan, except) {
   plan.days.forEach((d, i) => {
     if (i === except) return;
     for (const [, id] of d.meals) {
-      counts.set(id, (counts.get(id) ?? 0) + 1);
       const m = idx.get(id);
+      const part = isBatch(m);
+      if (part) batch[id] = (batch[id] ?? 0) + 1;
+      else counts.set(id, (counts.get(id) ?? 0) + 1);
       const block = !!m?.cheat; // un bloc cheat meal ne compte ni dans le budget de répétitions ni dans les achats ; les repas qui complètent un jour de cheat, si
-      if (!block) regular.set(id, (regular.get(id) ?? 0) + 1);
+      if (!block && !part) regular.set(id, (regular.get(id) ?? 0) + 1);
       if (!m) continue;
       if (!block) for (const f of foodIdsOf(m)) foods.add(f);
       if (isOffal(m, config)) offal += 1;
@@ -92,11 +99,11 @@ export function stateOf(ctx, plan, except) {
   let repeats = 0;
   for (const n of regular.values()) repeats += n - 1;
   const budget = varietyBudget(ctx, plan.days);
-  return { used: new Set(counts.keys()), counts, foods, repeats, repeatsLeft: Math.max(0, budget - repeats), offal, salmon, legume };
+  return { used: new Set([...counts.keys(), ...Object.keys(batch)]), counts, foods, repeats, repeatsLeft: Math.max(0, budget - repeats), offal, salmon, legume, batch };
 }
 
 /** Semaine vide : rien de pris, tout le budget de répétitions disponible. */
-export const emptyState = (ctx, plan) => ({ used: new Set(), counts: new Map(), foods: new Set(), repeats: 0, repeatsLeft: varietyBudget(ctx, plan.days), offal: 0, salmon: 0, legume: 0 });
+export const emptyState = (ctx, plan) => ({ used: new Set(), counts: new Map(), foods: new Set(), repeats: 0, repeatsLeft: varietyBudget(ctx, plan.days), offal: 0, salmon: 0, legume: 0, batch: {} });
 
 export const baseFilter = (ctx, state) => {
   const { maxOffalPerWeek, maxSalmonMeals } = ctx.config.planner.rules;

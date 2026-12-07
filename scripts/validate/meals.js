@@ -1,4 +1,4 @@
-// scripts/validate/meals.js : repas du recueil (identifiants, noms, catégories, tags, lignes d'aliments, cheat meal).
+// scripts/validate/meals.js : repas du recueil (identifiants, noms, catégories, tags, lignes d'aliments, cheat meal, plats en plusieurs fois).
 // Entrées : meals, les listes de config.json, les identifiants d'aliments et d'ingrédients internes, le collecteur d'erreurs.
 // Sorties : checkMeals, qui rend la liste et les identifiants des repas.
 import { MACROS, REMOVED_MEAL_KEYS, STORED_TOTAL_KEYS, SLUG, isNum } from './values.js';
@@ -25,6 +25,10 @@ export function checkMeals({ meals }, { cats, mtags, foodIds, internalIds }, { e
     if (m.time !== undefined && (!isNum(m.time) || m.time < 0)) err(`${where} : temps invalide`);
     if (typeof m.prep !== 'string' || !m.prep.trim()) err(`${where} : préparation manquante`);
     if (typeof m.variant !== 'string' || !m.variant.trim()) err(`${where} : variante manquante`);
+    if (m.batchParts !== undefined) {
+      if (!Number.isInteger(m.batchParts) || m.batchParts < 2 || m.batchParts > 6) err(`${where} : « batchParts » doit être un entier de 2 à 6 (nombre de repas que fait le plat)`);
+      if (m.cheat) err(`${where} : un cheat meal ne se mange pas en plusieurs fois (« batchParts » interdit)`);
+    }
     if (m.cheat) {
       for (const k of MACROS) if (!isNum(m.cheat[k]) || m.cheat[k] < 0) err(`${where} : bloc cheat meal, ${k} invalide`);
       if (m.items?.length || m.internal?.length) err(`${where} : un cheat meal est un bloc unique, sans aliments de la table`);

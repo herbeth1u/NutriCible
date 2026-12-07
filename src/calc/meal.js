@@ -26,8 +26,14 @@ export function autoTags(totals, seasons, category, config) {
   return tags;
 }
 
+/** Nombre de parts d'un plat à manger en plusieurs fois : `def.batchParts` s'il est un entier de 2 à 6 sur un repas du recueil qui n'est pas un cheat meal, sinon 0. Un repas perso ou une variante n'en a jamais. */
+function partsOf(def) {
+  const n = def.batchParts;
+  return def.origin !== 'perso' && !def.cheat && Number.isInteger(n) && n >= 2 && n <= 6 ? n : 0;
+}
+
 /**
- * Résout un repas : lignes, totaux, densité, tags.
+ * Résout un repas : lignes, totaux, densité, tags ; `batchParts` : parts d'un plat en plusieurs fois (0 = repas ordinaire).
  * @param {MealDef & {origin?:string}} def
  * @param {{foodIdx:Map<string,Food>, internalIdx:Map<string,any>, config:any, repl?:Object}} ctx
  */
@@ -57,7 +63,7 @@ export function resolveMeal(def, ctx) {
   return {
     id: def.id, name: def.name, category, origin: def.origin ?? 'recueil',
     manualTags: manual, time: def.time ?? null,
-    prep: def.prep ?? '', variant: def.variant ?? '', notes: def.notes ?? '', cheat: def.cheat ?? null,
+    prep: def.prep ?? '', variant: def.variant ?? '', notes: def.notes ?? '', cheat: def.cheat ?? null, batchParts: partsOf(def),
     lines, totals, incomplete, seasons, seasonMonths, mainFoods,
     density: densityOf(totals.kcal, category, config),
     autoTags: auto, tags: [...auto, ...manual],
