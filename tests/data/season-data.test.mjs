@@ -13,10 +13,10 @@ const WINDOWS = {
   'chou-fleur': ['automne-hiver', [1, 2, 3, 10, 11, 12]], potimarron: ['automne-hiver', [1, 2, 10, 11, 12]], butternut: ['automne-hiver', [1, 2, 10, 11, 12]],
   'gnocchis-potimarron': ['automne-hiver', [1, 2, 10, 11, 12]], 'gnocchis-butternut': ['automne-hiver', [1, 2, 10, 11, 12]],
   kiwi: ['automne-hiver', [1, 2, 3, 4, 5, 11, 12]], clementine: ['automne-hiver', [1, 2, 3, 11, 12]], pamplemousse: ['automne-hiver', [1, 2, 3, 12]],
-  poireau: ['automne-hiver', [1, 2, 3, 4, 9, 10, 11, 12]],
+  poireau: ['automne-hiver', [1, 2, 3, 4, 9, 10, 11, 12]], brocoli: ['ete', [6, 7, 8, 9, 10, 11]],
 };
 
-test('fenêtres de mois : les 19 fenêtres validées sont dans le recueil, et aucune autre', async () => {
+test('fenêtres de mois : les 20 fenêtres validées sont dans le recueil, et aucune autre', async () => {
   const w = await world();
   const withMonths = w.foods.foods.filter((f) => f.months !== undefined);
   assert.deepEqual(withMonths.map((f) => f.id).sort(), Object.keys(WINDOWS).sort());
@@ -44,5 +44,6 @@ test('fenêtres de mois : aucun repas du recueil n\'a de fenêtre commune vide',
   const w = await world();
   for (const m of w.meals) assert.ok(m.seasonMonths === null || m.seasonMonths.length > 0, `${m.id} : ${JSON.stringify(m.seasonMonths)}`);
   assert.deepEqual(w.mealIdx.get('dej-ete-melon-poulet').seasonMonths, [6, 7, 8, 9]);
-  for (const id of ['courgette', 'figue', 'pamplemousse']) assert.ok(w.meals.some((m) => m.lines.some((l) => l.id === id) && m.seasonMonths), id);
+  assert.deepEqual(w.mealIdx.get('din-poulet-brocoli-riz').seasonMonths, [6, 7, 8, 9, 10, 11], 'repas au brocoli : juin à novembre');
+  for (const id of ['courgette', 'figue', 'pamplemousse', 'brocoli']) assert.ok(w.meals.some((m) => m.lines.some((l) => l.id === id) && m.seasonMonths), id);
 });

@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hasMilkCocoa } from '../../src/planner.js';
 import { validateData } from '../../scripts/validate-data.mjs';
-import { world } from '../helpers.mjs';
+import { buildFoodIndex, resolveMeal } from '../../src/calc.js';
+import { near, world } from '../helpers.mjs';
 
 test('règle : cacao sucré en récupération uniquement, cacao non sucré en repas uniquement', async () => {
   const w = await world();
@@ -31,7 +32,7 @@ test('règle : pas d\'huile d\'olive au déjeuner, poulet pesé cru, fromage bla
 
 test('règle : aucun aliment exclu (olives, huiles de noix ou de colza, framboises, vinaigre, herbes, légumes d\'hiver non listés)', async () => {
   const w = await world();
-  const banned = /olive(?!s? \(conserve|\b.*sardine)|huile de (noix|colza)|framboise|vinaigre|basilic|persil|ciboulette|coriandre|thym|origan|oignon|échalote|\bail\b|chou|brocoli|épinard|poivron|batavia|salade verte/i;
+  const banned = /olive(?!s? \(conserve|\b.*sardine)|huile de (noix|colza)|framboise|vinaigre|basilic|persil|ciboulette|coriandre|thym|origan|oignon|échalote|\bail\b|chou|épinard|poivron|batavia|salade verte/i;
   const allowed = new Set(['oignon', 'chou-fleur']); // ajoutés explicitement au recueil (cahier des charges du lot 1) : seuls exceptions à la liste d'exclusion
   for (const f of w.foodIdx.values()) {
     if (/huile d'olive|sardines à l'huile d'olive/i.test(f.name) || allowed.has(f.id)) continue;
@@ -39,9 +40,10 @@ test('règle : aucun aliment exclu (olives, huiles de noix ou de colza, frambois
   }
   for (const m of w.meals) {
     const text = `${m.prep} ${m.variant}`.replace(/huile d'olive|l'huile d'olive/gi, '');
-    const uses = (id) => m.lines.some((l) => l.id === id); // « oignon » n'est toléré dans le texte que si le repas utilise l'aliment Oignon
-    assert.ok(!/vinaigre|framboise|basilic|persil|ciboulette|coriandre|thym|origan|échalote|\bail\b|brocoli|épinard|poivron|olives\b/i.test(text), `${m.id} : ${text}`);
+    const uses = (id) => m.lines.some((l) => l.id === id); // « oignon » et « brocoli » ne sont tolérés dans le texte que si le repas utilise l'aliment du même nom
+    assert.ok(!/vinaigre|framboise|basilic|persil|ciboulette|coriandre|thym|origan|échalote|\bail\b|épinard|poivron|olives\b/i.test(text), `${m.id} : ${text}`);
     if (!uses('oignon')) assert.ok(!/oignon/i.test(text), `${m.id} : ${text}`);
+    if (!uses('brocoli')) assert.ok(!/brocoli/i.test(text), `${m.id} : ${text}`);
   }
 });
 
@@ -75,20 +77,23 @@ const courtErrors = async (mutate) => {
   return validateData(d).errors.filter((e) => /court|forme canonique/.test(e));
 };
 
-test('court : les 102 aliments du recueil ont un court valide ; formes canoniques uniques, première forme = mot écrit dans un nom', async () => {
+test('court : les 105 aliments du recueil ont un court valide ; formes canoniques uniques, première forme = mot écrit dans un nom', async () => {
   const w = await world();
   const foods = w.foods.foods;
-  assert.equal(foods.length, 102);
+  assert.equal(foods.length, 105);
   assert.ok(foods.every((f) => typeof f.court === 'string'), 'chaque aliment porte court (annexe 6.5)');
   assert.deepEqual(await courtErrors(() => {}), []);
   const canon = foods.map((f) => f.court.split('|')[0]);
-  assert.equal(new Set(canon.map((c) => c.toLowerCase())).size, 102);
+  assert.equal(new Set(canon.map((c) => c.toLowerCase())).size, 105);
   const of = (id) => foods.find((f) => f.id === id).court;
   assert.equal(of('flocons-avoine'), "flocons d'avoine|avoine|flocons");
   assert.equal(of('riz-complet'), 'riz complet|riz');
   assert.equal(of('lait-ecreme'), 'lait écrémé|lait');
   assert.equal(of('saint-nectaire'), 'Saint-Nectaire');
   assert.equal(of('oeufs'), 'œufs');
+  assert.equal(of('graines-courge'), 'graines de courge|courge');
+  assert.equal(of('graines-lin'), 'graines de lin|lin');
+  assert.equal(of('brocoli'), 'brocoli');
   // court atteint les aliments résolus du contexte (index des aliments, repas résolus, Planificateur)
   assert.equal(w.foodIdx.get('riz-complet').court, 'riz complet|riz');
   assert.equal(w.mealIdx.get('dej-gros-riz-poulet-haricots').lines.find((l) => l.id === 'riz-complet').food.court, 'riz complet|riz');
@@ -110,4 +115,34 @@ test('court : chaque règle de 6.2 déclenche une erreur qui commence par le lie
   await one(set('kiwi', 'Pomme'), /forme canonique « pomme » est déjà celle de l'aliment « kiwi »/); // comparaison après fold : casse ignorée
   // une forme non canonique peut être partagée entre aliments (riz, lait, muesli…)
   assert.deepEqual(await courtErrors(set('kiwi', 'kiwi|riz')), []);
+});
+
+// ------------------------------------------------------------------ graines : macros d'étiquette
+test('graines : chia, courge et lin sont à l\'étiquette (sans estimated), macros cohérentes avec les kcal', async () => {
+  const w = await world();
+  const expected = { 'graines-chia': [488, 18.9, 13.5, 34.8, 22.5], 'graines-courge': [601, 33.1, 3.5, 49.1, 6.1], 'graines-lin': [540, 17.5, 6.9, 44.1, 22.8] };
+  const k = w.config.calc.kcalPerGram;
+  for (const [id, [kcal, protein, carbs, fat, fiber]] of Object.entries(expected)) {
+    const f = w.foodIdx.get(id);
+    assert.deepEqual(f.per100, { kcal, protein, carbs, fat, fiber }, id);
+    assert.ok(!f.estimated, `${id} : valeurs d'étiquette, sans estimated`);
+    assert.equal(f.type, 'Matières grasses et oléagineux', id);
+    const rebuilt = k.fat * fat + k.carbs * carbs + k.protein * protein + k.fiber * fiber;
+    assert.ok(Math.abs(rebuilt - kcal) / kcal < 0.005, `${id} : kcal ${kcal} ≠ macros ${rebuilt.toFixed(1)}`);
+  }
+  assert.match(w.foodIdx.get('graines-lin').note, /moulues/, 'graines de lin : « moulues par défaut » dit dans la note');
+});
+
+test('chia corrigé : pour 10 g, +0,2 kcal et −1,15 g de fibres par rapport aux anciennes valeurs estimées', async () => {
+  const w = await world();
+  const before = { kcal: 486, protein: 16.5, carbs: 7.7, fat: 31, fiber: 34 };
+  const foods = w.foods.foods.map((f) => (f.id === 'graines-chia' ? { ...f, per100: before, estimated: true } : f));
+  const ctxBefore = { ...w.ctx, foodIdx: buildFoodIndex({ foods, internal: w.internal }) };
+  for (const id of ['pdj-porridge-banane-chia', 'pdj-smoothie-bowl']) {
+    const now = w.mealIdx.get(id);
+    assert.equal(now.lines.find((l) => l.id === 'graines-chia').qty, 10, id);
+    const old = resolveMeal({ ...now.def, origin: 'recueil' }, ctxBefore);
+    near(assert, now.totals.kcal - old.totals.kcal, 0.2, 1e-9);
+    near(assert, now.totals.fiber - old.totals.fiber, -1.15, 1e-9);
+  }
 });

@@ -11,7 +11,7 @@ Champ facultatif de `data/foods/*.json`, posé juste après `name` : des formes 
 - 1 à 4 formes, de 1 à 60 caractères, sans virgule (séparateur de l'export Notion), sans saut de ligne ; deux formes d'un même aliment ne sont pas égales après minuscules et accents retirés.
 - Les formes canoniques sont **uniques** entre tous les aliments (sinon deux aliments s'écriraient pareil dans un nom) ; une forme non canonique peut être partagée (`lait`, `riz`, `muesli`, `gnocchis`).
 - Casse naturelle : minuscules, majuscule pour un nom propre (`All-Bran`, `Saint-Nectaire`).
-- Contrôle : `scripts/validate/foods.js` ; valeurs de départ : les 102 aliments du recueil. Le champ n'est ni stocké ni synchronisé ni exporté : rien à migrer.
+- Contrôle : `scripts/validate/foods.js` ; valeurs de départ : tous les aliments du recueil. Le champ n'est ni stocké ni synchronisé ni exporté : rien à migrer.
 - **Ajouter un aliment au recueil** : renseigner `court` (`docs/procedures.md`). Sans lui, la variante contient le nom complet de l'aliment.
 
 ## Paramètres : `config.variants`

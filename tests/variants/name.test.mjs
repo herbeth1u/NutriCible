@@ -108,7 +108,7 @@ test('noms : cas 25, aliment sans court → son nom complet ; formes, canon et t
   assert.equal(trouver('Salade de riz', F('pommes-de-terre')), null);
   assert.deepEqual(trouver('Salade de pommes de terre', F('pommes-de-terre')), { index: 10, len: 15 });
   assert.deepEqual(trouver('Crevettes sautées', F('crevettes')), { index: 0, len: 9 }); // s final toléré
-  assert.ok(w.foodIdx.size === 102);
+  assert.ok(w.foodIdx.size === 105);
 });
 
 test('noms : fold conserve les positions (même longueur) et ne garde que du minuscule sans accent', () => {

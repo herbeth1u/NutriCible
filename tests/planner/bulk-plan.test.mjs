@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { resolveMeal } from '../../src/calc.js';
 import { applyBulk, foodUsage, generateWeek, viewPlan } from '../../src/planner.js';
 import { bulkSwaps, planBulk } from '../../src/variants/bulk.js';
-import { FICTIVE, plannerCtx, world } from '../helpers.mjs';
+import { FICTIVE, plannerCtx, referenceWorld } from '../helpers.mjs';
 
 const run = async (foodId, newFoodId, seed = 14) => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
   const plan = generateWeek(ctx, { seed });
   const view = viewPlan(ctx, plan);
@@ -52,7 +52,7 @@ test('retouches : lignes non substituées identiques, ligne substituée au même
 });
 
 test('retouche d\'une ligne non substituée : reportée telle quelle sur la variante', async () => {
-  const w = await world();
+  const w = await referenceWorld();
   const ctx = plannerCtx(w, FICTIVE);
   const plan = generateWeek(ctx, { seed: 14 });
   const view = viewPlan(ctx, plan);
