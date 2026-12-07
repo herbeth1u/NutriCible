@@ -1,4 +1,4 @@
-// tests/sync/store-test-connection.test.mjs — « Tester la connexion » (lot 6) : contrôle et lecture seulement, rien n'est écrit, aucun message ne cite le jeton. Fournisseur en mémoire, stockage factice.
+// tests/sync/store-test-connection.test.mjs — « Tester la connexion » : contrôle et lecture seulement, rien n'est écrit, aucun message ne cite le jeton. Fournisseur en mémoire, stockage factice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memory, CONN, boot, setConn } from './store-harness.mjs';

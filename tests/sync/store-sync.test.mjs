@@ -1,4 +1,4 @@
-// tests/sync/store-sync.test.mjs — intégration de la synchronisation au store (lot 4) : démarrage, détection des modifications, application des données distantes, jeton.
+// tests/sync/store-sync.test.mjs — intégration de la synchronisation au store : démarrage, détection des modifications, application des données distantes, jeton.
 // Le store est importé avec un stockage factice et un fournisseur en mémoire ; aucun réseau, aucune attente réelle.
 import test from 'node:test';
 import assert from 'node:assert/strict';

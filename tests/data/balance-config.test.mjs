@@ -1,4 +1,4 @@
-// tests/data/balance-config.test.mjs : validation des blocs cheat, balance, activity et calc.fatPerKg de config.json (lot 1, équilibrage).
+// tests/data/balance-config.test.mjs : validation des blocs cheat, balance, activity et calc.fatPerKg de config.json (équilibrage).
 // Une config valide (celle du dépôt), puis une erreur déclenchée par règle.
 import test from 'node:test';
 import assert from 'node:assert/strict';

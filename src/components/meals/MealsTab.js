@@ -1,5 +1,5 @@
 // src/components/meals/MealsTab.js — onglet Repas : recherche, filtres combinables (ET entre groupes, OU dans un groupe),
-// curseurs, tri, compteur, réinitialisation, création de repas perso, « Améliorer mes repas avec une IA » (lot D) et son bandeau « Annuler ».
+// curseurs, tri, compteur, réinitialisation, création de repas perso, « Améliorer mes repas avec une IA » et son bandeau « Annuler ».
 import { computed } from '../../vue.js';
 import * as C from '../../calc.js';
 import * as S from '../../store.js';

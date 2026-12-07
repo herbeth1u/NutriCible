@@ -1,5 +1,5 @@
-// tests/sync/purity.test.mjs — le noyau de synchronisation reste pur : ni store, ni DOM, ni réseau, ni stockage du navigateur (lot 1).
-// À étendre quand un lot ajoute un module au noyau ; les modules réseau (providers/) et d'intégration n'en font pas partie.
+// tests/sync/purity.test.mjs — le noyau de synchronisation reste pur : ni store, ni DOM, ni réseau, ni stockage du navigateur.
+// À étendre quand on ajoute un module au noyau ; les modules réseau (providers/) et d'intégration n'en font pas partie.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -24,7 +24,7 @@ test('noyau de synchronisation : aucun import ni appel interdit dans src/sync/',
   assert.deepEqual(hits, []);
 });
 
-// Les fournisseurs (lot 2) parlent au réseau par un `fetch` injecté : ils n'importent ni store, ni composant, ni Vue, et n'ont ni stockage, ni DOM, ni console.
+// Les fournisseurs parlent au réseau par un `fetch` injecté : ils n'importent ni store, ni composant, ni Vue, et n'ont ni stockage, ni DOM, ni console.
 const PROVIDER_FORBIDDEN = [...FORBIDDEN.slice(0, 3), FORBIDDEN[4], FORBIDDEN[5], [/\bconsole\./, 'console (le jeton ne doit apparaître dans aucune sortie)']];
 
 test('fournisseurs : aucun import ni appel interdit dans src/sync/providers/', async () => {

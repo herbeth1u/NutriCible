@@ -1,5 +1,5 @@
 // tests/data/coverage.test.mjs : couverture du recueil (repas par catégorie, aliments utilisés) et semaine type.
-// Déplacé de tests/data.test.mjs (lot 6) ; lot 2 : plus de contextes, la couverture se vérifie par catégorie.
+// Déplacé de tests/data.test.mjs ; plus de contextes, la couverture se vérifie par catégorie.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { world } from '../helpers.mjs';

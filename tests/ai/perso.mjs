@@ -1,4 +1,4 @@
-// tests/ai/perso.mjs : repas perso fictifs et réponses analysées pour les tests de src/ai/patch.js (lot D) ; ce fichier n'est pas un test.
+// tests/ai/perso.mjs : repas perso fictifs et réponses analysées pour les tests de src/ai/patch.js ; ce fichier n'est pas un test.
 import { aiConfig, STATUS } from '../../src/ai/format.js';
 import { planPatches, sigOf } from '../../src/ai/patch.js';
 import { resolveMeal } from '../../src/calc.js';

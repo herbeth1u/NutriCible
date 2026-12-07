@@ -1,4 +1,4 @@
-// tests/sync/store-connect-lifecycle.test.mjs — connectSync, disconnectSync, restoreSyncCopy (lot 5) : cas 30, 31 et 40, mise à niveau du dépôt à la connexion. Fournisseur en mémoire, stockage factice.
+// tests/sync/store-connect-lifecycle.test.mjs — connectSync, disconnectSync, restoreSyncCopy : mise à niveau du dépôt à la connexion. Fournisseur en mémoire, stockage factice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memory, KEY, CONN, setup, stored } from './store-harness.mjs';

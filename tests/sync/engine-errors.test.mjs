@@ -173,7 +173,7 @@ test('fichier distant d\'un format plus récent : blocked, message, aucune écri
   assert.equal(d.engine.getStatus().status, 'blocked');
 });
 
-test('fichier distant d\'un format plus ancien : aucune écriture (la mise à niveau du dépôt est du lot 5), état error « upgrade »', async () => {
+test('fichier distant d\'un format plus ancien : aucune écriture sans fonction d\'upgrade, état error « upgrade »', async () => {
   const d = createDevice({ user: base() });
   d.inner.writeRemote(remoteText({}, 7));
   d.engine.start();

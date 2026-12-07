@@ -1,4 +1,4 @@
-// tests/format/start-from-storage.test.mjs : l'appli démarre avec un stockage de chaque format antérieur (1 à 7) : les données sont migrées (lot 7, invariant 10).
+// tests/format/start-from-storage.test.mjs : l'appli démarre avec un stockage de chaque format antérieur (1 à 7) : les données sont migrées (invariant 10).
 // Contenus : tests/sync/upgrade-fixtures.mjs (mêmes formes que les fixtures de migration). Stockage factice, profil FICTIF ; chaque démarrage est une nouvelle instance du store.
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-// tests/week.test.mjs : semaine type { label, active, cheat } (data/days.json), semaine de l'utilisateur et bilan hebdomadaire (lot 3).
+// tests/week.test.mjs : semaine type { label, active, cheat } (data/days.json), semaine de l'utilisateur et bilan hebdomadaire.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WEEK_LENGTH, effectiveWeek, normalizeUserWeek, weekPlan } from '../src/week.js';

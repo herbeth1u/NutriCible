@@ -2,7 +2,7 @@
 
 Listes de contrôle des deux voies d'amélioration (un repas, puis tous les repas perso) ; le fonctionnement est décrit dans `docs/variantes-ia.md`.
 
-## Vérification manuelle : améliorer avec une IA (lot C)
+## Vérification manuelle : améliorer avec une IA
 
 - **Formulaire** (création, duplication, édition, substitution) : le volet est replié ; « Copier le prompt » est désactivé sans ingrédient ; le toast donne le nombre de caractères ; « Relire le texte à copier » montre le prompt courant, qui suit le nom, la préparation et les quantités modifiés avant la copie.
 - **Réponse valide** : le formulaire est rempli (nom, préparation, note, tags), le nom automatique ne le réécrit plus, un ⇄ ultérieur non plus ; « Enregistrer » ne change que ces quatre champs et les totaux restent identiques.
@@ -11,7 +11,7 @@ Listes de contrôle des deux voies d'amélioration (un repas, puis tous les repa
 - **360 px** : le volet, la zone de réponse et les pastilles restent lisibles sans défilement horizontal de la page ; clavier seul (Tab, Entrée, Échap).
 - **Essai réel dans au moins 3 IA** : coller le prompt (3 repas, puis une semaine de variantes) et noter pour chacune : réponse acceptée du premier coup ou non, erreurs rencontrées, mises en forme non prévues. Mesure à confirmer, pas un critère bloquant.
 
-## Vérification manuelle : améliorer tous mes repas (lot D)
+## Vérification manuelle : améliorer tous mes repas
 
 - **Bouton** : désactivé sans repas perso (`title` « Aucun repas perso à améliorer ») ; sinon la boîte annonce « N repas perso seront envoyés dans un seul prompt », liste repliable des repas non envoyés (aliment supprimé, aucun ingrédient) et avertissement de confidentialité.
 - **120 repas perso fictifs en un seul prompt** : « Copier le prompt » (toast avec le nombre de caractères), puis une réponse **tout `ok`** : « Aucun repas à améliorer », rien ne change, pas de bandeau ; une réponse **mixte** : aperçu limité aux repas à changement réel, en-tête « N repas à améliorer sur M envoyés ; K inchangés ».

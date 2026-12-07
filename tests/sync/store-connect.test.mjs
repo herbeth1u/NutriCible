@@ -1,4 +1,4 @@
-// tests/sync/store-connect.test.mjs — connectSync (lot 5) : ordre sûr des appels, abandons propres, jeton, connexions concurrentes. Fournisseur en mémoire, stockage factice.
+// tests/sync/store-connect.test.mjs — connectSync : ordre sûr des appels, abandons propres, jeton, connexions concurrentes. Fournisseur en mémoire, stockage factice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memory, KEY, CONN, boot, setup, stored } from './store-harness.mjs';

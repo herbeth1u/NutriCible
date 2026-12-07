@@ -1,6 +1,6 @@
 # scripts/validate/
 
-Contrôles de `data/`, un fichier par sujet. `scripts/validate-data.mjs` est le lanceur (`npm run validate`) : il exporte `validateData` et `loadData`, que les tests importent, et appelle les contrôles dans l'ordre ci-dessous. Les messages d'erreur ne changent pas d'un lot à l'autre : les tests les cherchent par expression régulière.
+Contrôles de `data/`, un fichier par sujet. `scripts/validate-data.mjs` est le lanceur (`npm run validate`) : il exporte `validateData` et `loadData`, que les tests importent, et appelle les contrôles dans l'ordre ci-dessous. Les messages d'erreur ne changent pas d'une version à l'autre : les tests les cherchent par expression régulière.
 
 - `values.js` : prédicats et constantes partagés. Exports : `MACROS`, `STORED_TOTAL_KEYS`, `REMOVED_MEAL_KEYS` (clés retirées des repas, refusées), `SLUG`, `isNum`, `isObj`, `dup`, `fold` (minuscules, accents et ’ retirés).
 - `privacy.js` : `schemaVersion` de chaque bloc et champs de profil interdits (règle n° 1). Export : `checkPrivacy`.

@@ -8,7 +8,7 @@
 
 ## Tests
 
-<!-- Nombre de tests verts avant et après, et les preuves propres au lot (empreintes, contrôles négatifs…). -->
+<!-- Nombre de tests verts avant et après, et les preuves propres à la PR (empreintes, contrôles négatifs…). -->
 
 ## Liste de contrôle
 

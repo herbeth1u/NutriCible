@@ -1,4 +1,4 @@
-// tests/planner/numeric-rules.test.mjs : sélection par seuils numériques (lot 2) — créneaux, ordre de la journée, pools, relâchement.
+// tests/planner/numeric-rules.test.mjs : sélection par seuils numériques — créneaux, ordre de la journée, pools, relâchement.
 // Un jour de test est un jour `probe` { active: a, cheat: false } dont les calories actives valent exactement `a` : les bornes se vérifient au kcal près.
 import test from 'node:test';
 import assert from 'node:assert/strict';

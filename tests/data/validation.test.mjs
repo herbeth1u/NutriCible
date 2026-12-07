@@ -1,5 +1,5 @@
 // tests/data/validation.test.mjs : règles de validate-data sur les données du projet : valides, et doublons, références cassées, totaux stockés, champs inconnus.
-// Déplacé de tests/data.test.mjs (lot 6) ; lot 2 : un champ supprimé des repas (REMOVED_MEAL_KEYS) est refusé.
+// Déplacé de tests/data.test.mjs ; un champ supprimé des repas (REMOVED_MEAL_KEYS) est refusé.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateData } from '../../scripts/validate-data.mjs';

@@ -1,5 +1,5 @@
 // tests/data/privacy.test.mjs : règle n° 1 : un champ de profil personnel dans data/ fait échouer la validation.
-// Déplacé tel quel de tests/data.test.mjs (lot 6) : aucun titre ni aucune assertion ne change.
+// Déplacé tel quel de tests/data.test.mjs : aucun titre ni aucune assertion ne change.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateData } from '../../scripts/validate-data.mjs';

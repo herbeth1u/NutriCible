@@ -1,4 +1,4 @@
-// Store (lot 3) : semaine type { active, cheat }, « Ma journée », jours du planning (setWeekDay, setMyDayActive/Cheat, setPlanDayActive/Cheat, loadDay).
+// Store : semaine type { active, cheat }, « Ma journée », jours du planning (setWeekDay, setMyDayActive/Cheat, setPlanDayActive/Cheat, loadDay).
 // Stockage factice : chaque « rechargement » est une nouvelle instance du module store.
 import test from 'node:test';
 import assert from 'node:assert/strict';

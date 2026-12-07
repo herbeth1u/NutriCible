@@ -1,4 +1,4 @@
-// tests/sync/store-connect-cases.test.mjs — connectSync (lot 5) : scénario de première connexion, cas limites 1, 2, 26 à 29 et 35, bilan exact des compteurs. Fournisseur en mémoire, stockage factice.
+// tests/sync/store-connect-cases.test.mjs — connectSync : scénario de première connexion, cas limites, bilan exact des compteurs. Fournisseur en mémoire, stockage factice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memory, setup, stored, boot } from './store-harness.mjs';

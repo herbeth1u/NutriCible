@@ -22,7 +22,7 @@ test('plafond : la fenêtre glisse, les créneaux anciens ne comptent plus', () 
   assert.equal(limiter.reserve('read'), 0, 'plus d\'un minute plus tard : libre');
   c.add(10_000);
   assert.deepEqual([limiter.reserve('read'), limiter.reserve('read')], [0, 0]);
-  assert.equal(limiter.reserve('read'), 60_001 - 10_000, 'la 4e du lot attend la fin de la fenêtre de la première');
+  assert.equal(limiter.reserve('read'), 60_001 - 10_000, 'la 4e de la série attend la fin de la fenêtre de la première');
 });
 
 test('écriture : deux écritures sont espacées d\'au moins MIN_WRITE_GAP_MS, une lecture n\'est pas retardée par l\'écart', () => {

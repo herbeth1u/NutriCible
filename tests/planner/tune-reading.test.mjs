@@ -39,7 +39,7 @@ test('règles : règles dures, variété, légumineuses et avertissements de rè
   }
 });
 
-test('garde-fou : sur 40 graines (femme fictive), aucun jour sous le minimum de protéines (critère du lot 3) et pas plus de jours à facteur ≤ 0,8 avec la retouche', async () => {
+test('garde-fou : sur 40 graines (femme fictive), aucun jour sous le minimum de protéines et pas plus de jours à facteur ≤ 0,8 avec la retouche', async () => {
   const w = await referenceWorld();
   const on = tuneCtx(plannerCtx(w, FICTIVE_F), true);
   const off = tuneCtx(on, false);

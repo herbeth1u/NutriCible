@@ -1,4 +1,4 @@
-// tests/planner/season-draw.test.mjs : saison au tirage (sans mois, déterminisme, cas cités, planning existant figé, planning d'avant le lot) ; la saison respectée sur 12 mois est dans season-draw-respect.
+// tests/planner/season-draw.test.mjs : saison au tirage (sans mois, déterminisme, cas cités, planning existant figé, planning d'avant la saison) ; la saison respectée sur 12 mois est dans season-draw-respect.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
@@ -6,7 +6,7 @@ import { MONTH_NAMES, mealInSeason } from '../../src/season.js';
 import { FICTIVE, plannerCtx, world } from '../helpers.mjs';
 import { PROFILES, SEEDS, SEEDS_PER_MONTH, July, January, mealIds, foodIdsOfMeal, warns } from './season-draw-helpers.mjs';
 
-test('sans mois : mêmes jours que ctx.month = null, plan.month === null (comportement d\'avant le lot)', async () => {
+test('sans mois : mêmes jours que ctx.month = null, plan.month === null (comportement d\'avant la saison)', async () => {
   const w = await world();
   for (const [name, profile] of Object.entries(PROFILES)) {
     const ctx = plannerCtx(w, profile);
@@ -82,12 +82,12 @@ test('planning existant figé : régénérer un jour ou changer ses calories act
   }
 });
 
-test('planning d\'avant le lot (sans month) : régénération, changement de calories actives et lecture sans filtre, même si ctx.month est défini', async () => {
+test('planning d\'avant la saison (sans month) : régénération, changement de calories actives et lecture sans filtre, même si ctx.month est défini', async () => {
   const w = await world();
   const base = plannerCtx(w, FICTIVE);
   for (const seed of SEEDS.slice(0, 5)) {
     const legacy = P.generateWeek(base, { seed });
-    delete legacy.month; // forme enregistrée avant le lot
+    delete legacy.month; // forme enregistrée avant la saison
     const reread = P.sanitizePlan(JSON.parse(JSON.stringify(legacy)));
     assert.equal(reread.month, null);
     for (const month of [January, July]) {

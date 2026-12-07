@@ -1,7 +1,7 @@
 // src/ai/patch.js : transforme une réponse analysée en changements de texte (nom, préparation, note, tags) ; jamais un aliment, une quantité ni un chiffre.
 // Entrées : items envoyés `{ id, name, prep, notes, tags }`, réponses de `parseReply` et `{ allowedTags, offalTag }` (voir `aiConfig`).
 // Sorties : planPatches → [{ id, patch }] avec patch = { name?, prep?, notes?, tags?: { set, add, remove }, touchesOffal } ; fillDraft (applique un patch à un brouillon) ;
-// sigOf, applyPatches, undoPatches (recueil entier, lot D : application en une fois, protection des repas modifiés entre-temps, annulation). Pur : ne touche à rien.
+// sigOf, applyPatches, undoPatches (recueil entier : application en une fois, protection des repas modifiés entre-temps, annulation). Pur : ne touche à rien.
 
 import { nameTaken } from '../calc.js';
 import { STATUS, fold } from './format.js';
@@ -45,7 +45,7 @@ export function fillDraft(draft, patch) {
   return out;
 }
 
-// ------------------------------------------------------------------ recueil entier (lot D)
+// ------------------------------------------------------------------ recueil entier
 /** Empreinte d'un repas : `[name, prep, notes, tags]` en JSON. Relevée à la copie du prompt ; un repas dont l'empreinte a changé depuis n'est jamais écrasé. */
 export const sigOf = (m) => JSON.stringify([m.name ?? '', m.prep ?? '', m.notes ?? '', [...(m.tags ?? [])]]);
 

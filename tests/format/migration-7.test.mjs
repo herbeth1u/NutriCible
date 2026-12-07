@@ -1,4 +1,4 @@
-// tests/format/migration-7.test.mjs : format 7, fin des catégories de repas (lot 2) — le champ `contexts` des repas perso disparaît.
+// tests/format/migration-7.test.mjs : format 7, fin des catégories de repas — le champ `contexts` des repas perso disparaît.
 // Seul fichier de tests, avec la migration (src/store/format/migrations.js), à citer ce champ : les données de format 6 en contiennent.
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-// tests/ai/patch.test.mjs : application d'une réponse au recueil entier (lot D) : sigOf, applyPatches, undoPatches ; garde-fous.
+// tests/ai/patch.test.mjs : application d'une réponse au recueil entier : sigOf, applyPatches, undoPatches ; garde-fous.
 // Fonctions pures : repas perso fictifs de tests/ai/perso.mjs ; les invariants D1 à D7 sont dans patch-invariants.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -53,17 +53,17 @@ test('4.6 cas 11 à 21 : réponse coupée, repas absent, en-têtes, nom vide ou 
     refused(run('{"v1": {"nom": "Soupe"}}', items), /Ligne d'en-tête introuvable/);                          // 14
     refused(run(reply(full('v1'), full('v1')), items), /\[v1\] : identifiant en double/);                    // 18
   }
-  const emptyName = accepted(run(reply(full('v1').replace('nom: Nom v1', 'nom:'), full('v2')), O2));        // 15 (décision du lot C : clé vide = inchangé, avec avertissement)
+  const emptyName = accepted(run(reply(full('v1').replace('nom: Nom v1', 'nom:'), full('v2')), O2));        // 15 (décision : clé vide = inchangé, avec avertissement)
   assert.ok(emptyName.warnings.some((w) => /\[v1\] : clé nom vide, ignorée/.test(w)));
   assert.equal(emptyName.replies.get('v1').nom, undefined);
   refused(run(reply(full('v1', { nom: 'x'.repeat(130) }), full('v2')), O2), /\[v1\] : nom trop long \(130 > 120\)/); // 16
   const extra = accepted(run(reply(full('v1'), full('v2'), full('v3')), O2));                               // 17
   assert.ok(extra.warnings.some((w) => /\[v3\] : repas absent du prompt, ignoré/.test(w)));
   assert.deepEqual([...extra.replies.keys()], ['v1', 'v2']);
-  const okMandatory = accepted(run(reply('[v1]\nstatut: ok', full('v2')), O2));                             // 19 (décision du lot C : aucun champ obligatoire, « ok » accepté)
+  const okMandatory = accepted(run(reply('[v1]\nstatut: ok', full('v2')), O2));                             // 19 (décision : aucun champ obligatoire, « ok » accepté)
   assert.equal(patchesOf(O2, okMandatory).length, 1, 'v1 ne change rien, v2 change');
   accepted(run(reply(full('v1'), full('v2')).replace('statut: ameliorer', 'statut: ameliorer'), O2));       // 20
-  // 21 (décision du lot C après l'essai réel d'une IA indépendante) : une clé absente signifie « inchangé », même sur un repas obligatoire ; une clé présente et vide reste refusée
+  // 21 (décision prise après l'essai réel d'une IA indépendante) : une clé absente signifie « inchangé », même sur un repas obligatoire ; une clé présente et vide reste refusée
   const noPrep = accepted(run(reply(full('v1').replace(/preparation: .*\n/, ''), full('v2')), O2));
   assert.equal(noPrep.replies.get('v1').preparation, undefined);
   const emptyPrep = accepted(run(reply(full('v1').replace(/preparation: .*\n/, 'preparation:\n'), full('v2')), O2));

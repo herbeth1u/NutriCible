@@ -87,7 +87,7 @@
 .ai-read summary { cursor: pointer; margin: .3rem 0; }
 .ai-list { margin: .3rem 0; padding-left: 1.1rem; list-style: none; } .ai-warn { color: var(--warn-ink); background: var(--warn-bg); border-radius: 8px; padding: .4rem .6rem; }
 
-/* --- « Améliorer mes repas avec une IA » (lot D) : aperçu avant / après, une carte par repas */
+/* --- « Améliorer mes repas avec une IA » : aperçu avant / après, une carte par repas */
 .improve-skipped summary { cursor: pointer; margin: .3rem 0; } .improve-skipped ul { margin: .2rem 0; padding-left: 1.2rem; }
 .improve-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .8rem 0 .4rem; } .improve-bar b { margin-right: auto; }
 .improve-card { margin: .5rem 0; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); } .improve-card.off .improve-grid { opacity: .55; }
