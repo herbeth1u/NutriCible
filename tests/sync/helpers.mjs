@@ -154,10 +154,13 @@ export function createFakeFetch(routes) {
  * Fournisseur en mémoire qui respecte le contrat de l'interface : une révision `{ sha }` par écriture, `conflict` si la révision est périmée,
  * `unchanged` si elle est à jour. Pannes : `failNext(op, kind | SyncError, options)` fait échouer le prochain appel de `op` ('check', 'pull', 'push').
  * Latence : `setLatency(ms)` attend `wait(ms)` (injecté, pour les horloges simulées) avant chaque appel. Un autre appareil : `writeRemote(text)`. `messages` : le message de chaque envoi réussi (null sans message).
+ * Historique : chaque écriture est une version (`versions`, du plus ancien au plus récent : { id (40 caractères hexadécimaux), at (`now()`), message, text }) lue par `history` et
+ * `readVersion` (mêmes règles que GitHub : TypeError pour un argument invalide, `notfound` pour une version inconnue) ; `history: false` retire ces deux méthodes (fournisseur sans historique).
  */
-export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
+export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), now = () => Date.now(), history = true } = {}) {
   let file = null;
   let seq = 0;
+  const versions = [];
   let latency = 0;
   const faults = [];
   const calls = [];
@@ -168,11 +171,17 @@ export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Prom
     const at = faults.findIndex((f) => f.op === op);
     if (at >= 0) throw faults.splice(at, 1)[0].error;
   };
-  const write = (text) => { seq += 1; file = { text, sha: `mem${seq}` }; return { sha: file.sha }; };
-  return {
+  const write = (text, message = 'sync') => {
+    seq += 1;
+    file = { text, sha: `mem${seq}` };
+    versions.push({ id: seq.toString(16).padStart(40, '0'), at: now(), message, text });
+    return { sha: file.sha };
+  };
+  const provider = {
     id: 'memory',
     calls,
     messages,
+    versions,
     failNext(op, error, options) { faults.push({ op, error: error instanceof Error ? error : new SyncError(error, `panne simulée (${error})`, options) }); },
     setLatency(ms) { latency = ms; },
     writeRemote: write,
@@ -187,9 +196,26 @@ export function createMemoryProvider({ isPrivate = true, wait = (ms) => new Prom
       await enter('push', options === undefined ? [text, rev] : [text, rev, options]);
       if ((file?.sha ?? null) !== (rev?.sha ?? null)) throw new SyncError('conflict', 'révision périmée');
       messages.push(options?.message ?? null);
-      return { rev: write(text) };
+      return { rev: write(text, options?.message || 'sync') };
     },
   };
+  if (history) {
+    provider.history = async ({ page = 1, perPage = 50 } = {}) => {
+      if (!Number.isInteger(page) || page < 1) throw new TypeError('history : page invalide');
+      if (!Number.isInteger(perPage) || perPage < 1 || perPage > 100) throw new TypeError('history : perPage invalide');
+      await enter('history', [{ page, perPage }]);
+      const slice = [...versions].reverse().slice((page - 1) * perPage, page * perPage);
+      return { entries: slice.map(({ id, at, message }) => ({ id, at, message })), hasMore: slice.length === perPage };
+    };
+    provider.readVersion = async (id) => {
+      if (typeof id !== 'string' || !/^[0-9a-f]{40}$/.test(id)) throw new TypeError('readVersion : id invalide');
+      await enter('readVersion', [id]);
+      const found = versions.find((v) => v.id === id);
+      if (!found) throw new SyncError('notfound', 'version introuvable');
+      return { text: found.text };
+    };
+  }
+  return provider;
 }
 
 export { createFakeTimers } from './fake-timers.mjs';
