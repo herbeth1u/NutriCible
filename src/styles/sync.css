@@ -15,8 +15,33 @@
 .sync-status.sync-green .sync-glyph { color: var(--green); } .sync-status.sync-yellow .sync-glyph { color: var(--yellow); } .sync-status.sync-red .sync-glyph { color: var(--red); }
 .sync-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .sync-form .errors { padding-left: 0; list-style: none; }
-.sync-danger, .sync-copy { margin: .8rem 0; display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; }
+.sync-history, .sync-danger, .sync-copy { margin: .8rem 0; display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; }
 .sync-copy > .notice { flex: 1 1 100%; margin: 0; }
+
+/* --- dialogue « Historique » : une ligne par version (texte puis bouton), panneau d'une version avec une case par catégorie */
+.hist-list, .hist-bullets, .hist-cats, .hist-lines { list-style: none; margin: 0; padding: 0; }
+.hist-row { display: flex; justify-content: space-between; align-items: flex-start; gap: .8rem; padding: .6rem 0; border-top: 1px solid var(--border); }
+.hist-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.hist-text p { margin: 0; }
+.hist-when { font-variant-numeric: tabular-nums; color: var(--muted); }
+.hist-bullets { margin: .2rem 0 0; padding-left: 1rem; list-style: disc; font-size: .9rem; }
+.hist-row .btn { flex: none; min-height: 2.75rem; }
+.hist-more { margin: .8rem 0 0; }
+.hist-fail { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
+.hist-cat { padding: .5rem 0; border-top: 1px solid var(--border); }
+.hist-cat label { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; min-height: 2.75rem; cursor: pointer; }
+.hist-cat.same label { cursor: default; }
+.hist-cat input { width: 1.2rem; height: 1.2rem; }
+.hist-lines { padding-left: 2.2rem; font-size: .9rem; overflow-wrap: anywhere; }
+.hist-lines li { margin: .1rem 0; }
+.hist-cat .linklike { margin-left: 2.2rem; min-height: 2.75rem; }
+.hist-restore { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: .8rem; }
+.hist-restore p { margin: .4rem 0 0; }
+/* sous 640 px : une colonne, boutons sous le texte */
+@media (max-width: 639px) {
+  .hist-row { flex-direction: column; align-items: stretch; }
+  .hist-row .btn { width: 100%; }
+}
 
 /* sous 640 px : icône seule (le texte complet reste dans aria-label et title) */
 @media (max-width: 639px) {

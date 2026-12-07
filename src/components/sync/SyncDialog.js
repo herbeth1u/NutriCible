@@ -1,6 +1,6 @@
 // src/components/sync/SyncDialog.js — dialogue « Synchronisation » : dépôt et jeton, test, connexion, reprise, déconnexion, copie de sécurité.
 // Entrées : state.sync (publié par le store, jamais le jeton) ; `normalizeRepo` et `cleanToken` de src/sync/params.js (la même règle que `connectSync`).
-// Sorties : appels à testSync, connectSync, syncNow, disconnectSync et restoreSyncCopy du store ; le jeton saisi n'est jamais réaffiché ni gardé après l'envoi.
+// Sorties : appels à testSync, connectSync, syncNow, disconnectSync et restoreSyncCopy du store, ouverture du dialogue « Historique » (pushDialog) ; le jeton saisi n'est jamais réaffiché ni gardé après l'envoi.
 
 import { computed, nextTick, reactive, ref } from '../../vue.js';
 import * as S from '../../store.js';
@@ -48,8 +48,9 @@ export default {
     const resume = () => run('resume', async () => { r.test = null; r.note = ''; const res = await S.connectSync({ repo: sync.repo, token: '' }); r.error = res.ok ? (res.pending?.message ?? '') : res.message; });
     const retry = () => run('retry', async () => { r.error = ''; await S.syncNow(); });
     const disconnect = () => run('disconnect', async () => { r.test = null; r.note = ''; const res = S.disconnectSync(); r.error = res.ok ? '' : res.message; f.token = ''; });
+    const history = () => S.pushDialog('history'); // la fermeture de l'historique revient à ce dialogue
     const restore = () => run('restore', async () => { r.confirmRestore = false; const res = await S.restoreSyncCopy(); r.error = res.ok ? '' : res.message; });
-    return { tokenSaved: 'Jeton enregistré : saisis-en un nouveau pour le remplacer', sync, f, r, info, repoField, cancelBtn, askRestore, cancelRestore, name, repoError, sameRepo, valid, retryText, onToken, onRepo, test, connect, resume, retry, disconnect, restore, copyDate: computed(() => dateTimeText(sync.copyAt)), testText: computed(() => testResultText(r.test)), readme: README_URL, reload: () => globalThis.location.reload(), close: () => emit('close') };
+    return { tokenSaved: 'Jeton enregistré : saisis-en un nouveau pour le remplacer', sync, f, r, info, repoField, cancelBtn, askRestore, cancelRestore, name, repoError, sameRepo, valid, retryText, onToken, onRepo, test, connect, resume, retry, disconnect, history, hasHistory: () => S.historyAvailable().reason !== 'unsupported', restore, copyDate: computed(() => dateTimeText(sync.copyAt)), testText: computed(() => testResultText(r.test)), readme: README_URL, reload: () => globalThis.location.reload(), close: () => emit('close') };
   },
   template: `
     <modal title="Synchronisation" @close="$emit('close')">
@@ -87,6 +88,11 @@ export default {
         <p v-if="r.error" class="errors" role="alert">{{ r.error }}</p>
         <p v-if="r.note" class="notice" role="status">{{ r.note }}</p>
       </form>
+
+      <section v-if="sync.repo && hasHistory()" class="sync-history">
+        <button type="button" class="btn" @click="history">Historique…</button>
+        <span class="muted small">Retrouve une version précédente de tes données et restaure ce que tu veux.</span>
+      </section>
 
       <section v-if="sync.repo" class="sync-danger">
         <button type="button" class="btn danger" @click="disconnect">Se déconnecter</button>

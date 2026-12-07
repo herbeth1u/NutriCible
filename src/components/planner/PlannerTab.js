@@ -31,7 +31,7 @@ export default {
       monthOptions: MONTH_OPTIONS, monthName: (m) => MONTH_NAMES[m - 1], clockMonth: S.clockMonth, monthNote: S.planMonthNote,
       setMonth: (v) => S.setMonth(v === '' ? null : Number(v)),
       generate: () => S.generatePlan(), reset: () => S.generatePlan({ reset: true }), undo: () => { if (S.undoPlan()) S.toast('Dernière modification annulée.'); },
-      profile: () => S.openDialog('profile'),
+      profile: () => S.openDialog('profile'), history: () => S.openDialog('history', { focus: 'plan' }), hasHistory: () => S.historyAvailable().reason !== 'unsupported',
     };
   },
   template: `
@@ -49,6 +49,7 @@ export default {
         </label>
         <button type="button" class="btn primary" @click="generate">Générer une nouvelle semaine</button>
         <button type="button" class="btn" :disabled="!state.planUndo" :title="state.planUndo ? 'Annuler : ' + state.planUndo.label : 'Rien à annuler'" @click="undo">Annuler</button>
+        <button v-if="hasHistory()" type="button" class="btn" title="Retrouver une semaine d'une version précédente de tes données" @click="history">Historique</button>
         <button v-if="state.plan" type="button" class="btn" :disabled="sameAsTemplate" title="Remet les calories actives et les cheat meals de la semaine type et tire de nouveaux repas" @click="reset">Semaine type</button>
       </div>
 

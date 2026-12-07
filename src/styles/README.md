@@ -9,7 +9,7 @@ CSS maison de NutriCible, en huit feuilles chargées par `index.html` dans cet o
 - `day-targets.css` : « Ma journée », onglet Cibles (barres, semaine type), curseur global de portions, fiche repas en popup, impression.
 - `substitution.css` : substitution d'aliments (bouton ⇄, panneau, liste d'aliments proches).
 - `planner.css` : Planificateur de semaine (jours, bilan, liste de courses), remplacement d'un repas, pastille de retouche « ± ».
-- `sync.css` : indicateur de synchronisation de l'en-tête (teintes, rotation coupée en mouvement réduit, icône seule sous 640 px) et dialogue « Synchronisation ».
+- `sync.css` : indicateur de synchronisation de l'en-tête (teintes, rotation coupée en mouvement réduit, icône seule sous 640 px) et dialogues « Synchronisation » et « Historique » (liste des versions, panneau d'une version).
 
 ## Ordre de la cascade
 
