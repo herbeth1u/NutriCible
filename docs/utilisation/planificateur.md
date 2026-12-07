@@ -19,3 +19,14 @@ L'onglet **Planificateur** tire au sort une semaine de repas du recueil. Chaque 
 - Le nom d'un repas ouvre sa fiche ; ⇄ y remplace un aliment, et la variante prend la place du repas dans le planning.
 
 Le planning est enregistré dans le navigateur et synchronisé entre tes appareils si tu as réglé la synchronisation.
+
+## Retrouver une semaine
+
+Une semaine remplacée par erreur se retrouve grâce à l'historique de la synchronisation (il faut avoir réglé la synchronisation : sans elle, « Historique » l'explique et renvoie vers « Synchronisation »).
+
+1. Clique sur **Historique**, à côté d'« Annuler » (ou, dans le dialogue « Synchronisation », sur « Historique… »).
+2. Chaque ligne est l'état de tes données **juste après** une modification. Pour retrouver l'état d'**avant** une action (par exemple avant « Générer une nouvelle semaine »), ouvre la ligne qui la précède, avec **Voir et restaurer**.
+3. Le panneau montre, par catégorie (planning, semaine type, « Ma journée », profil, repas perso, aliments perso, modifications du recueil), ce qui changerait. Coche ce que tu veux retrouver ; depuis le Planificateur, « Planning de la semaine » est déjà cochée si elle diffère.
+4. **Restaurer la sélection** applique ces catégories comme une modification ordinaire : le reste n'est pas touché, l'état d'avant reste dans l'historique, et **Annuler** annule une restauration du planning.
+
+« Voir plus » charge les versions plus anciennes, 50 à la fois.
