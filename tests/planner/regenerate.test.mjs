@@ -1,4 +1,4 @@
-// tests/planner/regenerate.test.mjs : regénération d'un jour (regenerateDay) : règles tenues, légumineuses, reproductibilité, saumon.
+// tests/planner/regenerate.test.mjs : regénération d'un jour (regenerateDay) : règles tenues, légumineuses, reproductibilité (le plafond de saumon : tests/planner/salmon-cap.test.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
@@ -56,33 +56,4 @@ test('regenerateDay : reproductible avec une graine, graine suivante dérivée s
   const cheat = P.regenerateDay(ctx, plan, 2, { seed: 3 });
   assert.equal(cheat.days[2].meals.length, 1);
   assert.equal(P.regenerateDay(ctx, plan, 99), plan, 'jour inconnu : rien ne change');
-});
-
-test('regenerateDay : le saumon de la semaine ne disparaît pas quand on regénère le seul jour qui en avait', async () => {
-  const w = await world();
-  const ctx = plannerCtx(w);
-  const sal = (id) => P.isSalmon(ctx.mealIdx.get(id), w.config);
-  let checked = 0;
-  for (const seed of SEEDS.slice(0, 20)) {
-    const plan = JSON.parse(JSON.stringify(P.generateWeek(ctx, { seed })));
-    const first = plan.days.findIndex((d) => d.meals.some(([, id]) => sal(id)));
-    if (first < 0) continue;
-    // un repas au saumon peut revenir : on le remplace partout ailleurs par un repas du même créneau
-    plan.days.forEach((d, i) => {
-      if (i === first) return;
-      d.meals = d.meals.map(([slot, id]) => {
-        if (!sal(id)) return [slot, id];
-        const other = ctx.meals.find((m) => m.category === slot && !m.cheat && !P.isSalmon(m, w.config));
-        return [slot, other ? other.id : id];
-      });
-    });
-    const only = P.viewPlan(ctx, plan).days.filter((d) => d.items.some((it) => P.isSalmon(it.meal, w.config)));
-    if (only.length !== 1) continue;
-    for (let k = 0; k < 4; k += 1) {
-      const next = P.regenerateDay(ctx, plan, only[0].index, { seed: seed + k });
-      assert.ok(!codes(P.viewPlan(ctx, next)).includes('salmon'), `graine ${seed}`);
-    }
-    checked += 1;
-  }
-  assert.ok(checked > 0, 'au moins un cas de saumon unique rencontré');
 });

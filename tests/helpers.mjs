@@ -33,6 +33,7 @@ export async function world(overrides = {}) {
  * Recueil de référence figé : les 199 repas d'avant l'ajout des nouveaux aliments. Les tests qui fixent un résultat tiré
  * (semaine de graine 14, tableaux de substitution, compteurs, garde-fous statistiques) lisent ce recueil avec `referenceWorld` :
  * ajouter des repas au recueil ne décale plus leurs tirages. Un repas de cette liste retiré ou renommé fait échouer `referenceWorld`.
+ * La semaine de graine 14 elle-même est figée dans `tests/reference-plan.mjs` : un changement du tirage ne la décale pas non plus.
  */
 export const REFERENCE_MEAL_IDS = [
   'col-banane-beurre-cacahuetes', 'col-fb-noix-miel', 'col-galettes-carre-frais', 'col-tartine-confiture',

@@ -6,7 +6,7 @@ Un jour peut porter la case « cheat meal » : son créneau « Repas plaisir » 
 
 - Le créneau « Repas plaisir » est tiré parmi les repas portant un bloc `cheat` (`poolFor`). Les autres repas de la catégorie « Repas plaisir » (pizzas, cheesecakes) ne sont jamais tirés par le Planificateur.
 - Les jours de cheat meal sont tirés **en premier** par `generateWeek` ; une fois les autres jours tirés, ils sont complétés (`completeCheatDay`) avec les repas déjà pris de la semaine en vue. `regenerateDay`, `setDayCheat` et `setDayActive` (qui ne garde jamais les repas d'un jour de cheat meal) tirent le jour de nouveau puis le complètent.
-- Pas d'exigence de saumon ni de légumineuses un jour de cheat meal ; seul l'avertissement de semaine signale un minimum non tenu. Aucune retouche de quantités sur ce jour (`tuneDay` renvoie une liste vide) ; `keepDay` ne s'applique pas.
+- Pas d'exigence de légumineuses un jour de cheat meal ; seul l'avertissement de semaine signale un minimum non tenu. Les repas qui complètent le jour respectent le plafond de saumon de la semaine. Aucune retouche de quantités sur ce jour (`tuneDay` renvoie une liste vide) ; `keepDay` ne s'applique pas.
 - Sans bloc `cheat` disponible dans le pool : avertissement `empty-slot`, et la demande retombe sur `cheat.kcal`.
 
 ## Demande, surplus et complément

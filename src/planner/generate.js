@@ -2,9 +2,9 @@
 // Entrées : `ctx`, une graine, des jours { active, cheat }, un planning et l'index du jour à refaire.
 // Sorties : generateWeek, regenerateDay, setDayActive, setDayCheat, carryAdjust (plannings, jamais modifiés en place).
 
-import { mixSeed, mulberry32, pickOne, sample, uint } from './rng.js';
+import { mixSeed, mulberry32, sample, uint } from './rng.js';
 import { PLAN_VERSION, monthOf, optionalSlots, slotsFor, withPlanMonth } from './rules.js';
-import { baseFilter, canLegume, canSalmon, emptyState, poolFor, stateOf } from './pool.js';
+import { baseFilter, canLegume, emptyState, poolFor, stateOf } from './pool.js';
 import { drawDay } from './draw.js';
 import { clonePlan, planBalance, planBudgets } from './budget.js';
 import { completeCheatDay } from './cheat-day.js';
@@ -15,7 +15,7 @@ import { balanceWeekMacros } from './week-macros.js';
 
 /**
  * Génère une semaine. `days` : calories actives et cheat meal de chaque jour { active, cheat } (par défaut ceux de la semaine type, `ctx.week`).
- * Ordre du tirage : jours de cheat meal (leur bloc), jour du saumon et jours à légumineuses (tirés d'abord, parmi les jours ordinaires),
+ * Ordre du tirage : jours de cheat meal (leur bloc), jours à légumineuses (tirés d'abord, parmi les jours ordinaires),
  * puis les autres du plus contraint au moins contraint ; les jours de cheat sont ensuite complétés (`completeCheatDay`) si leur dépense dépasse le bloc.
  */
 export function generateWeek(ctx, { seed = 1, days = null } = {}) {
@@ -33,9 +33,6 @@ export function generateWeek(ctx, { seed = 1, days = null } = {}) {
   });
   const balance = planBalance(ctx, plan); // ne dépend que des calories actives, des cheat meals et de leurs blocs : les tirages suivants ne le changent pas
   const budgets = balance?.days.map((d) => d.budget) ?? null;
-  const rng = mulberry32(mixSeed(s, 0x5a1d));
-  const salmonDays = open.filter((i) => canSalmon(ctx, plan.days[i], none));
-  const salmonDay = salmonDays.length ? pickOne(rng, salmonDays) : -1;
   // Jours qui devront contenir une légumineuse : min(minLegumeMeals, jours ordinaires), en préférant ceux qui peuvent en accueillir une.
   const legumeNeeded = Math.min(config.planner.rules.minLegumeMeals, open.length);
   const legumeRng = mulberry32(mixSeed(s, 0x1e90));
@@ -43,9 +40,9 @@ export function generateWeek(ctx, { seed = 1, days = null } = {}) {
   const legumeDays = new Set(sample(legumeRng, able, legumeNeeded));
   if (legumeDays.size < legumeNeeded) for (const i of sample(legumeRng, open.filter((i) => !legumeDays.has(i)), legumeNeeded - legumeDays.size)) legumeDays.add(i);
   const tight = (i) => Math.min(...slotsFor(ctx, plan.days[i]).filter((sl) => !optionalSlots(ctx, plan.days[i]).includes(sl)).map((sl) => poolFor(ctx, plan.days[i], sl, baseFilter(ctx, none)).length));
-  const order = [...open].sort((a, b) => (a === salmonDay ? -1 : b === salmonDay ? 1 : 0) || tight(a) - tight(b) || a - b);
+  const order = [...open].sort((a, b) => tight(a) - tight(b) || a - b);
   for (const i of order) {
-    plan.days[i].meals = drawDay(ctx, plan.days[i], plan.days[i].seed, stateOf(ctx, plan, i), { budget: budgets?.[i] ?? null, salmon: i === salmonDay, legume: legumeDays.has(i) });
+    plan.days[i].meals = drawDay(ctx, plan.days[i], plan.days[i].seed, stateOf(ctx, plan, i), { budget: budgets?.[i] ?? null, legume: legumeDays.has(i) });
   }
   // Jours de cheat meal : complétés une fois les autres jours tirés (ils voient les repas déjà pris de la semaine).
   plan.days.forEach((d, i) => { if (d.cheat) completeCheatDay(ctx, plan, i); });
@@ -67,10 +64,9 @@ function redrawDay(ctx, plan, index) {
   day.meals = [];
   day.removed = []; // un nouveau tirage repart de zéro : les repas retirés ne sont pas conservés
   const state = stateOf(ctx, plan, index);
-  const salmon = !day.cheat && state.salmon === 0 && canSalmon(ctx, day, state); // le saumon de la semaine ne doit pas disparaître
   const legume = !day.cheat && state.legume < ctx.config.planner.rules.minLegumeMeals;
   const budget = planBudgets(ctx, plan)?.[index] ?? null;
-  day.meals = drawDay(ctx, day, day.seed, state, { budget, salmon, legume });
+  day.meals = drawDay(ctx, day, day.seed, state, { budget, legume });
   delete day.tweaks; // les retouches sont recalculées de zéro pour ce jour ; les autres jours gardent les leurs
   if (day.cheat) completeCheatDay(ctx, plan, index);
   else tuneDayInPlan(ctx, plan, index, budget);

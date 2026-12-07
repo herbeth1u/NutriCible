@@ -26,6 +26,9 @@ test('config.planner : validée par validate-data (références, listes, nombres
   assert.match(bad((p) => { p.score.proteinLong = -1; }), /score\.proteinLong/);
   assert.match(bad((p) => { p.rules.salmonFoods = ['truite']; }), /aliment « truite » inconnu/);
   assert.match(bad((p) => { p.rules.offalTag = 'Frites'; }), /tag « Frites » inconnu/);
+  for (const v of [-1, 1.5, '2']) assert.match(bad((p) => { p.rules.maxSalmonMeals = v; }), /maxSalmonMeals : entier positif ou nul attendu/);
+  assert.match(bad((p) => { delete p.rules.maxSalmonMeals; }), /maxSalmonMeals/);
+  assert.deepEqual(bad((p) => { p.rules.maxSalmonMeals = 0; }), '', 'zéro est permis');
   assert.match(bad((p) => { p.attempts = 0; }), /attempts/);
   assert.match(bad((p) => { delete p.adjust; }), /adjust : bloc/);
   assert.match(bad((p) => { delete p.keep; }), /keep : bloc/);

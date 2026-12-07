@@ -1,6 +1,6 @@
 // src/planner/pool.js — candidats d'un créneau et état de la semaine déjà tirée (repas pris, budget de répétitions).
 // Entrées : le contexte `ctx`, un jour { active, cheat }, un créneau, un planning et le jour à exclure.
-// Sorties : poolFor, stateOf, emptyState, baseFilter, canSalmon, canLegume (internes au dossier).
+// Sorties : poolFor, stateOf, emptyState, baseFilter, canLegume (internes au dossier).
 
 import { roundDisplay } from '../calc.js';
 import { mealInSeason } from '../season.js';
@@ -29,8 +29,8 @@ function byThresholds(ctx, day, slot, list) {
 
 /**
  * Candidats d'un créneau : repas complets de la catégorie, filtrés par les règles dures, puis, au niveau `numeric`, par les seuils sur les
- * calories actives du jour (`byThresholds`), puis par l'exigence `pred` éventuelle (un repas au saumon parmi les repas déjà retenus : jamais les
- * plus proches d'abord). `f` : { counts, taken, repeatsLeft, offalLeft, repeat, numeric }.
+ * calories actives du jour (`byThresholds`), puis par l'exigence `pred` éventuelle (un repas à légumineuses parmi les repas déjà retenus : jamais les
+ * plus proches d'abord). `f` : { counts, taken, repeatsLeft, offalLeft, salmonLeft, repeat, numeric }.
  * Un repas est écarté s'il est déjà pris ce jour-là (`taken`), s'il a atteint `variety.maxPerMeal` dans la semaine (`counts`, les
  * autres jours) ou s'il serait une nouvelle répétition alors que le budget est consommé (`repeatsLeft`). Un jour fixe (cheat meal)
  * ne répète pas : ses blocs ne comptent pas dans le budget de variété. Niveau `repeat` : dernier recours, tous ces plafonds sautent
@@ -48,7 +48,7 @@ export function poolFor(ctx, day, slot, f, pred = null) {
     return n < cap && (fixed || n === 0 || f.repeatsLeft > 0);
   };
   const base = ctx.meals.filter((m) => !m.incomplete && m.category === slot && !!m.cheat === fixed
-    && (mcOk || !hasMilkCocoa(m, config)) && (f.offalLeft > 0 || !isOffal(m, config)) && mealInSeason(m, month));
+    && (mcOk || !hasMilkCocoa(m, config)) && (f.offalLeft > 0 || !isOffal(m, config)) && (f.salmonLeft > 0 || !isSalmon(m, config)) && mealInSeason(m, month));
   // Les seuils se calculent sur tous les repas du créneau, avant les plafonds de répétition : les « plus proches » d'un jour restent les mêmes
   // toute la semaine, et quand ils sont pris le créneau reste vide (omis s'il est optionnel) au lieu de glisser vers des repas plus éloignés.
   const narrowed = f.numeric && !fixed ? byThresholds(ctx, day, slot, base) : base;
@@ -99,12 +99,10 @@ export function stateOf(ctx, plan, except) {
 /** Semaine vide : rien de pris, tout le budget de répétitions disponible. */
 export const emptyState = (ctx, plan) => ({ used: new Set(), counts: new Map(), foods: new Set(), repeats: 0, repeatsLeft: varietyBudget(ctx, plan.days), offal: 0, salmon: 0, legume: 0 });
 
-export const baseFilter = (ctx, state) => ({ counts: state.counts, taken: new Set(), repeatsLeft: state.repeatsLeft, offalLeft: Math.max(0, ctx.config.planner.rules.maxOffalPerWeek - state.offal), repeat: false, numeric: true });
-
-/** Un jour peut-il accueillir un repas au saumon (filtres numériques stricts, repas encore libres) ? */
-export function canSalmon(ctx, day, state) {
-  return slotsFor(ctx, day).some((s) => poolFor(ctx, day, s, baseFilter(ctx, state), (m) => isSalmon(m, ctx.config)).length > 0);
-}
+export const baseFilter = (ctx, state) => {
+  const { maxOffalPerWeek, maxSalmonMeals } = ctx.config.planner.rules;
+  return { counts: state.counts, taken: new Set(), repeatsLeft: state.repeatsLeft, offalLeft: Math.max(0, maxOffalPerWeek - state.offal), salmonLeft: Math.max(0, maxSalmonMeals - state.salmon), repeat: false, numeric: true };
+};
 
 /** Un jour peut-il accueillir un repas à légumineuses (filtres numériques stricts, repas encore libres) ? */
 export function canLegume(ctx, day, state) {

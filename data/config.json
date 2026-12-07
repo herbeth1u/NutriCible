@@ -66,6 +66,7 @@
       "legumeType": "Légumineuses",
       "minLegumeMeals": 4,
       "salmonFoods": ["saumon"],
+      "maxSalmonMeals": 2,
       "offalTag": "Abats",
       "maxOffalPerWeek": 1,
       "milkCocoa": { "milk": ["lait-demi-ecreme", "lait-ecreme"], "cocoa": ["cacao-sucre"], "fromActive": 750 }

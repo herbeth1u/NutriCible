@@ -6,7 +6,7 @@ import { optionalSlots, slotsFor } from '../../src/planner/rules.js';
 import { FICTIVE, FICTIVE_F, FICTIVE_LEGER, FICTIVE_LOURD, plannerCtx, tuneCtx, referenceWorld } from '../helpers.mjs';
 
 const PROFILES = { homme: FICTIVE, femme: FICTIVE_F, léger: FICTIVE_LEGER, lourd: FICTIVE_LOURD };
-const SEEDS = [1, 7920, 15839, 23758, 31677];
+const SEEDS = [1, 7920, 15839, 23758, 39596];
 const warnKeys = (v) => new Set(v.warnings.filter((x) => x.level !== 'info').map((x) => `${x.day ?? ''}|${x.code}`));
 const lack = (d) => Math.max(0, d.target.protein.min - d.adjusted.protein);
 const withDayAdjust = (plan, i, v) => ({ ...plan, days: plan.days.map((d, j) => (j === i ? { ...d, adjust: v } : d)) });

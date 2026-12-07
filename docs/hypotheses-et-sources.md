@@ -28,7 +28,7 @@ Mesurés sur les mêmes 160 semaines, avec le recueil réel (`world()` de `tests
 
 | Critère | Cible |
 | --- | --- |
-| Avertissements d'écart au budget, de la règle saumon | 0 |
+| Avertissements d'écart au budget, du plafond de saumon | 0 |
 | Petit-déjeuner d'un jour long à 6 g de fibres au plus | 100 % |
 | Repas d'effort entre 0,35 et 0,9 × calories actives | au moins 74 % |
 | Repas d'effort de plus de 450 kcal un jour de faible activité | 0 % |

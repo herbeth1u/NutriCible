@@ -27,7 +27,7 @@ Quels créneaux a un jour, lesquels peuvent manquer, quels repas entrent dans le
 
 ## Créneaux optionnels (`optionalSlots`)
 
-La collation, et « Pendant l'effort » tant que `a` < `requiredFrom`. `drawDay` tire d'abord les créneaux obligatoires (le saumon et les légumineuses ne sont portés que par eux), puis les optionnels dans l'ordre de `optionalLast.priority` (`Collation`, puis `Pendant l'effort` : le dernier est le premier sacrifié). Un repas n'est candidat que si ses kcal tiennent dans `but × (1 + tol) − kcal déjà tirées` : `but` = budget du jour, à défaut `fallbackRestKcal + a` ; `tol` = `optionalLast.tol` (0,15). Aucun candidat : le créneau est absent de `meals` (ni `removed`, ni avertissement `empty-slot`). Les créneaux optionnels ne sont pas indépendants : la marge se réduit à chaque repas posé. Pour qu'ils sautent plus ou moins souvent, régler `tol`.
+La collation, et « Pendant l'effort » tant que `a` < `requiredFrom`. `drawDay` tire d'abord les créneaux obligatoires (les légumineuses ne sont portées que par eux), puis les optionnels dans l'ordre de `optionalLast.priority` (`Collation`, puis `Pendant l'effort` : le dernier est le premier sacrifié). Un repas n'est candidat que si ses kcal tiennent dans `but × (1 + tol) − kcal déjà tirées` : `but` = budget du jour, à défaut `fallbackRestKcal + a` ; `tol` = `optionalLast.tol` (0,15). Aucun candidat : le créneau est absent de `meals` (ni `removed`, ni avertissement `empty-slot`). Les créneaux optionnels ne sont pas indépendants : la marge se réduit à chaque repas posé. Pour qu'ils sautent plus ou moins souvent, régler `tol`.
 
 ## Pool d'un créneau (`poolFor`, `byThresholds` dans `src/planner/pool.js`)
 

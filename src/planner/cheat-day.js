@@ -7,7 +7,7 @@ import { mealWeight } from './draw.js';
 import { cheatKcalOf } from './budget.js';
 import { poolFor, stateOf } from './pool.js';
 import { mixSeed, mulberry32, pickWeighted } from './rng.js';
-import { SLOT, activeOf, completionSlots, foodIdsOf, isOffal, slotOrder } from './rules.js';
+import { SLOT, activeOf, completionSlots, foodIdsOf, isOffal, isSalmon, slotOrder } from './rules.js';
 
 /** Écart E − K du jour : dépense du jour moins kcal du cheat meal (le bloc, sinon `cheat.kcal`) ; null sans profil complet. Positif : de quoi compléter. */
 function cheatGap(ctx, day) {
@@ -33,17 +33,19 @@ export function completeCheatDay(ctx, plan, index) {
   const foods = new Set(state.foods);
   const weight = mealWeight(config, state, foods);
   let offalLeft = Math.max(0, config.planner.rules.maxOffalPerWeek - state.offal);
+  let salmonLeft = Math.max(0, config.planner.rules.maxSalmonMeals - state.salmon);
   let repeatsLeft = state.repeatsLeft;
   let added = 0;
   const picks = [];
   for (const slot of completionSlots(ctx, day)) {
-    const pool = poolFor(ctx, ordinary, slot, { counts: state.counts, taken, repeatsLeft, offalLeft, repeat: false, numeric: true }).filter((m) => added + m.totals.kcal <= limit);
+    const pool = poolFor(ctx, ordinary, slot, { counts: state.counts, taken, repeatsLeft, offalLeft, salmonLeft, repeat: false, numeric: true }).filter((m) => added + m.totals.kcal <= limit);
     if (!pool.length) continue;
     const meal = pickWeighted(rng, pool, weight);
     picks.push([slot, meal.id]);
     taken.add(meal.id);
     added += meal.totals.kcal;
     if (isOffal(meal, config)) offalLeft -= 1;
+    if (isSalmon(meal, config)) salmonLeft -= 1;
     if (state.counts.has(meal.id)) repeatsLeft -= 1;
     for (const id of foodIdsOf(meal)) foods.add(id);
   }

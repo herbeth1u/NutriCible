@@ -78,14 +78,14 @@ test('règles dures : tenues pour 60 graines et tous les profils fictifs, sans a
       assert.equal(plan.days.length, 7, where);
       // variété : plafond par repas, jamais deux fois le même jour, plancher de repas distincts hors cheat meal (voir aussi les tests « variété »)
       assertVariety(plan, w.config, where);
-      // légumineuses : au moins minLegumeMeals repas, sur autant de jours distincts ; saumon au moins une fois, abats au plus une fois
+      // légumineuses : au moins minLegumeMeals repas, sur autant de jours distincts ; saumon au plus maxSalmonMeals fois, abats au plus une fois
       for (const d of view.days) assert.equal(d.cheat, plan.days[d.index].cheat, where);
       const lg = legumes(view, w.config);
       assert.ok(lg.meals >= w.config.planner.rules.minLegumeMeals, `${where} : ${lg.meals} repas à légumineuses`);
       assert.ok(lg.days >= w.config.planner.rules.minLegumeMeals, `${where} : légumineuses sur ${lg.days} jours seulement`);
       assert.deepEqual(view.week.legumes, { count: lg.meals, min: w.config.planner.rules.minLegumeMeals }, where);
       const all = view.days.flatMap((d) => d.items.map((it) => it.meal));
-      assert.ok(all.some((m) => P.isSalmon(m, w.config)), `${where} : saumon`);
+      assert.ok(all.filter((m) => P.isSalmon(m, w.config)).length <= w.config.planner.rules.maxSalmonMeals, `${where} : saumon`);
       assert.ok(all.filter((m) => P.isOffal(m, w.config)).length <= 1, `${where} : abats`);
       // lait + cacao seulement dès milkCocoa.fromActive kcal actives
       for (const d of view.days) for (const it of d.items) {
