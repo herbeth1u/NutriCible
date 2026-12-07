@@ -1,5 +1,5 @@
 // tests/planner/batch.test.mjs : plats à manger en plusieurs fois au tirage et à l'édition du planning (paquets de parts, régénération, échanges, reprise).
-// Repas fictifs uniquement (aucun repas du recueil n'a `batchParts`) : des clones de dîners du recueil avec `batchParts` de 2, 3 ou 6.
+// Repas fictifs uniquement : des clones de dîners du recueil avec `batchParts` de 2, 3 ou 6 ; les vrais plats en plusieurs fois du recueil (quiches) sont retirés du contexte de ces tests.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -22,7 +22,7 @@ const codes = (view) => view.warnings.map((x) => x.code);
 /** Repas fictif tiré d'un repas du recueil, avec les champs de `extra`. */
 const fictive = (w, id, extra, from) => resolveMeal({ ...clone(w.mealIdx.get(from).def), id, name: `Plat fictif ${id}`, ...extra, origin: 'recueil' }, w.ctx);
 /** Dîners ordinaires du recueil, du plus copieux au plus léger. */
-const dinnersOf = (w) => w.meals.filter((m) => m.category === SLOT && !m.cheat && !P.isSalmon(m, w.config) && !P.isOffal(m, w.config)).sort((a, b) => b.totals.kcal - a.totals.kcal);
+const dinnersOf = (w) => w.meals.filter((m) => m.category === SLOT && !m.cheat && !m.batchParts && !P.isSalmon(m, w.config) && !P.isOffal(m, w.config)).sort((a, b) => b.totals.kcal - a.totals.kcal);
 /** Configuration du planificateur modifiée par `patch(planner)`. */
 const withPlanner = (w, patch) => ({ ...w, config: { ...w.config, planner: { ...w.config.planner, ...patch(w.config.planner) } } });
 const withBatch = (w, batch) => withPlanner(w, (p) => ({ batch: { ...p.batch, ...batch } }));
@@ -32,7 +32,7 @@ async function setup({ batch = {}, extra = [], keep = () => true, planner = (p) 
   const w = withPlanner(withBatch(await world(), batch), planner);
   const big = dinnersOf(w);
   const fics = extra.map(([id, parts, from], k) => fictive(w, id, parts ? { batchParts: parts } : {}, from ?? big[k].id));
-  const ctx = plannerCtx(w, FICTIVE, { meals: [...w.meals.filter(keep), ...fics] });
+  const ctx = plannerCtx(w, FICTIVE, { meals: [...w.meals.filter((m) => !m.batchParts && keep(m)), ...fics] });
   return { w, ctx, fics };
 }
 /** Parts d'un planning : { identifiant du plat en plusieurs fois: [{ day, slot }] }, jours de cheat meal compris. */

@@ -1,5 +1,5 @@
 // tests/data/batch-parts.test.mjs : champ `batchParts` des repas du recueil (plats à manger en plusieurs fois) : validation, résolution, repas perso et variantes.
-// Repas fictifs uniquement : aucun repas réel du recueil n'a ce champ.
+// Repas fictifs pour la validation et la résolution ; les quiches du recueil sont vérifiées dans tests/data/quiches.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateData } from '../../scripts/validate-data.mjs';
@@ -38,7 +38,7 @@ test('résolution : batchParts vaut celui de la définition, 0 pour un repas ord
   const w = await world();
   assert.equal(resolveMeal(fictive(w, 'fic-a', { batchParts: 3 }), w.ctx).batchParts, 3);
   assert.equal(resolveMeal(fictive(w, 'fic-a'), w.ctx).batchParts, 0);
-  assert.ok(w.meals.every((m) => m.batchParts === 0), 'aucun repas du recueil n\'est un plat en plusieurs fois');
+  assert.ok(w.meals.every((m) => m.batchParts === (w.mealIdx.get(m.id).def.batchParts ?? 0)), 'un repas du recueil a le batchParts de sa définition, 0 sans');
   for (const bad of [0, 1, 7, 2.5, '3', null]) assert.equal(resolveMeal(fictive(w, 'fic-a', { batchParts: bad }), w.ctx).batchParts, 0, `valeur invalide ${JSON.stringify(bad)}`);
   assert.equal(resolveMeal(fictive(w, 'fic-b', { batchParts: 3 }, CHEAT), w.ctx).batchParts, 0, 'un cheat meal reste un repas ordinaire');
   // les totaux sont ceux d'une part : batchParts ne les change pas

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { DAYS, FICTIVE, FICTIVE_F, plannerCtx, world } from '../helpers.mjs';
+import { DAYS, FICTIVE, FICTIVE_F, plannerCtx, world, ordinaryWorld } from '../helpers.mjs';
 
 const PROFILES = {
   homme: FICTIVE,
@@ -52,7 +52,7 @@ test('variété : budget de répétitions = floor((1 − part distincte minimale
 });
 
 test('variété : plafond par repas, jamais deux fois le même jour, plancher de repas distincts, pour tous les profils fictifs', async () => {
-  const w = await world();
+  const w = await ordinaryWorld();
   let withRepeat = 0;
   let weeks = 0;
   for (const [name, profile] of Object.entries(PROFILES)) {
@@ -70,7 +70,7 @@ test('variété : plafond par repas, jamais deux fois le même jour, plancher de
 });
 
 test('variété : maxPerMeal = 1 ou part distincte = 100 % redonnent l\'ancien comportement (aucun repas répété)', async () => {
-  const w = await world();
+  const w = await ordinaryWorld();
   for (const patch of [{ maxPerMeal: 1 }, { minDistinctShare: 1 }]) {
     const ctx = plannerCtx(withVariety(w, patch));
     for (const seed of SEEDS.slice(0, 25)) {
@@ -82,7 +82,7 @@ test('variété : maxPerMeal = 1 ou part distincte = 100 % redonnent l\'ancien c
 });
 
 test('variété : une part distincte plus basse ou un plafond plus haut autorise davantage de répétitions, jamais au-delà du réglage', async () => {
-  const w = await world();
+  const w = await ordinaryWorld();
   const repeated = (patch) => {
     const ctx = plannerCtx(withVariety(w, patch));
     return SEEDS.slice(0, 25).map((seed) => {
@@ -108,7 +108,7 @@ test('variété : préférer les repas dont les aliments sont déjà dans la sem
 });
 
 test('variété : regénérer un jour ou changer ses calories actives ou son cheat meal garde le plafond et le plancher, sans toucher aux autres jours', async () => {
-  const w = await world();
+  const w = await ordinaryWorld();
   const ctx = plannerCtx(w);
   for (const seed of SEEDS.slice(0, 12)) {
     const plan = P.generateWeek(ctx, { seed });

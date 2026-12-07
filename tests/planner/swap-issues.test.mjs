@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as C from '../../src/calc.js';
 import * as P from '../../src/planner.js';
 import { clampFactor, FACTOR_MAX, FACTOR_MIN } from '../../src/day.js';
-import { DAYS, FICTIVE, plannerCtx, uniformDays, world } from '../helpers.mjs';
+import { DAYS, FICTIVE, plannerCtx, uniformDays, world, ordinaryWorld } from '../helpers.mjs';
 
 const SEED = 5; // graine fixe du tirage ; la semaine type est celle de data/days.json
 const codes = (issues) => issues.map((i) => i.code);
@@ -69,7 +69,7 @@ test('swapIssues : le libellé du quota d\'abats suit config.planner.rules.maxOf
 });
 
 test('swapCandidates et swapIssues disent la même chose : proposé ⇔ complet, pas le repas actuel, aucun avertissement (l\'information « déjà dans la semaine » n\'exclut pas)', async () => {
-  const w = await world();
+  const w = await ordinaryWorld();
   const ctx = plannerCtx(w);
   for (const seed of [SEED, 11, 12]) {
     const plan = P.generateWeek(ctx, { seed });
@@ -119,7 +119,7 @@ test('après un remplacement, viewPlan reste cohérent : budget, facteur borné,
 });
 
 test('après un remplacement, un repas signalé donne l\'avertissement habituel de auditPlan', async () => {
-  const w = await world();
+  const w = await ordinaryWorld();
   const ctx = plannerCtx(w, FICTIVE);
   const plan = P.generateWeek(ctx, { seed: SEED });
   // une récupération au lait et au cacao sucré est un repas comme un autre : ni pastille d'échange, ni avertissement dans le planning

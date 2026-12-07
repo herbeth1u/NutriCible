@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { plannerCtx, world } from '../helpers.mjs';
+import { plannerCtx, world, ordinaryWorld } from '../helpers.mjs';
 
 const SEED = 5; // graine fixe du tirage ; la semaine type est celle de data/days.json
 const idsOf = (list) => list.map((m) => m.id);
@@ -92,7 +92,7 @@ test('swapCandidates : sur un jour de cheat meal, le bloc ne se remplace que par
 });
 
 test('swapCandidates : exclut seulement le repas actuel ; un repas déjà dans la semaine reste proposé (ingrédients déjà achetés) ; indices invalides : liste vide', async () => {
-  const w = await world();
+  const w = await ordinaryWorld();
   const ctx = plannerCtx(w);
   let inWeek = 0;
   for (const seed of [SEED, 11, 12]) {
