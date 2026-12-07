@@ -13,7 +13,7 @@ Contrôles de `data/`, un fichier par sujet. `scripts/validate-data.mjs` est le 
 - `days.js` : semaine type (7 jours `{ label, active, cheat }`). Export : `checkDays`.
 - `planner-config.js` : `config.planner`, structure du tirage (seuils d'activité, règles dures, variété, créneaux optionnels, tentatives). Export : `checkPlannerConfig`.
 - `planner-tuning.js` : `config.planner`, réglages numériques (ajustements, remplacement d'un repas, seuils, retouche des quantités). Export : `checkPlannerTuning`.
-- `manifest.js` : `data/manifest.json` (fichiers listés, rangement des volumes, identifiants, 12 Ko au plus, noms). Exports : `validateManifest` (pur), `readDataFiles`, `validateManifestAt`, `VOLUME_MAX`.
+- `manifest.js` : `data/manifest.json` (fichiers listés, rangement des volumes, identifiants, 15 Ko au plus, noms). Exports : `validateManifest` (pur), `readDataFiles`, `validateManifestAt`, `VOLUME_MAX`.
 
 ## Ordre des dépendances
 
