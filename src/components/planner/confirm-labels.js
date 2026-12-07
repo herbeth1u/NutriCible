@@ -17,7 +17,7 @@ export function confirmTexts(action, dayLabel = 'jour') {
   return { title: 'Remplacer la semaine ?', body: `La semaine actuelle sera remplacée par une nouvelle semaine tirée au sort. ${HINT}`, safe: KEEP_WEEK, danger: 'Remplacer la semaine' };
 }
 
-/** Ligne sous le corps : l'ancienne semaine reste dans l'historique si la synchronisation est réglée (`repo` non vide), sinon seul « Annuler » la rétablit. */
+/** Ligne sous le corps : si la synchronisation est réglée (`repo` non vide), l'ancienne semaine reste dans l'historique et la ligne dit où la retrouver (« Historique ») ; sinon seul « Annuler » la rétablit. */
 export const syncNote = (repo) => (repo
-  ? 'L\'ancienne semaine reste dans l\'historique de synchronisation.'
+  ? 'L\'ancienne semaine reste dans l\'historique de synchronisation : ouvre « Historique » pour la retrouver.'
   : 'Sans synchronisation, seul « Annuler » peut la rétablir, et seulement jusqu\'au rechargement de la page.');

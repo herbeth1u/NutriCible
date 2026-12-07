@@ -21,8 +21,9 @@ Le dépôt est public. Ne jamais écrire, nulle part (code, `data/`, README, ce 
 11. **Un seul formateur pour les kcal et les macros** (`fmtInt` dans `src/calc/format.js`, alias `fmtKcal` et `fmtG`) : arrondi à l'unité, sans décimale, identique partout (écarts signés : `fmtSigned`). Toute comparaison à un seuil (densité, tags, filtres) porte sur la valeur affichée (`roundDisplay`). Ni arrondi à 5 ou 10 kcal, ni `Math.round` ou `toFixed` direct sur des kcal ou macros dans `src/`.
 12. **Le budget d'un jour vient de `balanceWeek`** (`src/calc/balance.js`), jamais d'une valeur fixe par jour, jamais stocké (`docs/budget-de-la-semaine.md`).
 13. **Somme des budgets = somme des dépenses + surplus non remboursé**, surplus toujours affiché ; garde : `tests/calc/balance-properties.test.mjs`.
-14. **Synchronisation** (`docs/synchronisation.md`) : `api.github.com`, `Authorization` et `Bearer` seulement dans `src/sync/providers/github.js` ; le jeton n'est jamais synchronisé, exporté, journalisé ni placé dans une URL ; aucune écriture distante si le dépôt n'est pas privé, si le `dataFormat` distant est plus récent ou sans lecture préalable ; au plus `MAX_REQ_PER_MIN` requêtes par minute.
+14. **Synchronisation** (`docs/synchronisation.md`) : `api.github.com`, `Authorization` et `Bearer` seulement dans `src/sync/providers/github.js` ; le jeton n'est jamais synchronisé, exporté, journalisé ni placé dans une URL ; aucune écriture distante si le dépôt n'est pas privé, si le `dataFormat` distant est plus récent ou sans lecture préalable ; au plus `MAX_REQ_PER_MIN` requêtes par minute, lectures de l'historique comprises : l'historique et la restauration passent par le fournisseur et par le limiteur du moteur, et un sha n'entre dans une URL qu'après validation (40 caractères hexadécimaux).
 15. **Tout aliment ajouté s'accompagne d'au moins trois repas, dont un multi-aliments** ; sinon `tests/data/coverage.test.mjs` échoue (`docs/procedures.md`).
+16. **Historique** : une restauration est une modification locale ordinaire (jamais de reset ni de force push, aucun appel à `push` hors cycle de synchronisation) ; les messages de commit ne contiennent aucune valeur de profil ni mesure chiffrée ; tout écrasement d'un planning existant depuis l'interface passe par la confirmation (`src/store/plan-confirm.js`).
 
 ## Règles de taille
 
@@ -62,6 +63,7 @@ python -m http.server 8000      # interface en local (pas de file://)
 | Toucher à une action de l'interface | `docs/store.md` | `src/store/README.md`, puis le module |
 | Changer le format des données | `docs/procedures.md` | `src/store/format/migrations.js` |
 | Synchronisation entre appareils | `docs/synchronisation.md` | `src/sync/README.md`, puis le module |
+| Historique, restauration, messages de commit | la section « Historique et restauration » de `docs/synchronisation.md` | `src/sync/README.md`, `src/sync/history.js`, `src/store/sync-history.js` |
 | Modifier un calcul de macros | `docs/architecture.md` | `src/calc/README.md`, puis le module |
 | « Ma journée », semaine type | `docs/jour-et-semaine.md` | `src/day.js`, `src/week.js` |
 | Budget d'un jour, surplus, bonus, cheat meal | `docs/budget-de-la-semaine.md` | `src/calc/README.md`, puis `src/calc/balance.js` |

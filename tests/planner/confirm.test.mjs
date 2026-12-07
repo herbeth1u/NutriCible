@@ -174,7 +174,7 @@ test('textes de la boîte repris tels quels : titre, corps, bouton sûr et bouto
 });
 
 test('ligne d\'indication : historique de synchronisation si un dépôt est réglé, sinon « Annuler » seul', async () => {
-  assert.equal(syncNote('proprietaire/depot'), 'L\'ancienne semaine reste dans l\'historique de synchronisation.');
+  assert.equal(syncNote('proprietaire/depot'), 'L\'ancienne semaine reste dans l\'historique de synchronisation : ouvre « Historique » pour la retrouver.');
   assert.equal(syncNote(''), 'Sans synchronisation, seul « Annuler » peut la rétablir, et seulement jusqu\'au rechargement de la page.');
   const S = await boot();
   assert.equal(S.state.sync.repo, '', 'sans synchronisation réglée, le dépôt est vide');
