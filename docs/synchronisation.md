@@ -4,7 +4,7 @@ Les données restent dans le `localStorage` (source de vérité, l'appli fonctio
 
 ## Couches
 
-- **Noyau pur** (`src/sync/`, sans DOM, store, réseau ni stockage) : `hlc.js` (horloge), `records.js` (projection état ↔ enregistrements), `merge.js` (horodatage, fusion), `file.js` (fichier distant), `first-connection.js` (réconciliation), `upgrade.js` (mise à niveau du dépôt), `params.js`, `config.js`, `errors.js`, `codec.js` (identité aujourd'hui, crochet d'un futur chiffrement).
+- **Noyau pur** (`src/sync/`, sans DOM, store, réseau ni stockage) : `hlc.js` (horloge), `records.js` (projection état ↔ enregistrements), `merge.js` (horodatage, fusion), `file.js` (fichier distant), `first-connection.js` (réconciliation), `upgrade.js` (mise à niveau du dépôt), `history.js` (différences, libellés, message de commit), `restore.js` (catégories et restauration par clés), `params.js`, `config.js`, `errors.js`, `codec.js` (identité aujourd'hui, crochet d'un futur chiffrement).
 - **Moteur** (`engine.js`, `cycle.js`, `limiter.js`, `triggers.js`, `messages.js`) : états, cycles, minuteurs, plafond de requêtes. Aucun global : fournisseur, codec, horloge, port d'état, temps et page sont injectés.
 - **Fournisseur** (`src/sync/providers/`) : seul module qui parle au réseau, par un `fetch` injecté. `github.js` est le seul fichier de `src/` qui contient `api.github.com`, `Authorization` et `Bearer`.
 - **Intégration** (`src/store/sync.js`, `sync-connect.js`, `sync-remote.js`, `sync-test.js`) : port du moteur, observateur des neuf sources de données, verrou d'onglet, connexion, état publié dans `state.sync`.
@@ -45,6 +45,47 @@ Constantes de `src/sync/config.js`, non configurables : `POLL_MS` 20 s, `PUSH_DE
 ## Première connexion
 
 `connectSync` (`src/store/sync-connect.js`), dans cet ordre sûr : `check` (dépôt joignable, jeton valable, dépôt **privé**), copie de sécurité `sync-copy`, enregistrement de `sync-conn`, lecture du fichier distant, contrôles de format, horodatage de tout le local, `reconcile`, application, envoi si besoin, bilan. Aucune écriture distante ne précède la copie. Règles de `reconcile` : union des clés ; sur une même clé aux valeurs différentes, le dépôt l'emporte (la valeur locale est dans la copie) ; exception : un singleton distant à sa valeur par défaut ne remplace pas un local renseigné. Un échec avant l'application remet tout comme avant. Se reconnecter au même dépôt ne refait ni copie ni réconciliation.
+
+## Historique et restauration
+
+Chaque cycle qui écrit est un commit du fichier distant : l'historique Git est l'historique des données. Deux modules purs (`history.js`, `restore.js`) lisent et décrivent ces versions ; ils n'écrivent rien. Une **version** est le contenu de `nutricible-sync.json` tel qu'un commit l'a écrit, identifiée par le sha complet du commit (40 caractères hexadécimaux).
+
+**Message de commit.** Trois blocs séparés par une ligne vide : le sujet, une puce par changement, la ligne `Appareil : <id>` (ajoutée par le fournisseur, absente s'il n'a pas de label).
+
+```
+Planificateur : nouvelle semaine générée (+1)
+
+- Planificateur : nouvelle semaine générée
+- Repas perso ajouté : Mon repas test
+
+Appareil : k3f9a0bz
+```
+
+- Sujet : premier envoi (aucune clé vivante dans le fichier lu) → `Premier envoi des données`, sans puce ; aucun changement → `Synchronisation` ; migration du dépôt → `Migration du dépôt vers le format <n>`, sans puce ; un changement → son texte ; N ≥ 2 → texte du premier suivi de ` (+<N−1>)`. Au plus `SUBJECT_MAX` (72) caractères : au-delà, 71 caractères puis `…`.
+- Corps : au plus `MESSAGE_MAX_LINES` (20) puces ; au-delà, les 19 premières puis `… et <k> autres changements`.
+- Un message ancien `sync <appareil>` (écrit avant l'historique) reste lisible : sujet `Synchronisation (ancienne version)`, aucune puce, appareil = les 8 caractères. Un message vide est lu de la même façon.
+- Les libellés ne contiennent aucune valeur de profil, de calories ou de mesure : seulement des libellés fixes, des noms de repas et d'aliments perso (une ligne, 60 caractères au plus puis `…`) et des pourcentages d'ajustement.
+
+**Libellés des changements** (un par clé ; `<verbe>` = `ajouté`, `modifié` ou `supprimé`).
+
+| Clé | Libellé |
+| --- | --- |
+| `plan` (null → valeur / valeur → null) | `Planificateur : semaine générée` / `Planificateur : semaine supprimée` |
+| `plan`, tirage `seed` différent | `Planificateur : nouvelle semaine générée` (les autres différences ne sont pas listées) |
+| `plan.days` | une ligne par jour touché, `Planificateur : ` suivi de la première différence du jour (table suivante) |
+| `plan.adjust`, `plan.month` | `Planificateur : ajustement de la semaine <±n %>`, `Planificateur : mois de référence modifié` |
+| autre différence du planning | `Planificateur : planning modifié` |
+| `week`, `day`, `profile` | `Semaine type modifiée`, `« Ma journée » modifiée`, `Profil modifié` |
+| `meal/<id>`, `food/<id>` | `Repas perso <verbe> : <nom>`, `Aliment perso <verbe> : <nom>` |
+| `edit/<id>` | `Aliment du recueil modifié (<id>)` ; supprimé : `Modification d'aliment du recueil annulée (<id>)` |
+| `del/<id>` | `Aliment du recueil masqué (<id>)` ; supprimé : `Aliment du recueil rétabli (<id>)` |
+| `repl/<repas>/<aliment>` | `Remplacement d'aliment <verbe> (<repas>)` |
+
+Un jour du planning produit au plus une ligne, la première différence dans cet ordre : calories actives (`calories actives du <jour> modifiées`), cheat meal (`cheat meal du <jour> ajouté` ou `retiré`), tirage du jour (`<jour> régénéré`), repas retirés (`repas retiré le <jour>` si la liste grandit, `repas rétabli le <jour>` sinon), repas (`repas remplacé le <jour>`), retouches (`retouche de quantités le <jour>`), ajustement (`ajustement du <jour> <±n %>`). `<jour>` est le label du jour en minuscules ; `<±n %>` s'écrit `+12 %` ou `−8 %` (arrondi à l'entier, signe moins U+2212 ; 1,004 donne `+0 %`) ; `<nom>` est le `name` de la valeur (celui de la version précédente pour une suppression), ou l'identifiant décodé s'il est vide. Une clé d'un type inconnu de cette version n'est pas décrite.
+
+**Catégories de restauration.** Un ensemble de clés restauré d'un bloc : `plan` (Planning de la semaine : `plan`), `week` (Semaine type : `week`), `day` (« Ma journée » : `day`), `profile` (Profil : `profile`), `meals` (Repas perso : `meal/*`), `foods` (Aliments perso : `food/*`), `recueil` (Modifications du recueil : `edit/*`, `del/*`, `repl/*`). Une clé d'un type inconnu n'appartient à aucune catégorie et n'est jamais restaurée. Restaurer une catégorie ne modifie aucune clé des autres.
+
+**Règle de restauration d'une clé.** Singleton (`plan`, `week`, `day`, `profile`) : valeur de la version si la clé y est vivante (même `null`), sinon inchangé. Clé à suppression : vivante dans la version → écrite ; absente ou pierre tombale dans la version → supprimée de l'état courant si elle y existe. `diffCategories` calcule l'aperçu avec le même code que `restoreKeys` : ce qu'il annonce est ce que la restauration fait.
 
 ## Garde-fous
 

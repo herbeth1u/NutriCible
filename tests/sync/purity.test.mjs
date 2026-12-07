@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const CORE = ['config.js', 'hlc.js', 'records.js', 'merge.js', 'file.js', 'errors.js', 'codec.js'];
+const CORE = ['config.js', 'hlc.js', 'records.js', 'merge.js', 'file.js', 'errors.js', 'codec.js', 'history.js', 'restore.js'];
 const FORBIDDEN = [
   [/from\s*['"][^'"]*\/store[./]/, 'import du store'], [/from\s*['"][^'"]*\/components\//, 'import d\'un composant'], [/from\s*['"][^'"]*vue(\.js)?['"]/, 'import de Vue'],
   [/\bfetch\s*\(/, 'fetch'], [/\b(localStorage|sessionStorage|indexedDB)\b/, 'stockage du navigateur'], [/\b(document|window|navigator|location)\./, 'DOM'],
