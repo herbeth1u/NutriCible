@@ -18,6 +18,12 @@ import { createGithubProvider } from './github.js';
  *                           label. Sans message (ou vide), le message reste `sync <label>` (`sync` sans label). Un fournisseur qui ne tient pas de commits l'ignore.
  *                           Révision périmée ou fichier déjà présent → SyncError 'conflict'.
  *
+ * Capacité facultative « historique » (les deux méthodes ensemble ; sans elle, l'application reste entièrement utilisable, seul l'écran d'historique manque) :
+ *   history({ page = 1, perPage = HISTORY_PAGE_SIZE })  → { entries: [{ id, at, message }], hasMore }  Versions du fichier, de la plus récente à la plus ancienne ;
+ *                           `id` identifie une version (GitHub : sha de commit de 40 caractères hexadécimaux), `at` = sa date (ms), `message` = son message brut.
+ *                           `page` (entier ≥ 1) et `perPage` (entier de 1 à 100) invalides : TypeError, sans requête. Un dépôt sans version : liste vide.
+ *   readVersion(id)         → { text }  Contenu du fichier à cette version ; un `id` invalide : TypeError, sans requête ; version introuvable : SyncError 'notfound'.
+ *
  * `rev` est opaque pour le moteur : il la garde telle que reçue et la repasse au fournisseur (pour GitHub : { sha, etag }).
  * Un fournisseur doit passer la suite de contrat `tests/sync/provider-contract.mjs`.
  */

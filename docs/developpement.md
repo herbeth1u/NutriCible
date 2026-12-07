@@ -13,14 +13,17 @@ Tout est dans `data/` (JSON avec `schemaVersion`, identifiants stables, aucun to
 | `days.json` | semaine type d'origine : 7 jours `{ label, active, cheat }` |
 | `config.json` | catégories, tags, seuils de densité, règles des tags, coefficients génériques, budget de la semaine (`cheat`, `balance`, `activity`), réglages du planificateur (`planner`) |
 
-Après toute modification : `npm run validate` puis `npm test`. Le détail des conventions (ajouter un repas, un aliment) est dans `docs/procedures.md`. Pour demander une modification à Claude, décris-la simplement (« ajoute un dîner à base de lentilles corail », « passe le seuil de densité des collations à 250 kcal ») : il modifie par petits changements ciblés et relance les tests.
+Après toute modification : `npm run validate` (0,2 s), puis les tests ciblés du sujet touché (`node --test tests/<dossier>/<fichier>.test.mjs`). La suite complète (`npm test`, ≈ 5 min) se lance une seule fois, juste avant la pull request ; la CI la rejoue ensuite. Le détail des conventions (ajouter un repas, un aliment) est dans `docs/procedures.md`. Pour demander une modification à Claude, décris-la simplement (« ajoute un dîner à base de lentilles corail », « passe le seuil de densité des collations à 250 kcal ») : il modifie par petits changements ciblés et relance les tests.
 
 ## Commandes
 
 ```
 npm run validate   # validation des données (références, listes, absence de données personnelles)
-npm test           # tests (lanceur intégré de Node ≥ 20), aucune dépendance
+npm test           # suite complète (lanceur intégré de Node ≥ 20), aucune dépendance, ≈ 5 min
+node --test tests/planner/batch.test.mjs   # un seul fichier, pour le travail courant
 ```
+
+La durée vient de quelques simulations sur beaucoup de graines (synchronisation sur 300 graines, planificateur : lots de plats, créneaux optionnels, quiches) : environ 20 à 50 s chacune, le reste de la suite est rapide. Ne les lancer seules que si le sujet est touché.
 
 Le détail des tests et la liste de contrôle manuelle de l'interface sont dans `docs/verifications.md`.
 

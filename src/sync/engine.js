@@ -1,6 +1,6 @@
 // src/sync/engine.js — moteur de synchronisation : machine à états, déclencheurs, erreurs et reprise, vérification « dépôt privé ».
 // Entrées : `{ provider, codec, clock, port, limiter, now, timers, dataFormat, upgrade?, env?, random? }` ; le port est `{ snapshot(), apply(partiel), readSync(), writeSync(obj) }`.
-// Sorties : createEngine → { start, stop, notifyChange, syncNow, getStatus, subscribe } ; ni `state`, ni stockage, ni réseau, ni DOM en direct (tout est injecté).
+// Sorties : createEngine → { start, stop, notifyChange, syncNow, getStatus, subscribe, canHistory, history, readVersion } ; ni `state`, ni stockage, ni réseau, ni DOM en direct (tout est injecté).
 
 import { PUSH_DEBOUNCE_MS, RATELIMIT_MIN_WAIT_MS, REPO_CHECK_MS } from './config.js';
 import { newSession, runCycle, stampLocal } from './cycle.js';
@@ -193,10 +193,26 @@ export function createEngine({ provider, codec, clock, port, limiter, now, timer
     settled();
   }
 
+  const canHistory = typeof provider.history === 'function' && typeof provider.readVersion === 'function';
+
+  /** Une requête de lecture de l'historique : elle réserve un créneau du plafond partagé avec les cycles, attend son tour, puis s'exécute. Ni l'état ni le statut du moteur ne changent. */
+  async function guarded(job) {
+    const my = epoch;
+    const wait = limiter.reserve('read');
+    try { if (wait > 0) await sleep(wait); } catch (e) { if (e === CANCELLED) throw new SyncError('server', 'Synchronisation arrêtée.'); throw e; }
+    if (epoch !== my) throw new SyncError('server', 'Synchronisation arrêtée.');
+    return job();
+  }
+
   return {
     start,
     stop,
     notifyChange,
+    canHistory,
+    /** Page `page` (≥ 1) des versions du fichier, de la plus récente à la plus ancienne : { entries: [{ id, at, message }], hasMore } ; lève SyncError (ou TypeError pour un argument invalide). */
+    history: (page = 1) => guarded(() => provider.history({ page })),
+    /** Texte (décodé par le codec) du fichier à la version `id` : { text } ; lève SyncError (ou TypeError pour un `id` invalide). */
+    readVersion: (id) => guarded(async () => ({ text: codec.decode((await provider.readVersion(id)).text) })),
     syncNow: () => request('manual'),
     getStatus: snapshot,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },

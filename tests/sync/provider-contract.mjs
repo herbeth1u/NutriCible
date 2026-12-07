@@ -13,6 +13,14 @@ export function runProviderContract(name, makeProvider) {
   for (const { title, run } of CONTRACT_CASES) test(`contrat ${name} : ${title}`, () => run(makeProvider));
 }
 
+/** Écrit `texts` à la suite (un envoi chacun, message `Envoi <n>`) et renvoie la dernière révision. */
+async function pushAll(p, texts) {
+  let rev = null;
+  for (const [i, text] of texts.entries()) ({ rev } = await p.push(text, rev, { message: `Envoi ${i + 1}\n\n- ligne ${i + 1}` }));
+  return rev;
+}
+const SHA = /^[0-9a-f]{40}$/;
+
 // Le cahier des charges : un cas par comportement de l'interface.
 {
   it('interface : id, check, pull, push', (make) => {
@@ -91,5 +99,56 @@ export function runProviderContract(name, makeProvider) {
     const text = 'Pâtes à la crème « fraîche » 🥗 — œuf, café\n\tligne 2\n';
     await p.push(text, null);
     assert.equal((await p.pull(null)).text, text);
+  });
+
+  // Capacité facultative « historique » : exécutée seulement si le fournisseur la déclare (les deux méthodes ensemble).
+  const withHistory = (title, run) => it(`historique : ${title}`, async (make) => {
+    const p = make({ isPrivate: true });
+    assert.equal(typeof p.history === 'function', typeof p.readVersion === 'function', 'history et readVersion vont ensemble');
+    if (typeof p.history === 'function') await run(p);
+  });
+
+  withHistory('aucune version : liste vide', async (p) => {
+    assert.deepEqual(await p.history({ page: 1 }), { entries: [], hasMore: false });
+  });
+
+  withHistory('les versions, de la plus récente à la plus ancienne, avec leur message', async (p) => {
+    await pushAll(p, ['v1', 'v2', 'v3']);
+    const { entries, hasMore } = await p.history({ page: 1 });
+    assert.equal(entries.length, 3);
+    assert.equal(hasMore, false);
+    assert.deepEqual(entries.map((e) => e.message.split('\n')[0]), ['Envoi 3', 'Envoi 2', 'Envoi 1']);
+    for (const e of entries) { assert.match(e.id, SHA); assert.ok(Number.isFinite(e.at)); }
+    assert.ok(entries[0].at >= entries[1].at && entries[1].at >= entries[2].at, 'dates décroissantes');
+    assert.equal(new Set(entries.map((e) => e.id)).size, 3, 'un identifiant par version');
+  });
+
+  withHistory('lecture d\'une version : le texte écrit par ce commit', async (p) => {
+    await pushAll(p, ['v1', 'v2', 'v3']);
+    const { entries } = await p.history({ page: 1 });
+    assert.deepEqual(await p.readVersion(entries[2].id), { text: 'v1' });
+    assert.deepEqual(await p.readVersion(entries[0].id), { text: 'v3' });
+    assert.equal((await p.pull(null)).text, 'v3', 'lire une version ne change pas le fichier courant');
+  });
+
+  withHistory('pagination : page pleine puis page partielle', async (p) => {
+    await pushAll(p, ['v1', 'v2', 'v3']);
+    const first = await p.history({ page: 1, perPage: 2 });
+    assert.equal(first.entries.length, 2);
+    assert.equal(first.hasMore, true);
+    const second = await p.history({ page: 2, perPage: 2 });
+    assert.equal(second.entries.length, 1);
+    assert.equal(second.hasMore, false);
+    assert.deepEqual((await p.history({ page: 3, perPage: 2 })).entries, []);
+  });
+
+  withHistory('arguments invalides : TypeError', async (p) => {
+    for (const args of [{ page: 0 }, { page: 1.5 }, { page: '1' }, { page: 1, perPage: 0 }, { page: 1, perPage: 101 }]) await assert.rejects(p.history(args), TypeError, JSON.stringify(args));
+    for (const id of ['xyz', 'a'.repeat(39), 'a'.repeat(41), 'A'.repeat(40), '', null, 12]) await assert.rejects(p.readVersion(id), TypeError, String(id));
+  });
+
+  withHistory('version inconnue : notfound', async (p) => {
+    await pushAll(p, ['v1']);
+    await assert.rejects(p.readVersion('f'.repeat(40)), (e) => e.name === 'SyncError' && e.kind === 'notfound');
   });
 }
