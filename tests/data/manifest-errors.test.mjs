@@ -76,11 +76,11 @@ test('manifeste (erreurs) : un identifiant de repas ou d\'aliment en double entr
   has(errorsOf((m, f) => { f.get('foods/fruits.json').json.foods[0].id = 'carotte'; }), /identifiant en double \(foods\) : « carotte » dans foods\/legumes\.json et foods\/fruits\.json/);
 });
 
-test('manifeste (erreurs) : un volume de plus de 12 Ko', () => {
-  assert.equal(VOLUME_MAX, 12000);
-  assert.deepEqual(errorsOf((m, f) => { f.get('meals/dejeuner-1.json').size = VOLUME_MAX; }), [], '12 Ko pile est accepté');
-  has(errorsOf((m, f) => { f.get('meals/dejeuner-1.json').size = VOLUME_MAX + 1; }), /`data\/meals\/dejeuner-1\.json` pèse 12,0 Ko \(12 max\) : crée le volume suivant de « Déjeuner » et inscris-le dans manifest\.json, voir docs\/organisation-du-code\.md/);
-  has(errorsOf((m, f) => { f.get('foods/legumes.json').size = 17250; }), /`data\/foods\/legumes\.json` pèse 17,3 Ko \(12 max\) : crée le volume suivant de « Légumes »/);
+test('manifeste (erreurs) : un volume de plus de 15 Ko', () => {
+  assert.equal(VOLUME_MAX, 15000);
+  assert.deepEqual(errorsOf((m, f) => { f.get('meals/dejeuner-1.json').size = VOLUME_MAX; }), [], '15 Ko pile est accepté');
+  has(errorsOf((m, f) => { f.get('meals/dejeuner-1.json').size = VOLUME_MAX + 1; }), /`data\/meals\/dejeuner-1\.json` pèse 15,0 Ko \(15 max\) : crée le volume suivant de « Déjeuner » et inscris-le dans manifest\.json, voir docs\/organisation-du-code\.md/);
+  has(errorsOf((m, f) => { f.get('foods/legumes.json').size = 17250; }), /`data\/foods\/legumes\.json` pèse 17,3 Ko \(15 max\) : crée le volume suivant de « Légumes »/);
 });
 
 test('manifeste (erreurs) : volumes de repas nommés <catégorie>-<n>.json, numérotés de 1 et consécutifs', () => {

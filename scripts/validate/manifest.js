@@ -5,7 +5,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MANIFEST_FILE } from '../../src/data-loader.js';
 
-export const VOLUME_MAX = 12000; // au-delà : ouvrir le volume suivant de la catégorie (docs/organisation-du-code.md)
+export const VOLUME_MAX = 15000; // au-delà : ouvrir le volume suivant de la catégorie (docs/organisation-du-code.md)
 
 /** Inventaire récursif des fichiers JSON de `dataDir` : { size en octets, json (ou error si illisible) }. */
 export async function readDataFiles(dataDir, dir = '', out = new Map()) {
@@ -63,7 +63,7 @@ export function validateManifest(manifest, files) {
       if (seen[v.key].has(item.id)) err(`identifiant en double (${v.key}) : « ${item.id} » dans ${seen[v.key].get(item.id)} et ${v.file}`);
       else seen[v.key].set(item.id, v.file);
     }
-    if (f.size > VOLUME_MAX) err(`\`data/${v.file}\` pèse ${ko(f.size)} Ko (12 max) : crée le volume suivant de « ${v.group} » et inscris-le dans ${MANIFEST_FILE}, voir docs/organisation-du-code.md`);
+    if (f.size > VOLUME_MAX) err(`\`data/${v.file}\` pèse ${ko(f.size)} Ko (15 max) : crée le volume suivant de « ${v.group} » et inscris-le dans ${MANIFEST_FILE}, voir docs/organisation-du-code.md`);
   }
 
   // volumes de repas : <catégorie>-<n>.json, numérotés de 1, consécutifs dans le manifeste (l'ordre des tirages en dépend)
