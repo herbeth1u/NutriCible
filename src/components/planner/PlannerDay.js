@@ -44,7 +44,7 @@ export default {
       setDayAdjust: S.setPlanDayAdjust, realign: (d) => S.realignPlanDay(d.index),
       swapMeal: (d, i) => S.openDialog('mealSwap', { dayIndex: d.index, mealIndex: i }), removeMeal: (d, i) => S.removePlanMeal(d.index, i), restoreMeal: (d, j) => S.restorePlanMeal(d.index, j),
       dayResetLabel: (d) => `Remettre l'ajustement du ${d.label} à ×1`, n2: (v) => C.fmtNum(v, 2),
-      regenerate: (d) => S.regeneratePlanDay(d.index),
+      regenerate: (d) => S.requestRegenerateDay(d.index),
       setCheat: (d, e) => S.setPlanDayCheat(d.index, e.target.checked),
       kcal: C.fmtKcal, g: C.fmtG, n: (v) => C.fmtNum(v, v % 1 ? 2 : 0),
     };

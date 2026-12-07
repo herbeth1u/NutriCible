@@ -30,7 +30,7 @@ export default {
       n2: (v) => C.fmtNum(v, 2), pct: (v) => C.fmtSigned((v - 1) * 100),
       monthOptions: MONTH_OPTIONS, monthName: (m) => MONTH_NAMES[m - 1], clockMonth: S.clockMonth, monthNote: S.planMonthNote,
       setMonth: (v) => S.setMonth(v === '' ? null : Number(v)),
-      generate: () => S.generatePlan(), reset: () => S.generatePlan({ reset: true }), undo: () => { if (S.undoPlan()) S.toast('Dernière modification annulée.'); },
+      generate: () => S.requestGenerate(), reset: () => S.requestReset(), undo: () => { if (S.undoPlan()) S.toast('Dernière modification annulée.'); },
       profile: () => S.openDialog('profile'), history: () => S.openDialog('history', { focus: 'plan' }), hasHistory: () => S.historyAvailable().reason !== 'unsupported',
     };
   },

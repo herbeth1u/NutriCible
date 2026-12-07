@@ -51,7 +51,7 @@ index.html            page d'entrée (chemins relatifs uniquement)
 src/main.js           démarrage
 src/vue.js            point d'entrée unique de Vue
 src/store.js          façade du store (réexporte src/store/)
-src/store/            état, valeurs dérivées, persistance préfixée, actions de l'interface, 18 modules
+src/store/            état, valeurs dérivées, persistance préfixée, actions de l'interface, 20 modules
 src/calc/             fonctions pures, 10 modules (dont le budget de la semaine, `balance.js`) : une seule fonction de calcul (façade : src/calc.js)
 src/data-loader.js    assemblage des volumes de data/ d'après data/manifest.json
 src/substitute.js     substitution d'aliments (aliments proches, quantité équivalente, variante identique)
