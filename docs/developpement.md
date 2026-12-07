@@ -20,7 +20,7 @@ Après toute modification : `npm run validate` (0,2 s), puis les tests ciblés d
 ```
 npm run validate   # validation des données (références, listes, absence de données personnelles)
 npm test           # suite complète (lanceur intégré de Node ≥ 20), aucune dépendance, ≈ 5 min
-node --test tests/planner/batch.test.mjs   # un seul fichier, pour le travail courant
+node --test tests/planner/batch-draw.test.mjs   # un seul fichier, pour le travail courant
 ```
 
 La durée vient de quelques simulations sur beaucoup de graines (synchronisation sur 300 graines, planificateur : lots de plats, créneaux optionnels, quiches) : environ 20 à 50 s chacune, le reste de la suite est rapide. Ne les lancer seules que si le sujet est touché.

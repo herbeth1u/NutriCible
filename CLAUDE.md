@@ -43,7 +43,7 @@ npm run validate && npm test    # suite complète (≈ 5 min), UNE seule fois, j
 python -m http.server 8000      # interface en local (pas de file://)
 ```
 
-**Pas de suite complète au démarrage ni après chaque étape** : la CI la rejoue sur chaque push et chaque PR (`ci.yml`). Pendant un lot : `npm run validate` et les seuls fichiers de tests du sujet (ils vivent à côté du module touché : `tests/planner/`, `tests/sync/`, `tests/calc/`, `tests/data/`…). Fichiers lourds (simulations sur des centaines de graines, ≈ 20 à 50 s chacun) : `tests/sync/engine-sim.test.mjs`, `tests/planner/batch.test.mjs`, `tests/planner/optional-slots.test.mjs`, `tests/data/quiches.test.mjs` ; ne les lancer seuls que si on touche leur sujet.
+**Pas de suite complète au démarrage ni après chaque étape** : la CI la rejoue sur chaque push et chaque PR (`ci.yml`). Pendant un lot : `npm run validate` et les seuls fichiers de tests du sujet (ils vivent à côté du module touché : `tests/planner/`, `tests/sync/`, `tests/calc/`, `tests/data/`…). Fichiers lourds (simulations sur des centaines de graines, ≈ 12 à 30 s chacun) : `tests/sync/engine-sim-1.test.mjs` (et `-2`, `-3`), `tests/planner/batch-i2.test.mjs`, `tests/planner/optional-slots.test.mjs`, `tests/data/quiches.test.mjs` ; ne les lancer seuls que si on touche leur sujet.
 
 ## Méthode de travail avec git (intégration GitHub native de Claude)
 
