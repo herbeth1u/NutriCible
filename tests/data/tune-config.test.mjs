@@ -1,5 +1,5 @@
 // tests/data/tune-config.test.mjs : validation du bloc config.planner.tune et de ses types d'aliment.
-// Déplacé tel quel de tests/data.test.mjs (lot 6) : aucun titre ni aucune assertion ne change.
+// Déplacé tel quel de tests/data.test.mjs : aucun titre ni aucune assertion ne change.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateData } from '../../scripts/validate-data.mjs';

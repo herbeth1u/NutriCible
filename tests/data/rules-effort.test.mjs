@@ -1,5 +1,5 @@
 // tests/data/rules-effort.test.mjs : règles alimentaires autour de l'effort : petits-déjeuners des jours à fortes calories actives, glucides pendant l'effort, plus de types de sortie dans la config.
-// Déplacé de tests/data.test.mjs (lot 6) ; lot 2 : le petit-déjeuner d'un jour long se choisit par le tag « OK avant effort », plus par un contexte.
+// Déplacé de tests/data.test.mjs ; le petit-déjeuner d'un jour long se choisit par le tag « OK avant effort », plus par un contexte.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';

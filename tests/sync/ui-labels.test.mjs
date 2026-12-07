@@ -1,4 +1,4 @@
-// tests/sync/ui-labels.test.mjs — libellés de l'indicateur et du dialogue de synchronisation (lot 6) : les sept états, l'heure relative, l'annonceur, les textes du test de connexion.
+// tests/sync/ui-labels.test.mjs — libellés de l'indicateur et du dialogue de synchronisation : les sept états, l'heure relative, l'annonceur, les textes du test de connexion.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STATES, createAnnouncer, dateTimeText, describe, relativeTime, syncedText, testResultText } from '../../src/components/sync/labels.js';

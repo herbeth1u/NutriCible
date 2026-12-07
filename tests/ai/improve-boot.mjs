@@ -1,4 +1,4 @@
-// tests/ai/improve-boot.mjs : outils communs des tests du magasin « Améliorer mes repas » (lot D) ; ce fichier n'est pas un test.
+// tests/ai/improve-boot.mjs : outils communs des tests du magasin « Améliorer mes repas » ; ce fichier n'est pas un test.
 // Store importé avec un stockage factice, comme tests/ai/store.test.mjs ; profil FICTIF.
 import { readFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';

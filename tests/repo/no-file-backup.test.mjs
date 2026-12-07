@@ -1,4 +1,4 @@
-// tests/repo/no-file-backup.test.mjs — lots 7 et 8 : la sauvegarde par fichier JSON n'existe plus (ni code, ni texte d'interface, ni documentation) ; le modèle des données est dans src/store/format/.
+// tests/repo/no-file-backup.test.mjs — la sauvegarde par fichier JSON n'existe plus (ni code, ni texte d'interface, ni documentation) ; le modèle des données est dans src/store/format/.
 // Les noms recherchés sont assemblés ici pour que ce fichier ne contienne lui-même aucune occurrence.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,14 +19,14 @@ async function walk(dir, out = []) {
   return out;
 }
 
-test('lot 7 : le dossier de la sauvegarde fichier et ses façades n\'existent plus', async () => {
+test('le dossier de la sauvegarde fichier et ses façades n\'existent plus', async () => {
   for (const p of [j('src/back', 'up'), j('src/back', 'up.js'), j('src/store/back', 'up.js'), j('src/components/back', 'up/Back', 'upDialog.js'), j('tests/back', 'up')]) {
     assert.equal(await exists(p), false, `${p} ne doit plus exister`);
   }
   for (const p of ['src/store/format/sanitize.js', 'src/store/format/migrations.js', 'src/store/format/README.md', 'src/store/ids.js']) assert.ok(await exists(p), `${p} doit exister`);
 });
 
-test('lot 7 : src/ ne contient plus aucune référence à la sauvegarde fichier (fonctions, chemins, nom de fichier, texte d\'interface)', async () => {
+test('src/ ne contient plus aucune référence à la sauvegarde fichier (fonctions, chemins, nom de fichier, texte d\'interface)', async () => {
   const forbidden = [j('export', 'Backup'), j('restore', 'Backup'), j('Backup', 'Dialog'), j('merge', 'Backup'), j('parse', 'Backup'), j('backup', 'FileName'), j('nutricible-', 'sauvegarde'), j('src/back', 'up')];
   const files = (await walk('src')).filter((f) => /\.(js|css|md)$/.test(f));
   const errors = [];
@@ -38,7 +38,7 @@ test('lot 7 : src/ ne contient plus aucune référence à la sauvegarde fichier 
   assert.ok(errors.length === 0, `\n${errors.join('\n')}`);
 });
 
-test('lot 8 : la documentation (docs/, README, CLAUDE.md, index) ne mentionne plus la sauvegarde fichier ni ses chemins', async () => {
+test('la documentation (docs/, README, CLAUDE.md, index) ne mentionne plus la sauvegarde fichier ni ses chemins', async () => {
   const forbidden = [j('export', 'Backup'), j('restore', 'Backup'), j('Backup', 'Dialog'), j('merge', 'Backup'), j('parse', 'Backup'), j('backup', 'FileName'), j('nutricible-', 'sauvegarde'), j('src/back', 'up'), j('src/store/back', 'up'), j('tests/back', 'up'), j('docs/sauve', 'garde.md'), j('sauve', 'garde JSON'), j('Sauve', 'garde JSON')];
   const files = ['README.md', 'CLAUDE.md', ...(await walk('docs')), ...(await walk('src')).filter((f) => f.endsWith('.md')), ...(await walk('tests')).filter((f) => f.endsWith('.md'))].filter((f) => f.endsWith('.md'));
   const errors = [];

@@ -1,4 +1,4 @@
-// tests/ai/improve-cases.test.mjs : cas limites du lot D côté magasin : cas 53 à 55, 60 à 62, 65 à 67, 69, 70 et 72 de la section 8 (réponses « ok », refusées ou coupées, planning, données utilisateur, 120 repas, abats).
+// tests/ai/improve-cases.test.mjs : cas limites côté magasin (réponses « ok », refusées ou coupées, planning, données utilisateur, 120 repas, abats).
 // Outils communs : tests/ai/improve-boot.mjs (store sur stockage factice, profil FICTIF) ; `fetch` neutralisé quand il compte.
 import test from 'node:test';
 import assert from 'node:assert/strict';

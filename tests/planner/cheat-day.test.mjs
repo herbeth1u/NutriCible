@@ -1,4 +1,4 @@
-// tests/planner/cheat-day.test.mjs : jour de cheat meal (lot 3) — bloc « Repas plaisir » seul sous K, complément dès K + completeFrom, facteur sur les repas ajoutés.
+// tests/planner/cheat-day.test.mjs : jour de cheat meal — bloc « Repas plaisir » seul sous K, complément dès K + completeFrom, facteur sur les repas ajoutés.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';

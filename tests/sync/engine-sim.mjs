@@ -1,5 +1,5 @@
 // tests/sync/engine-sim.mjs — simulation de trois moteurs contre un fournisseur en mémoire partagé (ce fichier n'est pas un test) ; rejouée par engine-sim.test.mjs (300 graines)
-// et, hors dépôt, sur 3 000 graines pour la mesure d'acceptation du lot 3.
+// et, hors dépôt, sur 3 000 graines pour la mesure d'acceptation du moteur.
 import { createFakeEnv, createFakeTimers } from './fake-timers.mjs';
 import { createDevice, mealCopy } from './engine-helpers.mjs';
 import { fictiveUser } from './fixtures.mjs';

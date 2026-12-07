@@ -1,4 +1,4 @@
-// tests/sync/github.test.mjs — fournisseur GitHub (lot 2) avec un faux `fetch` : correspondance d'erreurs, lectures et écritures, base64 UTF-8,
+// tests/sync/github.test.mjs — fournisseur GitHub avec un faux `fetch` : correspondance d'erreurs, lectures et écritures, base64 UTF-8,
 // repli brut au-delà de 1 Mo, délai, en-têtes exacts, dépôt public. Les erreurs sont dans github-errors.test.mjs, les invariants 8 et 12 dans github-invariants.test.mjs.
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';

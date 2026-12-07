@@ -1,4 +1,4 @@
-// tests/ai/improve.test.mjs : « Améliorer mes repas avec une IA » côté magasin (lot D) : repas envoyés, application en une écriture, annulation, protections ; cas 51, 52, 58, 63 et 64 de la section 8, D5.
+// tests/ai/improve.test.mjs : « Améliorer mes repas avec une IA » côté magasin : repas envoyés, application en une écriture, annulation, protections (invariant D5).
 // Outils communs : tests/ai/improve-boot.mjs (store sur stockage factice, profil FICTIF).
 import test from 'node:test';
 import assert from 'node:assert/strict';

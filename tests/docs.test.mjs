@@ -100,7 +100,7 @@ test('documentation : README et CLAUDE.md rappellent la règle de confidentialit
   }
 });
 
-test('documentation : CLAUDE.md porte les invariants de synchronisation et de migration (lot 8)', async () => {
+test('documentation : CLAUDE.md porte les invariants de synchronisation et de migration', async () => {
   const claude = await read('CLAUDE.md');
   for (const phrase of ['**Synchronisation**', 'src/sync/providers/github.js', 'jamais synchronisé, exporté, journalisé', 'MAX_REQ_PER_MIN', 'au fichier distant de synchronisation', 'docs/synchronisation.md']) {
     assert.ok(claude.includes(phrase), `CLAUDE.md : « ${phrase} »`);

@@ -1,4 +1,4 @@
-// Saisonnalité dans le Planificateur (lot 2) : le mois de référence (`ctx.month`) filtre le tirage, les échanges, l'audit et la liste de courses.
+// Saisonnalité dans le Planificateur : le mois de référence (`ctx.month`) filtre le tirage, les échanges, l'audit et la liste de courses.
 // Profils fictifs uniquement. Un planning existant garde son propre mois (`plan.month`), jamais celui du contexte.
 
 import test from 'node:test';

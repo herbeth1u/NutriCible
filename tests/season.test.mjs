@@ -58,7 +58,7 @@ test('intersectMonths : null sans fenêtre, intersection, vide si disjointes, fe
   assert.deepEqual(intersectMonths([[2, 3], undefined]), [2, 3]);
 });
 
-// ------------------------------------------------------------------ lot 2 : mois de référence du Planificateur
+// ------------------------------------------------------------------ mois de référence du Planificateur
 test('isMonth : entiers de 1 à 12 seulement', () => {
   for (let m = 1; m <= 12; m += 1) assert.equal(isMonth(m), true, String(m));
   for (const v of [0, 13, -1, 2.5, '5', null, undefined, NaN, Infinity, [], {}, true]) assert.equal(isMonth(v), false, String(v));

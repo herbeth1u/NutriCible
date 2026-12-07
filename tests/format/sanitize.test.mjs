@@ -47,7 +47,7 @@ test('format 3 : relecture sûre de la semaine type (7 chaînes, sinon null)', (
   }
 });
 
-test('lot D : un planning sans « adjust » ni « removed » (ancienne forme) se relit à ×1 et sans repas retiré', () => {
+test('un planning sans « adjust » ni « removed » (ancienne forme) se relit à ×1 et sans repas retiré', () => {
   const old = { v: 2, seed: 5, days: [{ label: 'Lundi', active: 375, cheat: false, seed: 7, meals: [['Dîner', 'a']] }] };
   assert.deepEqual(sanitizeUser({ plan: old }).plan, { v: 2, seed: 5, month: null, adjust: 1, days: [{ label: 'Lundi', active: 375, cheat: false, seed: 7, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
   const r = fromFile(JSON.stringify({ app: APP, format: 2, data: { profile: { ...FICTIVE }, meals: [], foods: [], foodEdits: {}, deletedFoods: [], replacements: {}, day: null, plan: old } }));
@@ -56,13 +56,13 @@ test('lot D : un planning sans « adjust » ni « removed » (ancienne forme) se
   assert.deepEqual(r.data.plan.days[0].removed, []);
 });
 
-test('lot D : « removed » invalide ou absent d\'un planning de sauvegarde est écarté', () => {
+test('« removed » invalide ou absent d\'un planning de sauvegarde est écarté', () => {
   const p = sanitizeUser({ plan: { days: [{ label: 'Lundi', active: 375, cheat: false, meals: [], removed: [['Dîner', 'a'], ['Dîner'], 3, null, [1, 'b']] }, { label: 'Mardi', active: 0, cheat: false, meals: [], removed: 'non' }] } }).plan;
   assert.deepEqual(p.days[0].removed, [['Dîner', 'a']]);
   assert.deepEqual(p.days[1].removed, []);
 });
 
-// Relecture sans perte (reprise de la relecture d'un fichier supprimé au lot 7 : la lecture des données ne dépend plus d'un fichier).
+// Relecture sans perte (reprise de la relecture d'un fichier supprimé : la lecture des données ne dépend plus d'un fichier).
 test('relecture : un aliment perso ⇄ à l\'état de référence « surgelé » garde coef et pesée', () => {
   const frozen = { ...food('perso-surgele', 'Mon surgelé'), state: 'surgelé', coef: 0.8, weigh: 'cru' };
   const noWeigh = { ...food('perso-surgele-2', 'Mon surgelé 2'), state: 'surgelé', coef: 0.75 };

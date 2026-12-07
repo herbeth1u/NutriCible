@@ -1,5 +1,5 @@
 // tests/data/rules-foods.test.mjs : règles alimentaires sur les aliments : cacao, huile d'olive, poulet, aliments exclus, liste d'aliments, repas au blender.
-// Déplacé de tests/data.test.mjs (lot 6).
+// Déplacé de tests/data.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateData } from '../../scripts/validate-data.mjs';
@@ -25,7 +25,7 @@ test('règle : pas d\'huile d\'olive au déjeuner, poulet pesé cru, fromage bla
 test('règle : aucun aliment exclu (olives, huiles de noix ou de colza, framboises, vinaigre, herbes, légumes d\'hiver non listés)', async () => {
   const w = await world();
   const banned = /olive(?!s? \(conserve|\b.*sardine)|huile de (noix|colza)|framboise|vinaigre|basilic|persil|ciboulette|coriandre|thym|origan|oignon|échalote|\bail\b|chou|épinard|poivron|batavia|salade verte/i;
-  const allowed = new Set(['oignon', 'chou-fleur']); // ajoutés explicitement au recueil (cahier des charges du lot 1) : seuls exceptions à la liste d'exclusion
+  const allowed = new Set(['oignon', 'chou-fleur']); // ajoutés explicitement au recueil (cahier des charges d'origine) : seuls exceptions à la liste d'exclusion
   for (const f of w.foodIdx.values()) {
     if (/huile d'olive|sardines à l'huile d'olive/i.test(f.name) || allowed.has(f.id)) continue;
     assert.ok(!banned.test(f.name), f.name);
@@ -61,7 +61,7 @@ test('règle : repas au blender (tag « Blender », mixage dans la préparation,
   assert.ok(!blender.some((m) => m.category === 'Déjeuner'));
 });
 
-// ------------------------------------------------------------------ champ « court » (lot B, 6.2 et annexe 6.5)
+// ------------------------------------------------------------------ champ « court »
 const courtErrors = async (mutate) => {
   const w = await world();
   const d = { foods: structuredClone(w.foods), internal: { schemaVersion: 1, ingredients: structuredClone(w.internal) }, meals: { schemaVersion: 1, meals: w.meals.map((m) => structuredClone(m.def)) }, days: structuredClone(w.days), config: structuredClone(w.config) };

@@ -1,5 +1,5 @@
-// tests/ai/reply-recueil.test.mjs : parseReply avec les repas facultatifs du recueil entier (lot D) : 120 repas (v1 à v120), réponse coupée, 500 entrées aléatoires.
-// parseReply est testée par reply.test.mjs (4.6, lot C) : ici seulement son enchaînement avec le recueil.
+// tests/ai/reply-recueil.test.mjs : parseReply avec les repas facultatifs du recueil entier : 120 repas (v1 à v120), réponse coupée, 500 entrées aléatoires.
+// parseReply est testée par reply.test.mjs : ici seulement son enchaînement avec le recueil.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

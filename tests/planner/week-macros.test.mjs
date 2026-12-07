@@ -1,4 +1,4 @@
-// tests/planner/week-macros.test.mjs : bilan hebdomadaire des macros (lot 2) — `week.macros`, avertissement « macro-week », seconde passe.
+// tests/planner/week-macros.test.mjs : bilan hebdomadaire des macros — `week.macros`, avertissement « macro-week », seconde passe.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';

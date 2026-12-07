@@ -1,4 +1,4 @@
-// tests/format/migration-8.test.mjs : format 8, jour { active, cheat } (lot 3) — migration 7 → 8 et sauvegardes de tous les formats 1 à 7.
+// tests/format/migration-8.test.mjs : format 8, jour { active, cheat } — migration 7 → 8 et sauvegardes de tous les formats 1 à 7.
 // Seul fichier de tests, avec la migration (src/store/format/migrations.js), à citer `dayType` et `longActiveKcal` : les fichiers de format 7 et moins en contiennent.
 // La table de conversion est figée : ces tests ne lisent jamais data/config.json.
 import test from 'node:test';

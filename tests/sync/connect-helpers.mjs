@@ -1,4 +1,4 @@
-// tests/sync/connect-helpers.mjs — outils des tests de la première connexion (lot 5) : enregistrements d'un côté et de l'autre, tirages de couples (local, distant) à graine fixe (ce fichier n'est pas un test).
+// tests/sync/connect-helpers.mjs — outils des tests de la première connexion : enregistrements d'un côté et de l'autre, tirages de couples (local, distant) à graine fixe (ce fichier n'est pas un test).
 import { createClock } from '../../src/sync/hlc.js';
 import { stamp, toRecordMap } from '../../src/sync/merge.js';
 import { toRecords } from '../../src/sync/records.js';

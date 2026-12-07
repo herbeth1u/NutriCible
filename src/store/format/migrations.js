@@ -38,7 +38,7 @@ export const DAY_TABLE = Object.freeze({
   'lendemain-plaisir': { active: 375, cheat: false },
 });
 const LONG_DEFAULT = 1500;
-/** Semaine type d'origine au moment du passage (data/days.json du lot 3) : repli d'un identifiant inconnu, au même rang. */
+/** Semaine type d'origine au moment du passage au format 8 (data/days.json de l'époque) : repli d'un identifiant inconnu, au même rang. */
 const DEFAULT_WEEK = Object.freeze([
   { active: 375, cheat: false }, { active: 375, cheat: false }, { active: 375, cheat: true }, { active: 375, cheat: false },
   { active: 0, cheat: false }, { active: 1500, cheat: false }, { active: 0, cheat: false },

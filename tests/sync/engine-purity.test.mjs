@@ -1,4 +1,4 @@
-// tests/sync/engine-purity.test.mjs — le moteur de synchronisation (lot 3) n'accède à rien d'ambiant : ni store, ni stockage, ni réseau, ni DOM, ni horloge, ni minuteur ; tout est injecté.
+// tests/sync/engine-purity.test.mjs — le moteur de synchronisation n'accède à rien d'ambiant : ni store, ni stockage, ni réseau, ni DOM, ni horloge, ni minuteur ; tout est injecté.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

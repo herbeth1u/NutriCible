@@ -1,5 +1,5 @@
 // tests/data/rules-days.test.mjs : règles alimentaires par journée : légumineuses, saumon, abats (par repas du recueil : le planificateur gère la semaine).
-// Lot 3 : plus de journées types de repas, les règles se vérifient sur le recueil.
+// Plus de journées types de repas : les règles se vérifient sur le recueil.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { world } from '../helpers.mjs';

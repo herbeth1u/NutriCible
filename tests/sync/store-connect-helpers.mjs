@@ -1,4 +1,4 @@
-// tests/sync/store-connect-helpers.mjs — outillage des tests de connexion (lot 5) : journal des écritures du stockage et des appels réseau, photographie de l'état, dépôt distant garni (ce fichier n'est pas un test).
+// tests/sync/store-connect-helpers.mjs — outillage des tests de connexion : journal des écritures du stockage et des appels réseau, photographie de l'état, dépôt distant garni (ce fichier n'est pas un test).
 // À importer APRÈS store-harness.mjs (qui installe le faux stockage).
 import { memory, KEY, CONN, boot, setup } from './store-harness.mjs';
 import { parse, serialize } from '../../src/sync/file.js';
