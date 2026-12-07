@@ -1,8 +1,7 @@
 // tests/data/rules-foods.test.mjs : règles alimentaires sur les aliments : cacao, huile d'olive, poulet, aliments exclus, liste d'aliments, repas au blender.
-// Déplacé de tests/data.test.mjs (lot 6) ; lot 2 : le lait + cacao se limite par les calories actives (tests/planner/numeric-rules.test.mjs), plus par un contexte.
+// Déplacé de tests/data.test.mjs (lot 6).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasMilkCocoa } from '../../src/planner.js';
 import { validateData } from '../../scripts/validate-data.mjs';
 import { buildFoodIndex, resolveMeal } from '../../src/calc.js';
 import { near, world } from '../helpers.mjs';
@@ -13,13 +12,6 @@ test('règle : cacao sucré en récupération uniquement, cacao non sucré en re
     if (m.lines.some((l) => l.id === 'cacao-sucre')) assert.equal(m.category, 'Récupération', m.id);
     if (m.lines.some((l) => l.id === 'cacao-non-sucre')) assert.notEqual(m.category, 'Récupération', m.id);
   }
-  for (const id of ['rec-lait-cacao-250', 'rec-lait-cacao-500']) {
-    const m = w.mealIdx.get(id);
-    assert.ok(hasMilkCocoa(m, w.config), `${id} : repéré comme lait + cacao (réservé aux jours d'au moins milkCocoa.fromActive kcal actives)`);
-  }
-  const q = (id) => w.mealIdx.get(id).lines.map((l) => [l.id, l.qty]);
-  assert.deepEqual(q('rec-lait-cacao-250'), [['lait-demi-ecreme', 250], ['cacao-sucre', 10]]);
-  assert.deepEqual(q('rec-lait-cacao-500'), [['lait-demi-ecreme', 500], ['cacao-sucre', 20]]);
 });
 
 test('règle : pas d\'huile d\'olive au déjeuner, poulet pesé cru, fromage blanc 0 % (pas de skyr)', async () => {

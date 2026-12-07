@@ -94,7 +94,7 @@ export const REFERENCE_MEAL_IDS = [
   'pdj-smoothie-bowl-mangue-ananas-fb', 'pdj-milkshake-chocolat-banane-avoine', 'pdj-smoothie-poire-avoine-amandes',
   'pdj-pancakes-patate-douce-avoine', 'pdj-crepes-avoine-compote-fb', 'pdj-gateau-pomme-avoine-mixe',
   'pdj-smoothie-bowl-fruits-rouges-muesli', 'pdj-smoothie-banane-cacahuete-avoine', 'pdl-smoothie-leger-banane-miel',
-  'pdl-smoothie-leger-mangue-ananas', 'rec-lait-cacao-250', 'rec-lait-cacao-500', 'rec-fb-banane-muesli',
+  'pdl-smoothie-leger-mangue-ananas', 'rec-fb-banane-muesli',
   'rec-pain-poulet-carre-frais', 'rec-fb-fruits-rouges-miel', 'rec-omelette-pain', 'rec-porridge-cacao',
   'rec-galettes-carre-frais-dattes', 'rec-smoothie-lait-poudre', 'rec-pdt-oeufs-guacamole',
   'rec-porridge-poire-rotie-miel', 'rec-semoule-lait-mangue-poelee', 'rec-milkshake-chocolat-banane',

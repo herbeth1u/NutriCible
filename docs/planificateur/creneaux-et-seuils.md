@@ -2,7 +2,7 @@
 
 Quels créneaux a un jour, lesquels peuvent manquer, quels repas entrent dans le pool de chacun. Tout se décide sur le nombre de calories actives `a` du jour (`activeOf`, `src/planner/rules.js`) et sur les apports des repas : le Planificateur ne connaît aucune classe de jours. Contexte : `docs/planificateur/vue-d-ensemble.md`. Les valeurs ci-dessous sont celles de `config.planner` dans `data/config.json` (validées par `scripts/validate/planner-config.js`) ; leur origine mesurée : `docs/hypotheses-et-sources.md`.
 
-## Seuils (`planner.activity`, `rules.milkCocoa`, `fallbackRestKcal`)
+## Seuils (`planner.activity`, `fallbackRestKcal`)
 
 | Clé | Défaut | Effet |
 | --- | --- | --- |
@@ -15,7 +15,6 @@ Quels créneaux a un jour, lesquels peuvent manquer, quels repas entrent dans le
 | `activity.recovery.minProteinPerKg` | 0,25 | Réglage validé par `validate-data.mjs` ; le code ne le lit pas à ce jour |
 | `activity.longFrom` | 1000 | Dès `a` ≥ 1000 : petit-déjeuner « OK avant effort » (tag calculé, fibres limitées), déjeuner et dîner copieux, ordre « activité le matin » ; les protéines pèsent plus dans le score d'un jour long (`planner.score.proteinLong`) |
 | `activity.bigMealMinKcal` | 700 | Taille minimale (kcal affichées) du déjeuner et du dîner d'un jour long |
-| `rules.milkCocoa.fromActive` | 750 | Lait + cacao sucré admis dès `a` ≥ 750 |
 | `fallbackRestKcal` | 2000 | Repos générique, utilisé seulement pour décider des créneaux optionnels quand le profil est incomplet (aucune donnée personnelle) |
 
 ## Créneaux d'un jour ordinaire (`slotsFor`)
@@ -36,8 +35,7 @@ Le pool est l'ensemble des repas complets de la catégorie du créneau (saison, 
 - petit-déjeuner d'un jour long : repas portant le tag calculé « OK avant effort » ;
 - déjeuner et dîner d'un jour long : repas d'au moins `bigMealMinKcal` ;
 - « Pendant l'effort » : les `candidates` repas aux kcal les plus proches de `share × a` ;
-- « Récupération » : autant de repas aux glucides les plus proches de `carbShare × a / 4` g ;
-- lait + cacao : seulement dès `milkCocoa.fromActive`, à tous les niveaux.
+- « Récupération » : autant de repas aux glucides les plus proches de `carbShare × a / 4` g.
 
 Les seuils portent sur la valeur affichée (`roundDisplay`, invariant n° 11 de `CLAUDE.md`). Les « plus proches » se calculent sur tous les repas du créneau, **avant** les plafonds de répétition : ils restent les mêmes toute la semaine, et quand ils sont pris le créneau reste vide (omis s'il est optionnel) au lieu de glisser vers des repas plus éloignés. Un jour de cheat meal n'a que des blocs `cheat` dans son créneau « Repas plaisir ».
 
@@ -47,4 +45,4 @@ Les seuils portent sur la valeur affichée (`roundDisplay`, invariant n° 11 de 
 
 ## Tests
 
-`tests/planner/numeric-rules.test.mjs` (créneaux pour `a` = 0, 199, 200, 749, 750, 799, 800, 999, 1000, 1500, 2500 ; bornes exactes ; ordre matin ou soir ; lait + cacao à 749 et 750 ; filtres numériques et relâchement ; pool du cheat meal), `tests/planner/optional-slots.test.mjs` et `optional-rules.test.mjs` (créneaux obligatoires jamais omis, marge de kcal, priorité, sans profil, `empty-slot`, validation de la config).
+`tests/planner/numeric-rules.test.mjs` (créneaux pour `a` = 0, 199, 200, 749, 750, 799, 800, 999, 1000, 1500, 2500 ; bornes exactes ; ordre matin ou soir ; repas au lait et au cacao tirés comme les autres ; filtres numériques et relâchement ; pool du cheat meal), `tests/planner/optional-slots.test.mjs` et `optional-rules.test.mjs` (créneaux obligatoires jamais omis, marge de kcal, priorité, sans profil, `empty-slot`, validation de la config).

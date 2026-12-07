@@ -21,7 +21,6 @@ test('config.planner : validée par validate-data (références, listes, nombres
   assert.match(bad((p) => { p.activity.longFrom = 0; }), /longFrom/);
   assert.match(bad((p) => { p.activity.bigMealMinKcal = -1; }), /bigMealMinKcal/);
   assert.match(bad((p) => { p.fallbackRestKcal = 0; }), /fallbackRestKcal/);
-  assert.match(bad((p) => { p.rules.milkCocoa.fromActive = -1; }), /milkCocoa\.fromActive/);
   assert.match(bad((p) => { p.optionalLast.priority = ['Collation']; }), /optionalLast\.priority/);
   assert.match(bad((p) => { p.score.proteinLong = -1; }), /score\.proteinLong/);
   assert.match(bad((p) => { p.rules.salmonFoods = ['truite']; }), /aliment « truite » inconnu/);

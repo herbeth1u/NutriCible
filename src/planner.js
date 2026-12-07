@@ -1,7 +1,7 @@
 // src/planner.js — façade du planificateur de semaine : le code vit dans src/planner/ (index et ordre des dépendances : src/planner/README.md).
 // Aucune logique ici ; les importeurs (store, composants, tests) gardent ce chemin. Réexports nommés : les helpers internes de src/planner/ restent privés.
 export { mixSeed, mulberry32 } from './planner/rng.js';
-export { activeOf, hasMilkCocoa, isLegume, isOffal, isSalmon, milkCocoaAllowed, optionalSlots, PLAN_VERSION, slotOrder, slotsFor, withPlanMonth } from './planner/rules.js';
+export { activeOf, isLegume, isOffal, isSalmon, optionalSlots, PLAN_VERSION, slotOrder, slotsFor, withPlanMonth } from './planner/rules.js';
 export { varietyBudget } from './planner/variety.js';
 export { clampAdjust, planBalance, planBudgets } from './planner/budget.js';
 export { tuneDay, tuneOpts } from './planner/tune.js';

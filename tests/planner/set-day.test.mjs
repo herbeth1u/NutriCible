@@ -130,6 +130,5 @@ test('toute combinaison de jours { active, cheat } donne un planning lisible : r
     // les règles qui ne se relâchent jamais
     const all = view.days.flatMap((d) => d.items.map((it) => it.meal));
     assert.ok(all.filter((m) => P.isOffal(m, w.config)).length <= 1, 'abats');
-    for (const d of view.days) for (const it of d.items) if (P.hasMilkCocoa(it.meal, w.config)) assert.ok(P.milkCocoaAllowed(ctx, d), `${d.label} : lait + cacao seulement dès milkCocoa.fromActive kcal actives`);
   }
 });

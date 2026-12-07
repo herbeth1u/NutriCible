@@ -17,11 +17,8 @@ export function checkPlannerConfig(config, { cats, mtags, ftypes, foodIds }, { e
   if (!Number.isInteger(r.maxOffalPerWeek) || r.maxOffalPerWeek < 0) err('config.planner.rules.maxOffalPerWeek : entier positif ou nul attendu');
   if (!Number.isInteger(r.maxSalmonMeals) || r.maxSalmonMeals < 0) err('config.planner.rules.maxSalmonMeals : entier positif ou nul attendu');
   if (!r.salmonFoods?.length) err('config.planner.rules.salmonFoods : liste vide');
-  for (const [label, list] of Object.entries({ 'salmonFoods': r.salmonFoods, 'milkCocoa.milk': r.milkCocoa?.milk, 'milkCocoa.cocoa': r.milkCocoa?.cocoa })) {
-    if (!Array.isArray(list)) { err(`config.planner.rules.${label} : liste attendue`); continue; }
-    for (const id of list) if (!foodIds.has(id)) err(`config.planner.rules.${label} : aliment « ${id} » inconnu`);
-  }
-  if (!isNum(r.milkCocoa?.fromActive) || r.milkCocoa.fromActive < 0) err('config.planner.rules.milkCocoa.fromActive : nombre positif ou nul attendu (kcal actives)');
+  if (!Array.isArray(r.salmonFoods)) err('config.planner.rules.salmonFoods : liste attendue');
+  else for (const id of r.salmonFoods) if (!foodIds.has(id)) err(`config.planner.rules.salmonFoods : aliment « ${id} » inconnu`);
   const va = pl.variety;
   if (!isObj(va)) err('config.planner.variety : bloc { maxPerMeal, minDistinctShare, reuseWeight, ingredientAffinity } manquant');
   else {

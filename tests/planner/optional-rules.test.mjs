@@ -23,7 +23,7 @@ const withPlanner = (ctx, patch) => ({ ...ctx, config: { ...ctx.config, planner:
 
 test('règles dures et variété : aucun avertissement, au moins 70 % de repas distincts, plafond par repas (tous profils)', async () => {
   const w = await world();
-  const forbidden = ['legume', 'salmon', 'offal', 'milk-cocoa', 'category', 'variety', 'empty-slot', 'missing-meal', 'incomplete'];
+  const forbidden = ['legume', 'salmon', 'offal', 'category', 'variety', 'empty-slot', 'missing-meal', 'incomplete'];
   const { maxPerMeal, minDistinctShare } = w.config.planner.variety;
   let omitted = 0;
   for (const [name, profile] of Object.entries(PROFILES)) {
