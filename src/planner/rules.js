@@ -1,6 +1,6 @@
 // src/planner/rules.js — calories actives du jour, créneaux par seuils, jour de cheat meal et drapeaux de règles d'un repas (aucun tirage).
 // Entrées : `ctx` (config, profil) ou `config` (bloc `planner`), un jour { active, cheat }, un repas résolu, un planning.
-// Sorties : activeOf, slotsFor, optionalSlots, completionSlots, isLegume, foodIdsOf, withPlanMonth… ; monthOf, mealIndex, NEEDS, SLOT (internes).
+// Sorties : activeOf, slotsFor, optionalSlots, completionSlots, isLegume, batchPartsOf, isBatch, foodIdsOf, withPlanMonth… ; monthOf, mealIndex, NEEDS, SLOT (internes).
 
 import { isMonth } from '../season.js';
 
@@ -83,6 +83,11 @@ export const isSalmon = (m, config) => flagsOf(m, config).salmon;
 export const isOffal = (m, config) => flagsOf(m, config).offal;
 
 export const NEEDS = { legume: isLegume };
+
+/** Nombre de parts d'un plat à manger en plusieurs fois (`batchParts` du repas résolu), 0 pour un repas ordinaire. */
+export const batchPartsOf = (meal) => meal?.batchParts || 0;
+/** Le repas est-il un plat à manger en plusieurs fois ? Ses parts ne comptent ni dans `maxPerMeal` ni dans la variété (`stateOf`, `auditPlan`). */
+export const isBatch = (meal) => batchPartsOf(meal) > 0;
 
 const FOOD_IDS = new WeakMap(); // repas → identifiants d'aliments et d'ingrédients de recettes (distincts), comme la liste de courses
 /** Aliments (et ingrédients de recettes) d'un repas : ce qu'il faut acheter, sans doublon. */
