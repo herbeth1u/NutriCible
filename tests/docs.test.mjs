@@ -117,7 +117,7 @@ test('documentation : plus de référence au dossier github-workflows/ (les work
 test('hygiène du dépôt : .nojekyll, scripts npm, version de Vue et empreinte renseignées', async () => {
   assert.ok(await exists('.nojekyll'));
   const pkg = JSON.parse(await read('package.json'));
-  assert.equal(pkg.scripts.test, 'node --test');
+  assert.equal(pkg.scripts.test, 'node scripts/run-tests.mjs');
   assert.equal(pkg.scripts.validate, 'node scripts/validate-data.mjs');
   assert.equal(pkg.type, 'module');
   assert.deepEqual(pkg.dependencies ?? {}, {}, 'aucune dépendance d\'exécution');

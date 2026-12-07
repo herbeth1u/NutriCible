@@ -8,7 +8,7 @@ Aucun fichier édité à la main ne dépasse son plafond, et il n'existe aucune 
 
 - **Données** : `data/manifest.json` déclare les volumes ; `data/meals/` (un fichier par volume de catégorie) et `data/foods/` (un fichier par type) sont assemblés au chargement par `src/data-loader.js`. `config.json`, `days.json` et `internal-ingredients.json` restent entiers.
 - **Code métier** : trois façades derrière lesquelles vivent les modules, chacune avec l'index de son dossier : `src/planner.js` → `src/planner/` (21 modules), `src/store.js` → `src/store/` (18), `src/calc.js` → `src/calc/` (10). Les petits modules (`day`, `week`, `prefs`, `season`, `substitute`, `swap`, `tweaks`, `notion-export`) restent à plat.
-- **Validation** : `scripts/validate-data.mjs` et `scripts/validate/`.
+- **Validation** : `scripts/validate-data.mjs` et `scripts/validate/`. **Lanceur de `npm test`** : `scripts/run-tests.mjs`. **Durée des tests** : `scripts/slow-tests.mjs` (`npm run slow-tests`).
 - **Interface** : `src/components/App.js` à la racine, un dossier par domaine dans `src/components/` (index : `src/components/README.md`), sept feuilles de style dans `src/styles/`.
 - **Tests** : `tests/<domaine>/` ; les petits modules gardent un fichier de test à plat.
 - **Documentation** : `docs/`, index dans `docs/README.md`.
@@ -44,7 +44,17 @@ Lancés par `npm test`, donc par la CI.
 - `tests/repo/docs-paths.test.mjs` : chaque chemin cité dans `CLAUDE.md`, `README.md` et `docs/` existe (règle 7).
 - `tests/data/manifest.test.mjs` : manifeste et volumes de données (règle 5).
 
-Les règles 2 et 6 ne sont pas contrôlées par un test : elles se relisent en PR, avec la liste de contrôle du modèle de PR (`.github/pull_request_template.md`).
+Le plafond de durée des fichiers de test (« Tests lents ») se mesure avec `npm run slow-tests`, hors `npm test`. Les règles 2 et 6 ne sont pas contrôlées par un test : elles se relisent en PR, avec la liste de contrôle du modèle de PR (`.github/pull_request_template.md`).
+
+## Tests lents
+
+Un fichier de test lancé seul dure **au plus 15 s** (10 s visés). Raison : `node --test` répartit les fichiers sur les cœurs, mais jamais les tests d'un même fichier ; un fichier lourd borne donc la durée de toute la suite, quel que soit le nombre de cœurs.
+
+- **Mesurer** : `npm run slow-tests` (tous les fichiers, un par un, ≈ 5 min) ou `npm run slow-tests -- tests/planner` (un dossier ou des fichiers). Le script liste les plus lents et sort en erreur au-dessus de `--max=<secondes>` (15 par défaut, la limite de la règle).
+- **Découper** les simulations sur beaucoup de graines, de profils ou de niveaux de calories actives : un fichier par plage ou par groupe (`<sujet>-1.test.mjs`, `<sujet>-2.test.mjs`…), avec un fichier d'outils commun (`<sujet>-helpers.mjs` ou `<sujet>-seeds.mjs`, jamais nommé `*.test.mjs` pour que `node --test` ne le lance pas seul). Exemples : `tests/sync/engine-sim-1…6.test.mjs`, `tests/planner/optional-slots-mandatory-1…3.test.mjs`, `tests/planner/batch-*.test.mjs`.
+- **Garder la même couverture** : les plages ou groupes forment une constante partagée (`RANGES`, `MANDATORY_GROUPS`) et un test vérifie qu'elles couvrent exactement les graines ou profils d'origine, sans trou ni recouvrement. Le nombre de tests et leurs noms ne changent pas (hors ce test de couverture).
+- **Une assertion sur l'ensemble** (part de chaque plat sur 500 semaines, chaque plat tiré au moins une fois) ne se découpe pas : elle reste dans un seul fichier, et on le dit en tête (`batch-i2`, `quiches-weeks`).
+- **Nouveau test avec des boucles de graines** : le chronométrer avant la PR ; au-delà de 15 s, le découper dans la même PR.
 
 ## Nommage
 

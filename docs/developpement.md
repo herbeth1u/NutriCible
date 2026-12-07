@@ -19,11 +19,11 @@ Après toute modification : `npm run validate` (0,2 s), puis les tests ciblés d
 
 ```
 npm run validate   # validation des données (références, listes, absence de données personnelles)
-npm test           # suite complète (lanceur intégré de Node ≥ 20), aucune dépendance, ≈ 5 min
-node --test tests/planner/batch.test.mjs   # un seul fichier, pour le travail courant
+npm test           # suite complète (`node --test` via scripts/run-tests.mjs : un fichier par cœur), aucune dépendance
+node --test tests/planner/batch-draw.test.mjs   # un seul fichier, pour le travail courant
 ```
 
-La durée vient de quelques simulations sur beaucoup de graines (synchronisation sur 300 graines, planificateur : lots de plats, créneaux optionnels, quiches) : environ 20 à 50 s chacune, le reste de la suite est rapide. Ne les lancer seules que si le sujet est touché.
+La durée vient de quelques simulations sur beaucoup de graines (synchronisation sur 300 graines, planificateur : lots de plats, créneaux optionnels, quiches) : environ 20 à 50 s chacune, le reste de la suite est rapide. Ne les lancer seules que si le sujet est touché. Un fichier de test dure au plus 15 s seul : `npm run slow-tests` le mesure (règle et méthode de découpe : `docs/organisation-du-code.md`, « Tests lents »).
 
 Le détail des tests et la liste de contrôle manuelle de l'interface sont dans `docs/verifications.md`.
 
@@ -42,7 +42,7 @@ sha256sum vendor/vue.esm-browser.prod.js   # doit correspondre à vendor/VERSION
 
 ## Intégration continue
 
-Les workflows GitHub Actions sont dans `.github/workflows/` : `ci.yml` (validation et tests à chaque push et pull request) et `vendor-vue.yml` (vendorisation automatique de Vue).
+Les workflows GitHub Actions sont dans `.github/workflows/` : `ci.yml` (validation et tests à chaque pull request, à chaque push dessus, et à chaque push sur `main`) et `vendor-vue.yml` (vendorisation automatique de Vue).
 
 ## Structure
 
