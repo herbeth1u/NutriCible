@@ -1,13 +1,15 @@
 // src/sync/providers/github.js — fournisseur GitHub : lit et écrit `nutricible-sync.json` dans un dépôt privé par l'API « contents » (seul fichier qui connaît l'API GitHub).
 // Entrées : `{ repo: 'propriétaire/dépôt', token }`, puis `{ fetch, label }` (`fetch` injecté ; `label` = identifiant de l'appareil, repris dans le message de commit).
-// Sorties : createGithubProvider, qui renvoie { id, check, pull, push } (interface de `providers/index.js`) ; toute erreur est une SyncError, sans jamais citer le jeton.
+// Sorties : createGithubProvider, qui renvoie { id, check, pull, push, history, readVersion } (interface de `providers/index.js`) ; toute erreur est une SyncError, sans jamais citer le jeton.
 
-import { REQUEST_TIMEOUT_MS, SYNC_PATH } from '../config.js';
+import { HISTORY_PAGE_SIZE, REQUEST_TIMEOUT_MS, SYNC_PATH } from '../config.js';
 import { SyncError } from '../errors.js';
 
 const API = 'https://api.github.com';
 const REPO_FORMAT = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const CHUNK = 0x8000;
+const SHA = /^[0-9a-f]{40}$/;
+const HISTORY_MAX_PER_PAGE = 100; // plafond de l'API « list commits »
 
 /** UTF-8 → base64 (par tranches : `String.fromCharCode(...octets)` déborde de la pile sur un gros fichier). */
 export function toBase64(text) {
@@ -87,6 +89,20 @@ export function createGithubProvider({ repo, token } = {}, { fetch = globalThis.
     try { return JSON.parse(text); } catch { throw new SyncError('server', 'GitHub : réponse illisible.'); }
   };
 
+  /** Réponse « contents » d'un fichier : l'objet fichier (avec son sha), sinon erreur `format`. */
+  function fileOf(text) {
+    const file = json(text);
+    if (!file || Array.isArray(file) || typeof file.sha !== 'string') throw new SyncError('format', 'GitHub : le chemin du fichier de synchronisation ne désigne pas un fichier.');
+    return file;
+  }
+
+  /** Texte d'un fichier « contents » : en base64, ou relu brut (`url` garde son `ref`) quand le fichier dépasse 1 Mo et que l'API JSON n'en donne pas le contenu. */
+  async function contentOf(file, url) {
+    if (file.encoding === 'base64' && typeof file.content === 'string') return fromBase64(file.content);
+    if (!(file.encoding === 'none' && !file.content)) throw new SyncError('format', 'GitHub : encodage du fichier non reconnu.');
+    return (await request(url, { headers: { Accept: 'application/vnd.github.raw+json' } })).text;
+  }
+
   return {
     id: 'github',
 
@@ -102,14 +118,38 @@ export function createGithubProvider({ repo, token } = {}, { fetch = globalThis.
       const first = await request(fileUrl, { headers: conditional, accept: [200, 304, 404] });
       if (first.status === 304) return { status: 'unchanged' };
       if (first.status === 404) return { status: 'empty' };
-      const file = json(first.text);
-      if (!file || Array.isArray(file) || typeof file.sha !== 'string') throw new SyncError('format', 'GitHub : le chemin du fichier de synchronisation ne désigne pas un fichier.');
+      const file = fileOf(first.text);
       const next = { sha: file.sha, etag: first.headers.get('etag') };
-      if (file.encoding === 'base64' && typeof file.content === 'string') return { status: 'ok', text: fromBase64(file.content), rev: next };
-      if (!(file.encoding === 'none' && !file.content)) throw new SyncError('format', 'GitHub : encodage du fichier non reconnu.');
-      // Fichier de plus de 1 Mo : l'API JSON ne renvoie pas le contenu ; on le relit brut et on garde le sha de la première réponse.
-      const raw = await request(fileUrl, { headers: { Accept: 'application/vnd.github.raw+json' } });
-      return { status: 'ok', text: raw.text, rev: next };
+      return { status: 'ok', text: await contentOf(file, fileUrl), rev: next };
+    },
+
+    /**
+     * Versions du fichier, de la plus récente à la plus ancienne : une page de `perPage` commits (1 à 100) qui ont touché `nutricible-sync.json`.
+     * → { entries: [{ id (sha du commit), at (ms), message }], hasMore } ; `hasMore` est vrai quand la page est pleine. Un dépôt vide (409) donne une liste vide.
+     * `page` (entier ≥ 1) ou `perPage` invalide : TypeError, sans requête.
+     */
+    async history({ page = 1, perPage = HISTORY_PAGE_SIZE } = {}) {
+      if (!Number.isInteger(page) || page < 1) throw new TypeError('history : « page » = entier ≥ 1');
+      if (!Number.isInteger(perPage) || perPage < 1 || perPage > HISTORY_MAX_PER_PAGE) throw new TypeError(`history : « perPage » = entier de 1 à ${HISTORY_MAX_PER_PAGE}`);
+      const res = await request(`${repoUrl}/commits?path=${SYNC_PATH}&per_page=${perPage}&page=${page}`, { accept: [200, 409] });
+      if (res.status === 409) return { entries: [], hasMore: false };
+      const list = json(res.text);
+      if (!Array.isArray(list)) throw new SyncError('server', 'GitHub : réponse illisible.');
+      const entries = [];
+      for (const item of list) {
+        const at = Date.parse(item?.commit?.author?.date);
+        if (typeof item?.sha !== 'string' || !SHA.test(item.sha) || !Number.isFinite(at)) continue;
+        entries.push({ id: item.sha, at, message: typeof item.commit.message === 'string' ? item.commit.message : '' });
+      }
+      return { entries, hasMore: list.length === perPage };
+    },
+
+    /** Contenu du fichier à la version `id` (sha de commit de 40 caractères hexadécimaux, validé avant toute requête : TypeError sinon). */
+    async readVersion(id) {
+      if (typeof id !== 'string' || !SHA.test(id)) throw new TypeError('readVersion : « id » = sha de commit (40 caractères hexadécimaux)');
+      const url = `${fileUrl}?ref=${id}`;
+      const first = await request(url);
+      return { text: await contentOf(fileOf(first.text), url) };
     },
 
     /**

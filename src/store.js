@@ -13,6 +13,7 @@ export { addPlanDayToMyDay, applyBulkSubstitution, applyReplace, copyShoppingLis
 export { aiLines, aiPrompt, aiReply, bulkBadges, bulkIssues, bulkPreview, bulkTotal, formAiItem, variantsItems, variantsPrompt, variantsReply } from './store/variants.js';
 export { applyImprove, dismissImproveUndo, improveItems, improvePreview, improveReply, improveUndo, undoImprove } from './store/improve.js';
 export { startSync, stopSync, syncNow } from './store/sync.js';
+export { historyAvailable, loadHistory, previewVersion, restoreVersion } from './store/sync-history.js';
 export { connectSync, disconnectSync, restoreSyncCopy } from './store/sync-connect.js';
 export { testSync } from './store/sync-test.js';
 export { init } from './store/init.js';

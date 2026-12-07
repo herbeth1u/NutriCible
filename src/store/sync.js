@@ -1,6 +1,6 @@
 // src/store/sync.js — intégration de la synchronisation au store : port du moteur, observateur des données, verrou d'onglet, état publié (state.sync).
 // Entrées : state (user, day, plan), les clés `sync`, `sync-conn` et `sync-copy` du stockage ; le moteur et le fournisseur (src/sync/), le toast (ui.js).
-// Sorties : startSync, stopSync, syncNow, et pour sync-connect.js : readConn, storedInfo, createPort, isSyncActive ; aucune requête tant que `sync-conn` est absente, et le jeton n'est jamais publié ni copié ailleurs que sous `sync-conn`.
+// Sorties : startSync, stopSync, syncNow, et pour sync-connect.js et sync-history.js : readConn, storedInfo, createPort, isSyncActive, syncEngine ; aucune requête tant que `sync-conn` est absente, et le jeton n'est jamais publié ni copié ailleurs que sous `sync-conn`.
 
 import { nextTick, watch } from '../vue.js';
 import { FORMAT } from './format/migrations.js';
@@ -178,6 +178,9 @@ export const stopSync = teardown;
 
 /** Vrai entre `startSync` et `stopSync` (le moteur peut attendre le verrou d'onglet). */
 export const isSyncActive = () => active;
+
+/** Le moteur en cours, ou null (aucun paramètre, ou onglet qui n'a pas le verrou) : pour `sync-history.js`, qui lit l'historique par lui et ne l'écrit jamais. */
+export const syncEngine = () => engine;
 
 /** Lance un cycle tout de suite (résout avec l'état du moteur) ; sans moteur, ne fait rien. */
 export const syncNow = () => (engine ? engine.syncNow() : Promise.resolve(null));
