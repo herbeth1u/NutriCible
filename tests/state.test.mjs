@@ -29,9 +29,10 @@ test('« le dernier changement l\'emporte » : le curseur global annule les fact
   assert.deepEqual(eff(day), [1.2, 1.2, 0.9]);
 });
 
-test('facteurs : bornes du curseur global (0,5 à 2) et du facteur propre (0,1 à 5), arrondi au centième', () => {
+test('facteurs : bornes du curseur global (0,5 à 3) et du facteur propre (0,1 à 5), arrondi au centième', () => {
   assert.equal(clampFactor(0.2), 0.5);
-  assert.equal(clampFactor(3), 2);
+  assert.equal(clampFactor(2.5), 2.5);
+  assert.equal(clampFactor(4), 3);
   assert.equal(clampFactor(1.234), 1.23);
   assert.equal(clampOwn(0.01), 0.1);
   assert.equal(clampOwn(9), 5);
@@ -42,7 +43,7 @@ test('« Ma journée » : relecture d\'une journée enregistrée (ancien format 
   assert.deepEqual(sanitizeDay(legacy), { active: 375, cheat: false, global: 1, items: [{ meal: 'a', base: 1.25 }] });
   const cur = { active: 1125, cheat: true, global: 1.15, items: [{ meal: 'a', base: 1, own: 1.5 }, { meal: 'b', base: 0.75, own: 'x' }] };
   assert.deepEqual(sanitizeDay(cur), { active: 1125, cheat: true, global: 1.15, items: [{ meal: 'a', base: 1, own: 1.5 }, { meal: 'b', base: 0.75 }] });
-  assert.deepEqual(sanitizeDay({ active: 'x', cheat: 'oui', global: 9, items: 'non' }), { active: 0, cheat: false, global: 2, items: [] }, 'active illisible : 0 ; cheat booléen strict');
+  assert.deepEqual(sanitizeDay({ active: 'x', cheat: 'oui', global: 9, items: 'non' }), { active: 0, cheat: false, global: 3, items: [] }, 'active illisible : 0 ; cheat booléen strict');
   assert.deepEqual(sanitizeDay({ active: -50, items: [] }), emptyDay(), 'négatif : 0');
   assert.equal(sanitizeDay({ active: 375.6 }).active, 376, 'arrondi à l\'entier');
   assert.equal(sanitizeDay({ active: 99999 }).active, 6000, 'plafond par défaut (activity.max)');

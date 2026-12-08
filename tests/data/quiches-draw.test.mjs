@@ -67,7 +67,7 @@ test('liste de courses de la semaine avec les 3 parts : totaux à ±10 % de la r
   let checked = 0;
   for (let seed = 1; seed <= 20 && checked < 5; seed += 1) {
     const view = P.viewPlan(ctx, P.generateWeek(ctx, { seed, days: week(700) }));
-    const days = view.days.map((d) => ({ ...d, factor: 1, items: d.items.filter((i) => isQuiche(i.id)) })).filter((d) => d.items.length);
+    const days = view.days.map((d) => ({ ...d, factor: 1, items: d.items.filter((i) => isQuiche(i.id)).map((i) => ({ ...i, factor: 1 })) })).filter((d) => d.items.length);
     if (!days.length) continue;
     assert.equal(days.length, 3);
     const entries = new Map(shoppingList(ctx, days).groups.flatMap((g) => g.items).map((e) => [e.id, e]));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../../src/planner.js';
-import { clampFactor } from '../../src/day.js';
+import { clampFactor, FACTOR_MAX } from '../../src/day.js';
 import { FICTIVE, near, plannerCtx, world } from '../helpers.mjs';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
@@ -17,27 +17,22 @@ test('curseurs : factor = r2(base × semaine × jour) borné à [0,5 ; 2], jour 
   for (const seed of SEEDS.slice(0, 10)) {
     const plan = P.generateWeek(ctx, { seed });
     const ref = P.viewPlan(ctx, plan);
-    for (const [wk, dk] of [[0.9, 1.1], [1.25, 2], [0.75, 0.5], [1, 1.37], [1.1, 1]]) {
+    for (const [wk, dk] of [[0.9, 1.1], [1.25, 2], [1, 3], [0.75, 0.5], [1, 1.37], [1.1, 1]]) {
       const view = P.viewPlan(ctx, withAdjust(plan, wk, allDays(plan, dk)));
       const where = `graine ${seed}, semaine ×${wk}, jour ×${dk}`;
       assert.equal(view.week.adjust, wk);
       for (const d of view.days) {
         const r = ref.days[d.index];
         assert.equal(clampFactor(d.factor), d.factor, `${where} : ${d.label} invariant par clampFactor`);
-        assert.ok(d.factor >= 0.5 && d.factor <= 2, where);
-        if (!d.scalable) {
-          assert.equal(d.factor, 1, where);
-          assert.equal(d.mult, 1, where);
-          near(assert, d.adjusted.kcal, r.adjusted.kcal, 1e-9);
-          near(assert, d.delta, r.delta, 1e-9);
-          continue;
-        }
+        assert.ok(d.factor >= 0.5 && d.factor <= FACTOR_MAX, where);
         near(assert, d.base, r.base, 1e-12);
         near(assert, d.mult, wk * dk, 1e-12);
-        near(assert, d.factor, Math.min(2, Math.max(0.5, r2(d.base * wk * dk))), 1e-12);
+        near(assert, d.factor, Math.min(FACTOR_MAX, Math.max(0.5, r2(d.base * wk * dk))), 1e-12);
         assert.ok(!('goal' in d), 'plus de cible ajustée');
         near(assert, d.delta, d.adjusted.kcal - d.budget, 1e-9);
-        near(assert, d.adjusted.kcal, d.totals.kcal * d.factor, 1e-6);
+        // le bloc d'un jour de cheat meal suit l'ajustement seul (jamais le facteur de départ) ; les autres repas, le facteur du jour
+        for (const it of d.items) near(assert, it.factor, it.meal.cheat ? clampFactor(d.mult) : d.factor, 1e-12);
+        near(assert, d.adjusted.kcal, d.items.reduce((n, it) => n + it.meal.totals.kcal * it.factor, 0), 1e-6);
       }
     }
   }
@@ -51,28 +46,25 @@ test('curseurs : sans profil, le facteur ne vient que des ajustements ; sans bud
   for (const d of view.days) {
     assert.equal(d.base, 1);
     assert.equal(d.delta, null);
-    assert.equal(d.factor, !d.scalable ? 1 : r2(0.9 * 1.1));
+    assert.equal(d.factor, r2(0.9 * 1.1));
   }
   assert.equal(P.realignedDayAdjust(ctx, withAdjust(plan, 0.9, { 0: 1.3 }), 0), 1.3, 'sans budget : l\'ajustement actuel est rendu');
 });
 
-test('curseur de la semaine : le solde de la semaine est proportionnel au curseur, le bloc du jour du cheat meal est exclu', async () => {
+test('curseur de la semaine : le solde de la semaine est proportionnel au curseur, bloc du jour de cheat meal compris', async () => {
   const w = await world();
   const ctx = plannerCtx(w, FICTIVE);
   let checked = 0;
   for (const seed of SEEDS.slice(0, 12)) {
     const plan = P.generateWeek(ctx, { seed });
     const ref = P.viewPlan(ctx, plan);
-    const open = ref.days.filter((d) => d.scalable);
-    const fixedKcal = ref.days.filter((d) => !d.scalable).reduce((s, d) => s + d.adjusted.kcal, 0);
-    const openKcal = open.reduce((s, d) => s + d.adjusted.kcal, 0);
+    const openKcal = ref.days.reduce((s, d) => s + d.adjusted.kcal, 0);
     for (const wk of [0.8, 0.9, 1.1, 1.2]) {
       const view = P.viewPlan(ctx, withAdjust(plan, wk));
-      if (view.days.some((d) => d.scalable && (d.factor === 0.5 || d.factor === 2))) continue; // facteur borné : plus proportionnel
-      const tol = 0.005 * open.reduce((s, d) => s + d.totals.kcal, 0) + 1; // facteur arrondi au centième
-      near(assert, view.week.total.kcal, fixedKcal + wk * openKcal, tol);
+      if (view.days.some((d) => d.factor === 0.5 || d.factor === FACTOR_MAX)) continue; // facteur borné : plus proportionnel
+      const tol = 0.005 * ref.days.reduce((s, d) => s + d.totals.kcal, 0) + 1; // facteur arrondi au centième
+      near(assert, view.week.total.kcal, wk * openKcal, tol);
       near(assert, view.week.balance, ref.week.balance + (wk - 1) * openKcal, tol);
-      for (const d of view.days.filter((x) => !x.scalable)) near(assert, d.adjusted.kcal, ref.days[d.index].adjusted.kcal, 1e-9);
       checked += 1;
     }
   }
@@ -86,8 +78,8 @@ test('curseurs : kcal-gap se compare au budget et n\'est pas émis quand l\'éca
   for (const seed of SEEDS.slice(0, 12)) {
     const plan = P.generateWeek(ctx, { seed });
     const view = P.viewPlan(ctx, withAdjust(plan, 1.2));
-    if (view.days.some((d) => d.scalable && (d.factor === 0.5 || d.factor === 2))) continue;
-    for (const d of view.days.filter((x) => x.scalable)) {
+    if (view.days.some((d) => d.factor === 0.5 || d.factor === FACTOR_MAX)) continue;
+    for (const d of view.days) {
       assert.ok(Math.abs(d.delta) > w.config.planner.gapWarning * d.budget, `${d.label} : l'écart au budget dépasse le seuil`);
     }
     assert.ok(!codes(view).includes('kcal-gap'), `graine ${seed}`);
@@ -100,9 +92,9 @@ test('curseurs : un ajustement hors d\'atteinte (facteur borné) reste signalé 
   const w = await world();
   const ctx = plannerCtx(w, FICTIVE);
   const plan = P.generateWeek(ctx, { seed: 2 });
-  const view = P.viewPlan(ctx, withAdjust(plan, 1.25, allDays(plan, 2)));
-  for (const d of view.days.filter((x) => x.scalable)) assert.ok(d.factor <= 2);
-  assert.ok(view.days.some((d) => d.scalable && d.factor === 2));
+  const view = P.viewPlan(ctx, withAdjust(plan, 1.25, allDays(plan, 3)));
+  for (const d of view.days) assert.ok(d.factor <= FACTOR_MAX);
+  assert.ok(view.days.some((d) => d.factor === FACTOR_MAX));
   assert.ok(codes(view).includes('kcal-gap'));
 });
 
@@ -196,4 +188,27 @@ test('curseurs : le planning se relit identique après sanitizePlan quelles que 
   assert.deepEqual(P.clampAdjust(w.config, 'week', 3), 1.25);
   assert.deepEqual(P.clampAdjust(w.config, 'day', 0), 1);
   assert.deepEqual(P.clampAdjust(w.config, 'day', '1.234'), 1.23);
+});
+
+test('jour de cheat meal : l\'ajustement du jour s\'applique aussi au bloc, comme aux autres jours (jusqu\'à ×3), et « Réaligner » le ramène à ×1', async () => {
+  const w = await world();
+  const ctx = plannerCtx(w, FICTIVE);
+  let checked = 0;
+  for (const seed of SEEDS.slice(0, 20)) {
+    const plan = P.generateWeek(ctx, { seed });
+    const i = plan.days.findIndex((d) => d.cheat);
+    const ref = P.viewPlan(ctx, plan).days[i];
+    if (ref.items.length !== 1) continue; // bloc seul : rien d'autre que le bloc à ajuster
+    for (const dk of [0.5, 0.8, 1.5, 3]) {
+      const d = P.viewPlan(ctx, withAdjust(plan, 1, { [i]: dk })).days[i];
+      near(assert, d.items[0].factor, dk, 1e-12);
+      near(assert, d.adjusted.kcal, ref.adjusted.kcal * dk, 1e-6);
+      near(assert, d.delta, d.adjusted.kcal - d.budget, 1e-9);
+    }
+    const week = P.viewPlan(ctx, withAdjust(plan, 1.2, { [i]: 1.5 })).days[i];
+    near(assert, week.items[0].factor, 1.8, 1e-12); // semaine et jour se cumulent aussi sur le bloc
+    assert.equal(P.realignedDayAdjust(ctx, withAdjust(plan, 1, { [i]: 2 }), i), r2(ref.budget / ref.fixedKcal));
+    checked += 1;
+  }
+  assert.ok(checked > 0, 'au moins une graine avec un jour de cheat meal réduit au bloc');
 });

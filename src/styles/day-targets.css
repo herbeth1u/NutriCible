@@ -30,6 +30,9 @@
 .globalfactor label { display: grid; gap: .15rem; flex: 1 1 11rem; font-size: .9rem; }
 .globalfactor b { color: var(--accent); }
 .globalfactor small { flex-basis: 100%; }
+.globalfactor .adjust-block { display: grid; gap: .15rem; flex: 1 1 11rem; font-size: .9rem; }
+.adjust-slider { display: flex; align-items: center; gap: .4rem; }
+.adjust-slider .btn { min-width: 2.75rem; min-height: 2.75rem; padding: 0; font-size: 1.2rem; line-height: 1; }
 
 /* --- fiche repas en popup, ligne de « Ma journée » */
 .meal-detail > :first-child { margin-top: 0; }

@@ -47,7 +47,7 @@ test('jour cheat meal : le bloc « Repas plaisir » à ×1 (3 000 kcal), la dema
     near(assert, cheat.demand, Math.max(3000, cheat.expenditure), 1e-6);
     near(assert, cheat.budget, cheat.demand, 1e-6);
     near(assert, cheat.cut, 0, 1e-9);
-    if (cheat.items.length === 1) { assert.equal(cheat.factor, 1); near(assert, cheat.adjusted.kcal, 3000, 1); assert.equal(cheat.scalable, false); }
+    if (cheat.items.length === 1) { assert.equal(cheat.factor, 1); near(assert, cheat.adjusted.kcal, 3000, 1); }
     for (const d of view.days.filter((x) => !x.cheat)) assert.ok(d.budget <= d.demand + 1e-9 || d.bonus > 0, `${d.label} : budget ≤ demande sauf bonus de la veille`);
   }
 });
@@ -64,9 +64,9 @@ test('budget : somme des budgets = dépenses + surplus non remboursé (profils f
         near(assert, view.week.budgetTotal, view.week.expenditure + view.week.unrepaid, 1e-6);
         near(assert, view.week.repaid + view.week.unrepaid, view.week.surplus, 1e-6);
         for (const d of view.days) {
-          assert.ok(d.factor >= 0.5 && d.factor <= 2, `${label} ${d.label} : facteur ${d.factor}`);
+          assert.ok(d.factor >= 0.5 && d.factor <= 3, `${label} ${d.label} : facteur ${d.factor}`);
           near(assert, d.delta, d.adjusted.kcal - d.budget, 1e-9);
-          if (d.scalable) assert.ok(Math.abs(d.delta) <= (w.config.planner.step / 2) * d.scaled.kcal + 1, `${label} ${d.label} : ${Math.round(d.adjusted.kcal)} kcal pour un budget de ${Math.round(d.budget)}`);
+          if (!d.cheat || d.scaled.kcal > 0) assert.ok(Math.abs(d.delta) <= (w.config.planner.step / 2) * d.scaled.kcal + 1, `${label} ${d.label} : ${Math.round(d.adjusted.kcal)} kcal pour un budget de ${Math.round(d.budget)}`);
           if (d.cheat) assert.equal(d.cut, 0, 'jamais de coupe sur un jour de cheat meal');
         }
         assert.ok(view.week.unrepaid >= 0);

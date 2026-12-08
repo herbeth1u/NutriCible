@@ -32,7 +32,7 @@ test('restauration : nettoyage des types et des clés inconnues', () => {
 
 test('format 2 : relecture sûre de « Ma journée » et du planning (valeurs invalides écartées)', () => {
   const u = sanitizeUser({ day: { active: 0, cheat: false, global: 9, items: [{ meal: 'a', base: 1 }, { meal: 'b', base: -1 }, null, { meal: 3 }] }, plan: { seed: 'x', days: [{ label: 'Lundi', active: 375, cheat: false, meals: [['Dîner', 'a'], 3] }] } });
-  assert.deepEqual(u.day, { active: 0, cheat: false, global: 2, items: [{ meal: 'a', base: 1 }] });
+  assert.deepEqual(u.day, { active: 0, cheat: false, global: 3, items: [{ meal: 'a', base: 1 }] });
   assert.deepEqual(u.plan, { v: 2, seed: 0, month: null, adjust: 1, days: [{ label: 'Lundi', active: 375, cheat: false, seed: 0, adjust: 1, meals: [['Dîner', 'a']], removed: [] }] });
   assert.equal(sanitizeUser({ day: 'non', plan: { days: 'non' } }).day, null);
   assert.equal(sanitizeUser({ day: 'non', plan: { days: 'non' } }).plan, null);

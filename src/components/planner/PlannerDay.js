@@ -6,12 +6,13 @@ import { onBeforeUnmount } from '../../vue.js';
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
 import ActiveKcalField from '../common/ActiveKcalField.js';
+import AdjustSlider from '../common/AdjustSlider.js';
 import TweakMark from '../common/TweakMark.js';
 
 const TYPING_PAUSE_MS = 350;
 
 export default {
-  components: { ActiveKcalField, TweakMark },
+  components: { ActiveKcalField, AdjustSlider, TweakMark },
   props: { d: { type: Object, required: true } },
   setup() {
     const view = S.planView;
@@ -34,7 +35,7 @@ export default {
     const warnings = (label, level = 'warn') => view.value.warnings.filter((w) => w.day === label && w.level === level && !BONUS_INFO.includes(w.code));
     // Écart signé, arrondi à l'unité comme tout l'affichage : jamais « -0 » ni « +0 ».
     const sign = C.fmtSigned;
-    const sheet = (d, it) => S.openMealSheet(it.id, null, { portion: d.factor, replaceWhere: { where: 'plan', day: d.index, mealId: it.id }, planDay: d.index, slot: it.slot });
+    const sheet = (d, it) => S.openMealSheet(it.id, null, { portion: it.factor, replaceWhere: { where: 'plan', day: d.index, mealId: it.id }, planDay: d.index, slot: it.slot });
     const toMyDay = (d) => {
       if (S.state.day.items.length && !window.confirm('Remplacer le contenu de « Ma journée » par ce jour du planning ?')) return;
       if (S.addPlanDayToMyDay(d.index)) S.toast(`${d.label} ajouté à Ma journée.`);
@@ -63,9 +64,9 @@ export default {
         <tbody>
           <tr v-for="(it, i) in d.items" :key="it.slot + it.id + '-' + i">
             <template v-if="it.meal">
-              <th scope="row"><span class="plan-meal"><button type="button" class="linklike dayrow-name" :title="'Ouvrir la fiche de ' + it.meal.name" @click="sheet(d, it)">{{ it.meal.name }}</button> <span v-if="it.meal.batchParts" class="badge" role="img" :aria-label="'plat à manger en ' + it.meal.batchParts + ' fois'" :title="'Plat à manger en ' + it.meal.batchParts + ' fois'">× {{ it.meal.batchParts }} parts</span><tweak-mark v-if="it.tweaks" :meal="it.meal" :factor="d.factor" @open="sheet(d, it)" /></span></th>
+              <th scope="row"><span class="plan-meal"><button type="button" class="linklike dayrow-name" :title="'Ouvrir la fiche de ' + it.meal.name" @click="sheet(d, it)">{{ it.meal.name }}</button> <span v-if="it.meal.batchParts" class="badge" role="img" :aria-label="'plat à manger en ' + it.meal.batchParts + ' fois'" :title="'Plat à manger en ' + it.meal.batchParts + ' fois'">× {{ it.meal.batchParts }} parts</span><tweak-mark v-if="it.tweaks" :meal="it.meal" :factor="it.factor" @open="sheet(d, it)" /></span></th>
               <td class="muted">{{ it.slot }}</td>
-              <td>{{ kcal(it.meal.totals.kcal * d.factor) }} kcal</td>
+              <td>{{ kcal(it.meal.totals.kcal * it.factor) }} kcal</td>
               <td class="plan-x">
                 <button type="button" class="icon" :aria-label="'Remplacer ce repas : ' + it.meal.name" title="Remplacer ce repas" @click="swapMeal(d, i)">⇄</button>
                 <button type="button" class="icon" :aria-label="'Retirer ' + it.meal.name" title="Retirer ce repas" @click="removeMeal(d, i)">✕</button>
@@ -87,9 +88,9 @@ export default {
       <ul v-if="d.removedItems.length" class="plan-removed">
         <li v-for="(r, j) in d.removedItems" :key="r.slot + r.id + '-' + j">Retiré : <b>{{ r.meal ? r.meal.name : 'repas introuvable' }}</b> ({{ r.slot }}) · <button type="button" class="btn sm" :aria-label="'Rétablir ' + (r.meal ? r.meal.name : 'le repas introuvable')" @click="restoreMeal(d, j)">Rétablir</button></li>
       </ul>
-      <p v-if="d.cheat || d.scalable" class="plan-meta">
-        <template v-if="d.cheat">Cheat meal : bloc estimé, sans facteur de portion. </template>
-        <template v-if="d.scalable">Portions <b>×{{ n(d.factor) }}</b><template v-if="adjusted(d)"> (tirage ×{{ n2(d.base) }} · ajustements ×{{ n2(d.mult) }})</template></template>
+      <p class="plan-meta">
+        <template v-if="d.cheat">Cheat meal : bloc estimé, sans facteur de tirage ; il suit seulement les ajustements{{ adjusted(d) ? ' (×' + n2(d.mult) + ')' : '' }}. </template>
+        <template v-if="d.items.some((it) => !it.meal?.cheat)">Portions <b>×{{ n(d.factor) }}</b><template v-if="adjusted(d)"> (tirage ×{{ n2(d.base) }} · ajustements ×{{ n2(d.mult) }})</template></template>
       </p>
       <ul v-if="d.budget !== null" class="plan-info" :aria-label="'Budget du ' + d.label.toLowerCase()">
         <li>Dépense : <b>{{ kcal(d.expenditure) }} kcal</b></li>
@@ -102,10 +103,10 @@ export default {
         <li>Écart : <b>{{ sign(d.delta) }} kcal</b></li>
         <li v-if="consume(d) !== null">Calories actives pour consommer le cheat meal : <b>{{ kcal(consume(d)) }} kcal</b></li>
       </ul>
-      <div v-if="d.scalable" class="globalfactor plan-adjust">
-        <label>Ajustement du jour <b>×{{ n2(d.adjust) }}</b>
-          <input type="range" :min="adjust.day.min" :max="adjust.day.max" :step="adjust.step" :value="d.adjust" :aria-label="'Ajustement du ' + d.label" @input="setDayAdjust(d.index, $event.target.value)">
-        </label>
+      <div class="globalfactor plan-adjust">
+        <div class="adjust-block"><span>Ajustement du jour <b>×{{ n2(d.adjust) }}</b></span>
+          <adjust-slider :model-value="d.adjust" :min="adjust.day.min" :max="adjust.day.max" :step="adjust.step" :label="'Ajustement du ' + d.label" @update:model-value="setDayAdjust(d.index, $event)" />
+        </div>
         <button type="button" class="btn sm" :disabled="d.adjust === 1" :aria-label="dayResetLabel(d)" @click="setDayAdjust(d.index, 1)">×1</button>
         <button type="button" class="btn sm" :disabled="d.budget === null" :aria-label="'Réaligner le ' + d.label + ' sur la cible'" title="Règle l'ajustement du jour pour que ses apports rejoignent la cible (utile après un retrait)" @click="realign(d)">Réaligner sur la cible</button>
       </div>

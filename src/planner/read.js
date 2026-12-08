@@ -10,8 +10,9 @@ import { mealIndex } from './rules.js';
 
 /**
  * Jours lus : repas résolus (retouchés), totaux, facteur, budget, écart. Rien n'est stocké.
- * Un jour de cheat meal garde ses blocs cheat à ×1 (macros estimées, aucune retouche) : le facteur de portion ne porte que sur les repas ajoutés
- * (`scaled`) et ramène le jour à son budget, bloc compris (`fixedKcal` : kcal du bloc, `cheat.kcal` s'il n'y en a aucun). Les autres jours : tout est ajusté.
+ * Un jour de cheat meal garde ses blocs cheat sans retouche (macros estimées) : le facteur de départ (`base`) ne porte que sur les repas ajoutés
+ * (`scaled`) et ramène le jour à son budget, bloc compris (`fixedKcal` : kcal du bloc, `cheat.kcal` s'il n'y en a aucun). Les ajustements (semaine, jour)
+ * multiplient ensuite tout le jour, bloc compris : le bloc a pour facteur `mult` seul, les autres repas `base × mult`. Chaque repas lu porte son `factor`.
  */
 export function readDays(ctx, plan, balance) {
   const { config } = ctx;
@@ -44,17 +45,18 @@ export function readDays(ctx, plan, balance) {
     const scaled = macros(items.filter((it) => !isBlock(it))); // part du jour que le facteur de portion multiplie
     const scaledBasis = add(scaled, macros(removedItems.filter((it) => !isBlock(it)))); // base du facteur : repas retirés encore existants compris
     const fixedKcal = cheat ? cheatKcalOf(ctx, d) ?? config.cheat.kcal : 0; // kcal du bloc cheat (retiré compris) : la part du budget qui n'est pas ajustée
-    const scalable = !cheat || [...items, ...removedItems].some((it) => !isBlock(it)); // un jour de cheat meal sans repas ajouté n'a rien à ajuster
     const day = balance?.days[i] ?? null;
     const budget = day ? day.budget : null;
-    const base = budget === null || !scalable ? 1 : fitFactor(scaledBasis.kcal, budget - fixedKcal, p.step);
+    const base = budget === null ? 1 : fitFactor(scaledBasis.kcal, budget - fixedKcal, p.step);
     const dayAdjust = d.adjust ?? 1;
-    const mult = scalable ? planAdjust * dayAdjust : 1;
+    const mult = planAdjust * dayAdjust;
     // Même arrondi (0,01) et mêmes bornes que « Ma journée » (day.js) : « Ajouter à Ma journée » retrouve exactement ce facteur.
-    const factor = scalable ? clampFactor(base * mult) : 1;
-    const adjusted = add(macros(items.filter(isBlock)), scale(scaled, factor));
+    const factor = clampFactor(base * mult);
+    const blockFactor = clampFactor(mult); // bloc cheat meal : l'ajustement seul, jamais le facteur de départ
+    for (const it of items) it.factor = isBlock(it) ? blockFactor : factor;
+    const adjusted = add(scale(macros(items.filter(isBlock)), blockFactor), scale(scaled, factor));
     return {
-      index: i, label: d.label, active: d.active, cheat, items, removedItems, totals, scaled, scalable, fixedKcal, basis: add(totals, macros(removedItems)), base, adjust: dayAdjust, mult, factor, adjusted, budget,
+      index: i, label: d.label, active: d.active, cheat, items, removedItems, totals, scaled, fixedKcal, basis: add(totals, macros(removedItems)), base, adjust: dayAdjust, mult, factor, adjusted, budget,
       expenditure: day?.expenditure ?? null, demand: day?.demand ?? null, surplus: day?.surplus ?? null, cut: day?.cut ?? null, bonus: day?.bonus ?? null, take: day?.take ?? null,
       target: dayTarget(ctx, d, budget), delta: budget === null ? null : adjusted.kcal - budget, // toujours par rapport au budget du jour (cible de maintien)
     };

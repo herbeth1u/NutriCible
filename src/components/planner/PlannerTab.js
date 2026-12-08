@@ -5,6 +5,7 @@ import { computed } from '../../vue.js';
 import * as C from '../../calc.js';
 import * as S from '../../store.js';
 import { MONTH_NAMES } from '../../season.js';
+import AdjustSlider from '../common/AdjustSlider.js';
 import PlannerDay from './PlannerDay.js';
 import PlannerSummary from './PlannerSummary.js';
 import PlannerShopping from './PlannerShopping.js';
@@ -12,7 +13,7 @@ import PlannerShopping from './PlannerShopping.js';
 const MONTH_OPTIONS = MONTH_NAMES.map((n, i) => ({ value: i + 1, label: n[0].toUpperCase() + n.slice(1) }));
 
 export default {
-  components: { PlannerDay, PlannerSummary, PlannerShopping },
+  components: { AdjustSlider, PlannerDay, PlannerSummary, PlannerShopping },
   setup() {
     const view = S.planView;
     const minLegume = S.config.value.planner.rules.minLegumeMeals;
@@ -20,12 +21,11 @@ export default {
     const { maxPerMeal, minDistinctShare } = S.config.value.planner.variety;
     const distinctPct = Math.round(minDistinctShare * 100);
     const adjust = S.config.value.planner.adjust;
-    const hasCheat = computed(() => !!view.value?.days.some((d) => d.cheat));
     const sameAsTemplate = computed(() => !S.state.plan || S.state.plan.days.every((d, i) => d.active === S.plannerCtx.value.week[i]?.active && d.cheat === S.plannerCtx.value.week[i]?.cheat));
     // Avertissements (règle non tenue, jaune) et informations (à savoir, bleu) de la semaine (`label` null).
     const warnings = (label, level = 'warn') => view.value.warnings.filter((w) => w.day === label && w.level === level);
     return {
-      state: S.state, view, minLegume, maxSalmon, maxPerMeal, distinctPct, adjust, hasCheat, sameAsTemplate, warnings, status: S.profileStatus,
+      state: S.state, view, minLegume, maxSalmon, maxPerMeal, distinctPct, adjust, sameAsTemplate, warnings, status: S.profileStatus,
       setAdjust: S.setPlanAdjust,
       n2: (v) => C.fmtNum(v, 2), pct: (v) => C.fmtSigned((v - 1) * 100),
       monthOptions: MONTH_OPTIONS, monthName: (m) => MONTH_NAMES[m - 1], clockMonth: S.clockMonth, monthNote: S.planMonthNote,
@@ -56,11 +56,11 @@ export default {
       <p v-if="monthNote" class="muted small">{{ monthNote }}</p>
 
       <div v-if="view" class="globalfactor plan-adjust">
-        <label>Ajustement de la semaine <b>×{{ n2(state.plan.adjust) }} ({{ pct(state.plan.adjust) }}&nbsp;%)</b>
-          <input type="range" :min="adjust.week.min" :max="adjust.week.max" :step="adjust.step" :value="state.plan.adjust" @input="setAdjust($event.target.value)" aria-describedby="plan-adj-help">
-        </label>
+        <div class="adjust-block"><span>Ajustement de la semaine <b>×{{ n2(state.plan.adjust) }} ({{ pct(state.plan.adjust) }}&nbsp;%)</b></span>
+          <adjust-slider :model-value="state.plan.adjust" :min="adjust.week.min" :max="adjust.week.max" :step="adjust.step" label="Ajustement de la semaine" describedby="plan-adj-help" @update:model-value="setAdjust" />
+        </div>
         <button type="button" class="btn sm" :disabled="state.plan.adjust === 1" aria-label="Remettre l'ajustement de la semaine à ×1" @click="setAdjust(1)">×1</button>
-        <small id="plan-adj-help" class="muted">Multiplie les portions calculées de tous les jours. <template v-if="hasCheat">Un jour de cheat meal n'ajuste que les repas ajoutés au bloc. </template>Le résultat réel se lit dans le bilan de la semaine (solde hebdomadaire, maintien, surplus ou déficit).</small>
+        <small id="plan-adj-help" class="muted">Multiplie les portions calculées de tous les jours. Le résultat réel se lit dans le bilan de la semaine (solde hebdomadaire, maintien, surplus ou déficit).</small>
       </div>
 
       <p v-if="!sameAsTemplate" class="muted small">Cette semaine ne suit pas ta semaine type : « Semaine type » la rétablit.</p>

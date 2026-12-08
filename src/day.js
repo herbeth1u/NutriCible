@@ -10,7 +10,7 @@
 import { DEFAULT_MAX_TWEAKS, shortTweaks } from './tweaks.js';
 
 export const FACTOR_MIN = 0.5; // plage du curseur global
-export const FACTOR_MAX = 2;
+export const FACTOR_MAX = 3;
 const OWN_MIN = 0.1; // plage d'un facteur propre (saisie libre)
 const OWN_MAX = 5;
 
@@ -100,11 +100,14 @@ export const withoutOwn = (day, index) => ({ ...day, items: day.items.map((it, i
 export const withMeal = (day, index, mealId) => ({ ...day, items: day.items.map((it, i) => { if (i !== index) return it; const { tweaks, ...rest } = it; return { ...rest, meal: mealId }; }) });
 
 /**
- * Items de « Ma journée » pour un jour du planning lu par `viewPlan` : [[idRepas, 1, retouches?], …] pour les repas complets (les repas
+ * Items de « Ma journée » pour un jour du planning lu par `viewPlan` : [[idRepas, facteur de départ (1 sauf le bloc d'un jour de cheat meal), retouches?], …] pour les repas complets (les repas
  * retirés ne sont pas ajoutés). Les retouches sont celles que `viewPlan` a retenues (valides), pas le stock brut ; le troisième élément est
  * absent quand le repas n'est pas retouché. Le facteur de portion du jour reste celui de `viewPlan` (`loadDay(…, d.factor)`).
  * @param {{items: {id: string, meal: object|null}[]}} dayView
  */
 export const itemsFromPlanDay = (dayView) => dayView.items
   .filter((it) => it.meal && !it.meal.incomplete)
-  .map((it) => (it.meal.tweaks?.length ? [it.id, 1, shortTweaks(it.meal)] : [it.id, 1]));
+  .map((it) => {
+    const base = !Number.isFinite(it.factor) || it.factor === dayView.factor ? 1 : r2(it.factor / dayView.factor); // le bloc d'un jour de cheat meal n'a pas le facteur des autres repas
+    return it.meal.tweaks?.length ? [it.id, base, shortTweaks(it.meal)] : [it.id, base];
+  });
