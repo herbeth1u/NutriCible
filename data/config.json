@@ -79,7 +79,7 @@
     "batch": { "weekChance": 0.35, "maxPerWeek": 1 },
     "attempts": 60,
     "step": 0.01,
-    "adjust": { "week": { "min": 0.75, "max": 1.25 }, "day": { "min": 0.5, "max": 2 }, "step": 0.01 },
+    "adjust": { "week": { "min": 0.75, "max": 1.25 }, "day": { "min": 0.5, "max": 3 }, "step": 0.01 },
     "swap": { "limit": 8, "searchLimit": 24, "weights": { "kcal": 1, "protein": 1, "carbs": 1 } },
     "keep": { "factorMin": 0.8, "factorMax": 1.25 },
     "gapWarning": 0.08,

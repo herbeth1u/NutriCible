@@ -26,7 +26,7 @@ export default {
     const day = computed(() => S.planView.value?.days[props.dayIndex] ?? null);
     const item = computed(() => day.value?.items[props.mealIndex] ?? null);
     const current = computed(() => item.value?.meal ?? null);
-    const factor = computed(() => day.value?.factor ?? 1);
+    const factor = computed(() => item.value?.factor ?? day.value?.factor ?? 1);
     watch(item, (it) => { if (!it) emit('close'); });
 
     const rows = computed(() => {

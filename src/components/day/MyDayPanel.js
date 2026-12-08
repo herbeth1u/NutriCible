@@ -22,7 +22,7 @@ export default {
       <p v-if="!status.complete" class="notice small">Renseigne <button type="button" class="linklike" @click="profile">Mon profil</button> pour comparer à ta cible (il manque : {{ status.missing.join(', ') }}).</p>
       <div v-if="rows.length" class="globalfactor">
         <label>Portions de toute la journée <b>×{{ n(d.global) }}</b>
-          <input type="range" min="0.5" max="2" step="0.05" :value="d.global" @input="setGlobal($event.target.value)" aria-describedby="gf-help">
+          <input type="range" min="0.5" max="3" step="0.05" :value="d.global" @input="setGlobal($event.target.value)" aria-describedby="gf-help">
         </label>
         <button type="button" class="btn sm" :disabled="d.global === 1" @click="setGlobal(1)">×1</button>
         <small id="gf-help" class="muted">Bouger ce curseur remet tous les repas sur ce facteur ; un facteur réglé ensuite sur un repas ne concerne que lui.</small>

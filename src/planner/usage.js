@@ -22,14 +22,14 @@ export function foodUsage(days, foodId) {
         const rank = l.kind === 'food' ? foodIndex : null; // null pour un ingrédient interne : il n'est pas un aliment du repas
         if (l.kind === 'food') foodIndex += 1;
         if (l.id !== foodId || l.missing || !l.food) return;
-        const q = shopQty(l, d.factor);
+        const q = shopQty(l, it.factor ?? d.factor);
         state = q.state;
         lines.push({ lineIndex, foodIndex: rank, qty: q.qty });
       });
       if (!lines.length) return;
       rows.push({
         dayIndex, dayLabel: d.label, mealIndex, slot: it.slot, mealId: it.meal.id, meal: it.meal,
-        kcal: it.meal.totals.kcal * d.factor, qty: lines.reduce((n, l) => n + l.qty, 0), state, tweaked: !!it.tweaks, lines,
+        kcal: it.meal.totals.kcal * (it.factor ?? d.factor), qty: lines.reduce((n, l) => n + l.qty, 0), state, tweaked: !!it.tweaks, lines,
       });
     });
   });

@@ -40,7 +40,7 @@ export function shoppingList(ctx, days) {
       const inMeal = new Set(); // entrées déjà comptées dans ce repas (`uses`)
       for (const l of it.meal.lines) {
         if (l.missing || !l.food) continue;
-        const { qty, state } = shopQty(l, d.factor);
+        const { qty, state } = shopQty(l, it.factor ?? d.factor);
         const out = month !== null && l.kind === 'food' && !inSeason(l.food.months, month);
         const e = map.get(l.id) ?? { id: l.id, name: l.food.name, type: l.kind === 'internal' ? RECIPE_GROUP : l.food.type, kind: l.kind, unit: unitOf(l.food), qty: 0, state, outOfSeason: false, uses: 0 };
         e.qty += qty;

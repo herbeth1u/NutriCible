@@ -23,7 +23,7 @@ S'il manque encore de l'énergie après tous les créneaux, l'avertissement `kca
 
 ## Lecture (`viewPlan`)
 
-- Le bloc `cheat` garde un facteur ×1 : le facteur de portion du jour ne porte que sur les repas **ajoutés** et ramène le jour à son budget, bloc compris (`fixedKcal`). Un jour de cheat meal sans repas ajouté n'a rien à ajuster : pas de curseur d'ajustement du jour.
+- Le facteur de départ (`base`) ne porte que sur les repas **ajoutés** : il ramène le jour à son budget, bloc compris (`fixedKcal`). Les ajustements (semaine, jour) multiplient ensuite tout le jour, **bloc compris** : le bloc a pour facteur l'ajustement seul (`mult`), les autres repas `base × mult` ; chaque repas lu porte son `factor`. Le curseur d'ajustement du jour existe donc aussi quand le jour se réduit au bloc (budget et surplus ne bougent pas : seul l'écart au budget se lit). « Réaligner sur la cible » vise `budget / (fixedKcal + scaled.kcal × base)`.
 - Le jour expose `surplus` (`D − E`) et, en bas de la carte, les calories actives qui suffiraient à consommer le cheat meal (`consumeActive`, absent quand la dépense dépasse déjà `K`).
 - Le budget d'un jour de cheat meal vaut sa demande ; il ne reçoit ni ne rend de bonus, et ne subit aucune coupe.
 

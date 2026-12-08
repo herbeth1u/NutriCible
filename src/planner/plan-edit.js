@@ -33,12 +33,13 @@ export function restoreMealAt(ctx, plan, dayIndex, removedIndex) {
  * Ajustement du jour qui ramène ses apports sur la cible de maintien `budget` (utile après un retrait ou un curseur) : le facteur
  * calculé `base` est celui d'avant le retrait, l'ajustement du jour compense donc les repas retirés et l'ajustement de la semaine.
  * Borné à la plage du jour.
- * Sans budget (pas de profil), sans repas à ajuster (jour de cheat meal sans complément) ou jour vide : l'ajustement actuel est rendu.
+ * Sans budget (pas de profil), ou jour vide : l'ajustement actuel est rendu.
  */
 export function realignedDayAdjust(ctx, plan, dayIndex) {
   const d = viewPlan(ctx, plan).days[dayIndex];
-  if (!d || d.budget === null || !d.scalable || !(d.scaled.kcal > 0)) return plan.days[dayIndex]?.adjust ?? 1;
-  return clampAdjust(ctx.config, 'day', (d.budget - d.fixedKcal) / (d.scaled.kcal * d.base * (plan.adjust ?? 1)));
+  const open = d ? d.fixedKcal + d.scaled.kcal * d.base : 0; // jour à ×mult = bloc cheat (à ×mult) + repas ajoutés (à base × mult)
+  if (!d || d.budget === null || !(open > 0)) return plan.days[dayIndex]?.adjust ?? 1;
+  return clampAdjust(ctx.config, 'day', d.budget / open / (plan.adjust ?? 1));
 }
 
 /** Remplace un repas du planning (variante issue d'une substitution, par exemple) en gardant son créneau. */

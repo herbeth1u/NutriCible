@@ -30,7 +30,7 @@ puis ouvre http://localhost:8000/.
 
 ### Premier lancement
 
-Ouvre **Mon profil** (en-tête) et renseigne sexe, âge, taille, poids : tant que le profil est vide, les totaux restent affichés sans comparaison à une cible. Le curseur global de **Ma journée** (×0,5 à ×2) règle les portions, et l'onglet **Cibles et hypothèses** donne le budget de chaque jour (calories actives et case cheat meal). Détail : [docs/utilisation/premiers-pas.md](docs/utilisation/premiers-pas.md).
+Ouvre **Mon profil** (en-tête) et renseigne sexe, âge, taille, poids : tant que le profil est vide, les totaux restent affichés sans comparaison à une cible. Le curseur global de **Ma journée** (×0,5 à ×3) règle les portions, et l'onglet **Cibles et hypothèses** donne le budget de chaque jour (calories actives et case cheat meal). Détail : [docs/utilisation/premiers-pas.md](docs/utilisation/premiers-pas.md).
 
 ### Planificateur de semaine
 
